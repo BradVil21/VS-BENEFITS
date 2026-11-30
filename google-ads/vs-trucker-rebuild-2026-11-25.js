@@ -30,10 +30,10 @@ var CAMPAIGNS = [
 ];
 
 // Headlines (<=30). The campaign's "pin" headline is pinned to position 1.
-var H = ["Truck Driver Health Insurance", "Health Insurance for Truckers", "Lost Your Company Plan?", "Nationwide PPO for Drivers",
-  "See Doctors in Any State", "Telehealth From the Cab", "Licensed Agent for Truckers", "Owner-Operators Welcome",
-  "Covered Between Carriers", "OTR Drivers: Read This First", "Plans for 1099 Drivers", "Coverage for Your Family Too",
-  "Talk to a Real Person", "Text or Call, Your Choice", "Get a Free Quote Today"];
+var H = ["Truck Driver Health Insurance", "Health Insurance for Truckers", "Lost Your Company Plan?", "Nationwide PPO Options",
+  "PPO Plans That Travel With You", "Telehealth From the Cab", "Licensed Agent for Truckers", "Owner-Operators Welcome",
+  "Changing Jobs? Stay Covered", "OTR Drivers: Read This First", "Plans for 1099 Drivers", "Hablamos Español",
+  "5.0 Stars on Google", "Can You Deduct Your Premium?", "Get a Free Quote Today"];
 var D = ["Drivers who lose a company plan have options. Compare PPO plans with a licensed agent.",
   "Nationwide PPO options, telehealth and urgent care that work wherever your route goes.",
   "Owner-operator or company driver? Get a free quote and a plain-English plan review.",
