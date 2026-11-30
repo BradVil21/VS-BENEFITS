@@ -13,205 +13,238 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Employee Census — VS Health Benefits</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Employee Census | VS Health Benefits</title>
+<meta name="description" content="Securely submit your employee census to VS Health Benefits for a group health insurance quote.">
 <link rel="icon" href="/favicon.ico">
 <style>
-  :root{--navy:#16447f;--navy-d:#0f2f5c;--teal:#0db5a6;--ink:#16202e;--slate:#5a6b80;--line:#e2e8f1;--bg:#eef2f7;--green:#16a34a;--red:#e0483d}
+  :root{--navy:#16447f;--navy-d:#0f2f5c;--teal:#0db5a6;--ink:#16202e;--slate:#5a6b80;--line:#e2e8f1;--bg:#eef2f7;--green:#16a34a;--red:#e0483d;--pink:#be185d;--amber:#b45309}
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
-  .wrap{max-width:760px;margin:0 auto;padding:0 16px 60px}
-  header{background:linear-gradient(135deg,var(--navy),var(--navy-d));color:#fff;padding:26px 0 22px;margin-bottom:22px}
+  .wrap{max-width:820px;margin:0 auto;padding:0 16px 60px}
+  header{background:linear-gradient(135deg,var(--navy),var(--navy-d));color:#fff;padding:24px 0 22px;margin-bottom:22px}
   header .wrap{padding-bottom:0}
-  .brand{font-size:18px;font-weight:800}
+  .brand{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:18px;font-weight:800}
   .brand small{display:block;color:#9fc0ef;font-size:12px;font-weight:500;margin-top:2px}
-  h1{font-size:1.5rem;margin:14px 0 6px;font-weight:800;letter-spacing:-.01em}
-  header p{margin:0;color:#cfe0f6;font-size:.96rem;max-width:560px}
+  .secure{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:99px;padding:5px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+  h1{font-size:1.55rem;margin:16px 0 6px;font-weight:800;letter-spacing:-.01em}
+  header p{margin:0;color:#cfe0f6;font-size:.96rem;max-width:600px}
+  .steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .steps span{background:rgba(255,255,255,.1);border-radius:8px;padding:5px 10px;font-size:12.5px;color:#e4eefb}
   .card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(16,32,60,.06),0 10px 30px rgba(16,32,60,.05);padding:22px;margin-bottom:18px}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  label{display:block;font-size:.8rem;font-weight:700;color:var(--slate);margin:0 0 5px;text-transform:uppercase;letter-spacing:.04em}
-  input,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:9px;font-size:15px;font-family:inherit;background:#fff;color:var(--ink)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  label{display:block;font-size:.76rem;font-weight:700;color:var(--slate);margin:0 0 5px;text-transform:uppercase;letter-spacing:.04em}
+  label .req{color:var(--red)}
+  input,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:9px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
   input:focus,select:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(22,68,127,.12)}
+  input.bad,select.bad{border-color:var(--red);background:#fff7f6}
   .field{margin-bottom:14px}
-  h2{font-size:1.05rem;margin:2px 0 4px;font-weight:750;color:var(--navy)}
-  .hint{font-size:.85rem;color:var(--slate);margin:0 0 14px}
-  table{width:100%;border-collapse:collapse;margin-top:6px}
-  thead th{font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--slate);text-align:left;padding:6px 8px;font-weight:750}
-  tbody td{padding:5px 6px;vertical-align:middle}
-  tbody td.num{width:78px}
-  tbody td.rel{width:130px}
-  tbody td.gen{width:120px}
-  tbody td.x{width:34px;text-align:center}
-  .rowline td{border-bottom:1px solid #f0f3f7}
-  .del{background:none;border:none;color:var(--red);font-size:20px;cursor:pointer;line-height:1;padding:4px 6px;border-radius:6px}
+  h2{font-size:1.08rem;margin:2px 0 4px;font-weight:750;color:var(--navy)}
+  .hint{font-size:.86rem;color:var(--slate);margin:0 0 14px}
+  .person{border:1px solid var(--line);border-radius:12px;padding:14px 14px 4px;margin-bottom:12px;background:#fbfcfe}
+  .person.dep{margin:10px 0 0 22px;background:#fff;border-left:4px solid #c7d7ee}
+  .person.dep.sp{border-left-color:#f0a5c4}
+  .person.dep.ch{border-left-color:#f5c27a}
+  .phead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--navy)}
+  .sp .tag{color:var(--pink)} .ch .tag{color:var(--amber)}
+  .del{background:none;border:none;color:var(--red);font-size:13px;font-weight:700;cursor:pointer;padding:6px 8px;border-radius:7px}
   .del:hover{background:#fdecea}
-  .add{display:inline-flex;align-items:center;gap:7px;background:#eef3fa;color:var(--navy);border:1.5px dashed #b9cef0;border-radius:9px;padding:10px 16px;font-weight:700;font-size:14px;cursor:pointer;margin:12px 6px 0 0}
+  .prow{display:grid;grid-template-columns:1.3fr .9fr 1.25fr .8fr;gap:0 10px}
+  .dep .prow{grid-template-columns:1.3fr .9fr 1.25fr}
+  .dobwrap{display:flex;gap:6px}
+  .dobwrap select{width:auto;flex:0 0 auto;padding:11px 6px;font-size:14px}
+  .deps-actions{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+  .mini{background:#fff;border:1.5px dashed #c7d7ee;color:var(--navy);border-radius:8px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer}
+  .mini:hover{background:#eef3fa}
+  .add{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:#eef3fa;color:var(--navy);border:1.5px dashed #b9cef0;border-radius:10px;padding:13px 16px;font-weight:800;font-size:15px;cursor:pointer;margin-top:4px}
   .add:hover{background:#e2ecfa}
-  .tally{display:flex;gap:18px;flex-wrap:wrap;background:#f0fbf9;border:1px solid #cdeee8;border-radius:10px;padding:12px 16px;margin-top:16px;font-size:.9rem}
+  .tally{display:flex;gap:18px;flex-wrap:wrap;background:#f0fbf9;border:1px solid #cdeee8;border-radius:10px;padding:12px 16px;margin-top:16px;font-size:.92rem}
   .tally b{color:var(--navy)}
-  .submit{width:100%;padding:15px;background:linear-gradient(135deg,var(--navy),var(--navy-d));color:#fff;border:none;border-radius:11px;font-size:16px;font-weight:800;cursor:pointer;margin-top:8px;box-shadow:0 8px 22px rgba(22,68,127,.28)}
+  label.consent{text-transform:none;letter-spacing:0;font-weight:500}
+  .consent{display:flex;gap:10px;align-items:flex-start;font-size:.84rem;color:var(--slate);margin:4px 0 14px}
+  .consent input{width:18px;height:18px;flex:0 0 18px;margin-top:2px}
+  .submit{width:100%;padding:16px;background:linear-gradient(135deg,var(--navy),var(--navy-d));color:#fff;border:none;border-radius:11px;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(22,68,127,.28)}
   .submit:hover{filter:brightness(1.06)}
   .submit:disabled{opacity:.7;cursor:default}
+  .err{display:none;background:#fdecea;border:1px solid #f5c2bd;color:#8a1c14;border-radius:10px;padding:11px 14px;font-size:.9rem;margin-bottom:12px}
   .foot{font-size:.8rem;color:var(--slate);text-align:center;margin-top:16px}
-  .ok{display:none;text-align:center;padding:26px 10px}
-  .ok .check{width:64px;height:64px;border-radius:50%;background:#e6f7ef;color:var(--green);display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 14px}
-  .ok h2{font-size:1.4rem;color:var(--ink)}
-  @media(max-width:620px){.row{grid-template-columns:1fr}tbody td.rel,tbody td.gen{width:auto}table,thead,tbody,th,td,tr{display:block}thead{display:none}
-    .rowline{border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:10px}
-    tbody td{padding:6px 2px}tbody td.x{text-align:right}}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .ok{display:none;text-align:center;padding:30px 14px}
+  .ok .check{width:68px;height:68px;border-radius:50%;background:#e6f7ef;color:var(--green);display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 14px}
+  .ok h2{font-size:1.45rem;color:var(--ink)}
+  @media(max-width:680px){
+    .grid,.prow,.dep .prow{grid-template-columns:1fr 1fr}
+    .prow .f-name,.dep .prow .f-name,.prow .f-dob{grid-column:1/-1}
+    .dobwrap input{flex:1}
+    .person.dep{margin-left:10px}
+    .brand{flex-direction:column;align-items:flex-start}
+  }
 </style>
-<script type="application/ld+json">
-{"@context":"https://schema.org","@type":"InsuranceAgency","@id":"https://vshealthbenefits.com/#org","name":"VS Health Benefits","url":"https://vshealthbenefits.com/","image":"https://vshealthbenefits.com/favicon.png","logo":{"@type":"ImageObject","url":"https://vshealthbenefits.com/favicon.png","width":512,"height":512},"telephone":"+1-954-866-6872","email":"info@vshealthbenefits.com","areaServed":[{"@type":"State","name":"Florida"},{"@type":"Country","name":"United States"}],"address":{"@type":"PostalAddress","addressLocality":"Miami","addressRegion":"FL","addressCountry":"US"},"sameAs":["https://www.linkedin.com/company/vsbenefits/","https://www.instagram.com/vshealthbenefits","https://www.facebook.com/profile.php?id=61588058885222","https://www.tiktok.com/@vshealthbenefits",
-    "https://www.chamberofcommerce.com/business-directory/florida/carol-city/health-insurance-agency/2034499618-vs-health-benefits"],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"08:00","closes":"20:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":["Saturday"],"opens":"10:00","closes":"17:00"}]}
-</script>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <div class="brand">VS Health Benefits<small>Health insurance, made simple</small></div>
+    <div class="brand"><div>VS Health Benefits<small>Licensed health insurance brokerage</small></div><span class="secure">🔒 Secure &amp; encrypted</span></div>
     <h1>Employee census</h1>
-    <p>Add each person you'd like covered — employees, plus any spouses and children. This is all I need to build your group quote. Takes about two minutes.</p>
+    <p>Add each employee you'd like to cover, plus any spouse or children. I only need gender, date of birth (or age) and ZIP code to build your group quote. It takes about 2 minutes.</p>
+    <div class="steps"><span>1 · Your contact info</span><span>2 · Employees &amp; dependents</span><span>3 · Submit</span></div>
   </div>
 </header>
 
 <div class="wrap">
-  <form id="censusForm">
+  <form id="censusForm" novalidate autocomplete="on">
     <div class="card">
-      <h2>Business details</h2>
-      <div class="row">
-        <div class="field">
-          <label for="bizName">Business name</label>
-          <input type="text" id="bizName" placeholder="A&amp;A Sports Group" autocomplete="organization">
-        </div>
-        <div class="field">
-          <label for="bizZip">Business ZIP code</label>
-          <input type="text" id="bizZip" placeholder="33127" maxlength="5" inputmode="numeric" autocomplete="postal-code">
-        </div>
-      </div>
-      <div class="field" style="margin-bottom:0">
-        <label for="contactEmail">Your email</label>
-        <input type="email" id="contactEmail" placeholder="you@company.com" autocomplete="email" inputmode="email">
+      <h2>Your business</h2>
+      <p class="hint">So we know who to send the quote to.</p>
+      <div class="grid">
+        <div class="field"><label for="bizName">Business name <span class="req">*</span></label><input type="text" id="bizName" autocomplete="organization" maxlength="120" required></div>
+        <div class="field"><label for="bizZip">Business ZIP code <span class="req">*</span></label><input type="text" id="bizZip" maxlength="5" inputmode="numeric" autocomplete="postal-code" required></div>
+        <div class="field"><label for="contactName">Your name <span class="req">*</span></label><input type="text" id="contactName" autocomplete="name" maxlength="80" required></div>
+        <div class="field"><label for="contactPhone">Best phone number <span class="req">*</span></label><input type="tel" id="contactPhone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="(555) 555-5555" required></div>
+        <div class="field"><label for="contactEmail">Email <span class="req">*</span></label><input type="email" id="contactEmail" autocomplete="email" inputmode="email" maxlength="120" required></div>
+        <div class="field"><label for="bestTime">Best time to reach you</label><select id="bestTime"><option value="">Any time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></div>
       </div>
     </div>
 
     <div class="card">
-      <h2>Who should be covered?</h2>
-      <p class="hint">List every person. For spouses/children, set the relationship and (optionally) note which employee they're linked to.</p>
-      <table id="peopleTable">
-        <thead>
-          <tr><th>Relationship</th><th>Name</th><th>Age</th><th>Gender</th><th></th></tr>
-        </thead>
-        <tbody id="peopleBody"></tbody>
-      </table>
-      <div>
-        <button type="button" class="add" data-rel="Employee">＋ Add employee</button>
-        <button type="button" class="add" data-rel="Spouse">＋ Add spouse</button>
-        <button type="button" class="add" data-rel="Child">＋ Add child</button>
-      </div>
-      <div class="tally" id="tally">
-        <span><b id="tEmp">0</b> employees</span>
-        <span><b id="tSp">0</b> spouses</span>
-        <span><b id="tCh">0</b> children</span>
-        <span><b id="tTot">0</b> total lives</span>
+      <h2>Employees &amp; dependents</h2>
+      <p class="hint">Add one card per employee. Use <b>+ Spouse</b> or <b>+ Child</b> on an employee to add their family. Names are optional.</p>
+      <div id="people"></div>
+      <button type="button" class="add" id="addEmp">＋ Add employee</button>
+      <div class="tally">
+        <span><b id="tEmp">0</b> employees</span><span><b id="tSp">0</b> spouses</span><span><b id="tCh">0</b> children</span><span><b id="tTot">0</b> total people</span>
       </div>
     </div>
 
-    <button type="submit" class="submit" id="submitBtn">Submit census &amp; get my quote</button>
-    <p class="foot">🔒 Your information is used only to prepare your quote and is never sold. VS Health Benefits · vshealthbenefits.com</p>
+    <div class="card">
+      <div class="field"><label for="notes">Anything else? (optional)</label><input type="text" id="notes" maxlength="500" placeholder="Current carrier, renewal date, budget per employee…"></div>
+      <label class="consent"><input type="checkbox" id="smsOk" checked> <span>Text me a confirmation and updates about my quote at the number above. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>
+      <div class="hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
+      <div class="err" id="err"></div>
+      <button type="submit" class="submit" id="submitBtn">Submit census</button>
+      <p class="foot">🔒 Sent over an encrypted connection. Used only to prepare your quote and never sold.<br>VS Health Benefits · (954) 866-6872 · vshealthbenefits.com</p>
+    </div>
   </form>
 
   <div class="ok card" id="okBox">
     <div class="check">✓</div>
-    <h2>Census received!</h2>
-    <p class="hint" style="max-width:420px;margin:8px auto 0">Thanks — I've got everything I need. I'll review your group and reach out shortly with plans and pricing. A confirmation is on its way to your email.</p>
-    <p style="margin-top:18px;font-weight:700">— Bradley Vilsaint, VS Health Benefits</p>
+    <h2>Census submitted!</h2>
+    <p class="hint" id="okMsg" style="max-width:440px;margin:8px auto 0">Thank you. I've got everything I need and I'm preparing your group options now. You'll get a text confirmation shortly.</p>
+    <p style="margin-top:18px;font-weight:700">Bradley Vilsaint, VS Health Benefits<br><a href="tel:+19548666872" style="color:var(--navy)">(954) 866-6872</a></p>
   </div>
 </div>
 
 <script>
 (function(){
-  var params = new URLSearchParams(location.search);
-  // Prefill from the quote email link
-  if(params.get('b')) document.getElementById('bizName').value = params.get('b');
-  if(params.get('z')) document.getElementById('bizZip').value = params.get('z');
-  if(params.get('e')) document.getElementById('contactEmail').value = params.get('e');
-  var contactId = params.get('c') || '';
-  var suggested = parseInt(params.get('n'),10);
+  var $=function(id){return document.getElementById(id);};
+  var params=new URLSearchParams(location.search);
+  if(params.get('b'))$('bizName').value=params.get('b');
+  if(params.get('z'))$('bizZip').value=params.get('z');
+  if(params.get('e'))$('contactEmail').value=params.get('e');
+  if(params.get('p'))$('contactPhone').value=params.get('p');
+  if(params.get('n'))$('contactName').value=params.get('n');
+  var contactId=params.get('c')||'';
+  var suggested=parseInt(params.get('emp'),10);
 
-  var body = document.getElementById('peopleBody');
+  var peopleBox=$('people'), seq=0;
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
-  function genderSelect(){
-    return '<select class="p-gender"><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select>';
+  function fields(kind){
+    var id='p'+(++seq);
+    var zip = kind==='emp' ? '<div class="field"><label>ZIP code <span class="req">*</span></label><input class="p-zip" maxlength="5" inputmode="numeric" value="'+esc($('bizZip').value)+'"></div>' : '';
+    return '<div class="prow">'+
+      '<div class="field f-name"><label>Name <small style="text-transform:none;font-weight:500">(optional)</small></label><input class="p-name" maxlength="80" autocomplete="off"></div>'+
+      '<div class="field"><label>Gender <span class="req">*</span></label><select class="p-gender"><option value="">Select</option><option>Male</option><option>Female</option></select></div>'+
+      '<div class="field f-dob"><label><span class="lbl-dob">Date of birth</span> <span class="req">*</span></label><div class="dobwrap"><select class="p-mode" aria-label="Date of birth or age"><option value="dob">DOB</option><option value="age">Age</option></select><input class="p-dob" type="date" max="'+new Date().toISOString().slice(0,10)+'"><input class="p-age" type="number" min="0" max="110" inputmode="numeric" placeholder="Age" style="display:none"></div></div>'+
+      zip+'</div>';
   }
-  function relSelect(rel){
-    var opts = ['Employee','Spouse','Child'];
-    return '<select class="p-rel">' + opts.map(function(o){
-      return '<option'+(o===rel?' selected':'')+'>'+o+'</option>';
-    }).join('') + '</select>';
+  function addEmployee(){
+    var d=document.createElement('div');d.className='person emp';
+    d.innerHTML='<div class="phead"><span class="tag">👤 Employee <span class="num"></span></span><button type="button" class="del" data-del>Remove</button></div>'+fields('emp')+
+      '<div class="deps"></div><div class="deps-actions"><button type="button" class="mini" data-add="Spouse">＋ Spouse</button><button type="button" class="mini" data-add="Child">＋ Child</button></div>';
+    peopleBox.appendChild(d);renumber();
+    return d;
   }
-  function addRow(rel){
-    var tr = document.createElement('tr');
-    tr.className = 'rowline';
-    tr.innerHTML =
-      '<td class="rel" data-label="Relationship">'+relSelect(rel||'Employee')+'</td>'+
-      '<td data-label="Name"><input class="p-name" type="text" placeholder="Full name" autocomplete="off"></td>'+
-      '<td class="num" data-label="Age"><input class="p-age" type="number" min="0" max="120" placeholder="Age" inputmode="numeric"></td>'+
-      '<td class="gen" data-label="Gender">'+genderSelect()+'</td>'+
-      '<td class="x"><button type="button" class="del" title="Remove">×</button></td>';
-    tr.querySelector('.del').addEventListener('click', function(){ tr.remove(); tally(); });
-    tr.querySelector('.p-rel').addEventListener('change', tally);
-    body.appendChild(tr);
-    tally();
+  function addDep(emp,rel){
+    var d=document.createElement('div');d.className='person dep '+(rel==='Spouse'?'sp':'ch');d.dataset.rel=rel;
+    d.innerHTML='<div class="phead"><span class="tag">'+(rel==='Spouse'?'💍 Spouse':'🧒 Child')+'</span><button type="button" class="del" data-del>Remove</button></div>'+fields('dep');
+    emp.querySelector('.deps').appendChild(d);
+    if(rel==='Spouse')emp.querySelector('[data-add="Spouse"]').style.display='none';
+    renumber();
   }
-  function tally(){
-    var e=0,s=0,c=0;
-    body.querySelectorAll('tr').forEach(function(tr){
-      var r=(tr.querySelector('.p-rel').value||'').toLowerCase();
-      if(r.indexOf('spouse')>=0)s++; else if(r.indexOf('child')>=0)c++; else e++;
-    });
-    document.getElementById('tEmp').textContent=e;
-    document.getElementById('tSp').textContent=s;
-    document.getElementById('tCh').textContent=c;
-    document.getElementById('tTot').textContent=e+s+c;
+  function renumber(){
+    var emps=peopleBox.querySelectorAll('.person.emp'),sp=0,ch=0;
+    emps.forEach(function(e,i){e.querySelector('.num').textContent='#'+(i+1);
+      var hasSp=e.querySelector('.person.sp');e.querySelector('[data-add="Spouse"]').style.display=hasSp?'none':'';
+      sp+=e.querySelectorAll('.person.sp').length;ch+=e.querySelectorAll('.person.ch').length;});
+    $('tEmp').textContent=emps.length;$('tSp').textContent=sp;$('tCh').textContent=ch;$('tTot').textContent=emps.length+sp+ch;
   }
-  document.querySelectorAll('.add').forEach(function(b){
-    b.addEventListener('click', function(){ addRow(b.getAttribute('data-rel')); });
+  peopleBox.addEventListener('click',function(e){
+    var t=e.target;
+    if(t.hasAttribute('data-del')){var p=t.closest('.person');
+      if(p.classList.contains('emp')&&peopleBox.querySelectorAll('.person.emp').length===1){return;}
+      p.remove();renumber();}
+    var rel=t.getAttribute('data-add');if(rel)addDep(t.closest('.person.emp'),rel);
   });
+  peopleBox.addEventListener('change',function(e){
+    var t=e.target;
+    if(t.classList.contains('p-mode')){var w=t.parentNode;var age=t.value==='age';
+      w.querySelector('.p-dob').style.display=age?'none':'';w.querySelector('.p-age').style.display=age?'':'none';
+      t.closest('.field').querySelector('.lbl-dob').textContent=age?'Age':'Date of birth';}
+    if(t.classList.contains('bad'))t.classList.remove('bad');
+  });
+  $('censusForm').addEventListener('input',function(e){if(e.target.classList.contains('bad'))e.target.classList.remove('bad');});
+  // New employees inherit the business ZIP; fill blanks when it changes.
+  $('bizZip').addEventListener('input',function(){var z=this.value;peopleBox.querySelectorAll('.p-zip').forEach(function(i){if(!i.dataset.touched)i.value=z;});});
+  peopleBox.addEventListener('input',function(e){if(e.target.classList.contains('p-zip'))e.target.dataset.touched='1';});
+  $('addEmp').addEventListener('click',function(){var d=addEmployee();d.querySelector('.p-gender').focus();});
 
-  // Seed employee rows (use the count from the quote if provided, else 1)
-  var seed = (suggested && suggested>0 && suggested<=50) ? suggested : 1;
-  for(var i=0;i<seed;i++) addRow('Employee');
+  var n=(suggested>0&&suggested<=50)?suggested:1;for(var i=0;i<n;i++)addEmployee();
 
-  document.getElementById('censusForm').addEventListener('submit', function(ev){
-    ev.preventDefault();
+  function ageFrom(dob){if(!dob)return '';var b=new Date(dob+'T12:00:00'),t=new Date();var a=t.getFullYear()-b.getFullYear();var m=t.getMonth()-b.getMonth();if(m<0||(m===0&&t.getDate()<b.getDate()))a--;return a>=0&&a<120?a:'';}
+  function read(p,rel,linked){
+    var mode=p.querySelector('.p-mode').value;
+    var dobEl=p.querySelector('.p-dob'),ageEl=p.querySelector('.p-age'),g=p.querySelector('.p-gender'),z=p.querySelector('.p-zip');
+    var o={relationship:rel,linkedTo:linked,name:p.querySelector('.p-name').value.trim(),gender:g.value,dob:mode==='dob'?dobEl.value:'',age:mode==='age'?ageEl.value.trim():ageFrom(dobEl.value),zip:z?z.value.trim():''};
+    var bad=[];
+    if(!o.gender)bad.push(g);
+    if(mode==='dob'&&!o.dob)bad.push(dobEl);
+    if(mode==='age'&&!(o.age!==''&&+o.age>=0&&+o.age<=110))bad.push(ageEl);
+    if(z&&!/^\d{5}$/.test(o.zip))bad.push(z);
+    return {o:o,bad:bad};
+  }
+  function showErr(msg,el){var e=$('err');e.textContent=msg;e.style.display='block';if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'});}}
+
+  $('censusForm').addEventListener('submit',function(ev){
+    ev.preventDefault();$('err').style.display='none';
+    document.querySelectorAll('.bad').forEach(function(x){x.classList.remove('bad');});
+    var bad=[];
+    var req=[['bizName',function(v){return v.length>1;}],['bizZip',function(v){return /^\d{5}$/.test(v);}],['contactName',function(v){return v.length>1;}],
+      ['contactPhone',function(v){return v.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'').length===10;}],['contactEmail',function(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}]];
+    req.forEach(function(r){var el=$(r[0]);if(!r[1](el.value.trim())){el.classList.add('bad');bad.push(el);}});
     var people=[];
-    body.querySelectorAll('tr').forEach(function(tr){
-      var name=tr.querySelector('.p-name').value.trim();
-      var age=tr.querySelector('.p-age').value.trim();
-      var gender=tr.querySelector('.p-gender').value;
-      var rel=tr.querySelector('.p-rel').value;
-      if(name||age||gender){ people.push({relationship:rel,linkedTo:'',name:name,age:age,gender:gender}); }
+    peopleBox.querySelectorAll('.person.emp').forEach(function(emp,i){
+      var r=read(emp,'Employee','');r.o.linkedTo='Employee #'+(i+1);people.push(r.o);bad=bad.concat(r.bad);
+      emp.querySelectorAll('.person.dep').forEach(function(dp){var d=read(dp,dp.dataset.rel,'Employee #'+(i+1));d.o.zip=r.o.zip;people.push(d.o);bad=bad.concat(d.bad);});
     });
-    if(!people.length){ alert('Please add at least one person.'); return; }
+    if(bad.length){bad.forEach(function(x){x.classList.add('bad');});showErr('Please fill in the highlighted fields (gender, date of birth or age, and ZIP code for each person).',bad[0]);return;}
 
-    var payload={
-      contactId: contactId,
-      email: document.getElementById('contactEmail').value.trim(),
-      businessName: document.getElementById('bizName').value.trim(),
-      businessZip: document.getElementById('bizZip').value.trim(),
-      employees: people
-    };
-
-    var btn=document.getElementById('submitBtn');
-    btn.disabled=true; btn.textContent='Submitting…';
-
+    var payload={contactId:contactId,businessName:$('bizName').value.trim(),businessZip:$('bizZip').value.trim(),contactName:$('contactName').value.trim(),
+      phone:$('contactPhone').value.trim(),email:$('contactEmail').value.trim(),bestTime:$('bestTime').value,notes:$('notes').value.trim(),
+      smsOk:$('smsOk').checked,website:$('website').value,employees:people};
+    var btn=$('submitBtn');btn.disabled=true;btn.textContent='Submitting securely…';
     fetch('/api/census',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-      .catch(function(){})
-      .finally(function(){
-        document.getElementById('censusForm').style.display='none';
-        document.getElementById('okBox').style.display='block';
-        window.scrollTo({top:0,behavior:'smooth'});
-      });
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});})
+      .then(function(res){
+        if(!res.ok||!res.j||!res.j.ok)throw new Error((res.j&&res.j.error)||'failed');
+        try{if(window.gtag)gtag('event','census_submitted',{lives:people.length});}catch(e){}
+        if(!payload.smsOk)$('okMsg').textContent="Thank you. I've got everything I need and I'm preparing your group options now. A confirmation is on its way to your email.";
+        $('censusForm').style.display='none';$('okBox').style.display='block';window.scrollTo({top:0,behavior:'smooth'});
+      })
+      .catch(function(){btn.disabled=false;btn.textContent='Submit census';
+        showErr('Something went wrong sending your census. Please try again, or call or text us at (954) 866-6872.');});
   });
 })();
 </script>

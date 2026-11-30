@@ -149,7 +149,7 @@ async function uploadFile() {
 
 
 // ---------- Email (Resend) ----------
-async function sendEmail({ to, subject, html, replyTo }) {
+async function sendEmail({ to, subject, html, replyTo, attachments }) {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false, skipped: "no_resend_key" };
   if (!to) return { ok: false, skipped: "no_recipient" };
@@ -163,6 +163,8 @@ async function sendEmail({ to, subject, html, replyTo }) {
         reply_to: replyTo || CFG.replyTo,
         subject: subject,
         html: html,
+        // [{ filename, content (base64) }] - Resend attachment format
+        attachments: Array.isArray(attachments) && attachments.length ? attachments : undefined,
       }),
     });
     const json = await r.json().catch(() => null);
