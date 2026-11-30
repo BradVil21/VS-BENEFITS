@@ -8,9 +8,9 @@
 //      phone, email, ZIP), tags it census-received + business-lead and adds the
 //      census as a note.
 //   3. Emails Bradley (NOTIFY_EMAIL) the census table with a CSV attached.
-//   4. Texts Bradley (NOTIFY_SMS) a short alert.
-//   5. Texts the employer a confirmation from the GHL number (if they left the
-//      SMS box checked) and emails them a confirmation.
+//   4. Adding the census-received tag fires the GHL workflow
+//      "Census Submitted - Notifications": it texts + emails the employer a
+//      confirmation and texts Bradley.
 //
 // Safe by design: a missing token/key skips that step. Returns ok:true once the
 // census is accepted, so a flaky text or email never loses a census on screen.
@@ -50,13 +50,6 @@ function usDate(dob) {
   return m ? m[2] + "/" + m[3] + "/" + m[1] : "";
 }
 
-async function textContact(contactId, message) {
-  if (!contactId) return { ok: false, skipped: "no_contact" };
-  const r = await L.ghl("/conversations/messages", "POST", {
-    type: "SMS", contactId: contactId, message: String(message).slice(0, 600),
-  });
-  return { ok: r.ok, status: r.status, skipped: r.skipped };
-}
 
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -83,7 +76,6 @@ module.exports = async (req, res) => {
   const phone = e164(phoneRaw);
   const bestTime = clean(d.bestTime, 30);
   const notes = clean(d.notes, 500);
-  const smsOk = d.smsOk !== false;
 
   const raw = Array.isArray(d.employees) ? d.employees.slice(0, MAX_PEOPLE) : [];
   const people = raw.map((p) => {
@@ -133,7 +125,14 @@ module.exports = async (req, res) => {
     });
     if (id) contactId = id;
   } catch (e) { /* ignore */ }
-  try { if (contactId) await L.addTagsToContact(contactId, ["census-received", "business-lead"]); } catch (e) { /* ignore */ }
+  // GHL workflow "Census 2 - Census Received" fires on tag ADDED, so clear the
+  // tag first: a repeat census from the same employer must fire it again.
+  try {
+    if (contactId) {
+      await L.ghl("/contacts/" + contactId + "/tags", "DELETE", { tags: ["census-received"] });
+      await L.addTagsToContact(contactId, ["census-received", "business-lead"]);
+    }
+  } catch (e) { /* ignore */ }
 
   const th = (h) => '<th style="padding:7px 8px;border:1px solid #e5ebf2;background:#f2f6fb;text-align:left;font-size:12px">' + h + "</th>";
   const td = (v) => '<td style="padding:7px 8px;border:1px solid #e5ebf2">' + L.esc(v) + "</td>";
@@ -182,51 +181,15 @@ module.exports = async (req, res) => {
     });
   } catch (e) { /* ignore */ }
 
-  // ---- Text Bradley ----
-  let alertSms = { skipped: "none" };
-  try {
-    alertSms = await L.sendAlertSms(
-      "📋 New census: " + label + "\n" + emp + " employees, " + sp + " spouses, " + ch + " children (" + totalLives + " total)\n" +
-      (contactName ? contactName + " " : "") + prettyPhone(phoneRaw) + "\nZIP " + zip + (bestTime ? " · best time: " + bestTime : "") +
-      "\nFull census is in your email."
-    );
-  } catch (e) { /* ignore */ }
-
-  // ---- Text the employer ----
-  let leadSms = { skipped: smsOk ? "no_phone" : "opted_out" };
-  try {
-    if (smsOk && phone && contactId) {
-      leadSms = await textContact(contactId,
-        "Hi" + (first ? " " + first : "") + ", this is Bradley with VS Health Benefits. Your employee census" +
-        (businessName ? " for " + businessName : "") + " has been submitted (" + totalLives + " people). " +
-        "I'm preparing your group quote and will reach out shortly. Questions? Call or text (954) 866-6872. Reply STOP to opt out.");
-    }
-  } catch (e) { /* ignore */ }
-
-  // ---- Email the employer ----
-  try {
-    if (email) {
-      await L.sendEmail({
-        to: email,
-        subject: "Your employee census has been submitted",
-        html: L.shell(
-          '<h1 style="margin:0 0 14px;font-size:21px;font-weight:800">We\'ve got your census</h1>' +
-          '<p style="margin:0 0 14px;font-size:15px;line-height:1.6">' + (first ? "Hi " + L.esc(first) + ", t" : "T") +
-          "hanks for sending your employee census" + (businessName ? " for <b>" + L.esc(businessName) + "</b>" : "") +
-          " (" + totalLives + " people). I'm preparing your group options now and will reach out shortly to review plans and pricing.</p>" +
-          '<p style="margin:0 0 14px;font-size:15px;line-height:1.6">If anything changes, just reply to this email or call/text <b>(954) 866-6872</b>.</p>' +
-          '<p style="margin:0;font-size:15px">Bradley Vilsaint<br>VS Health Benefits</p>',
-          "Your census was received - quote on the way."
-        ),
-      });
-    }
-  } catch (e) { /* ignore */ }
+  // Texts to Bradley and the employer, and the employer's confirmation email,
+  // are sent by the GoHighLevel workflow "Census Submitted - Notifications",
+  // which fires when the census-received tag is added above. Only the email
+  // with the full census data (which GHL can't build) is sent from here.
 
   res.status(200).json({
     ok: true,
     totals: { employees: emp, spouses: sp, children: ch, totalLives: totalLives },
     email: mail && mail.ok ? "sent" : (mail && (mail.skipped || mail.status)) || "error",
-    textBradley: alertSms && alertSms.ok ? "sent" : (alertSms && (alertSms.skipped || alertSms.status)) || "error",
-    textEmployer: leadSms && leadSms.ok ? "sent" : (leadSms && (leadSms.skipped || leadSms.status)) || "error",
+    ghlContact: contactId ? "ok" : "none",
   });
 };

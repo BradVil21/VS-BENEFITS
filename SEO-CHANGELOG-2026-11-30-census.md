@@ -29,3 +29,12 @@ which targets "small business health insurance quotes").
 ## After deploy
 - GSC: URL Inspection -> Request indexing for https://www.vshealthbenefits.com/census.
 - Backup of previous page: .seo-work/census.before-2026-11-30-sitechrome.html
+
+## Update: step-by-step form (same day)
+- Form rebuilt as a 3-step card matching /quote: business ZIP -> "Who's on your team?"
+  (employee list with "+ Add employee"; each employee opens an editor with gender,
+  DOB or age, ZIP and "+ Add spouse" / "+ Add child") -> contact info + submit.
+- Same advisor photo / "safe & secure" / Google rating trust lines as /quote.
+- Personal links that include ?z= skip straight to the team step; ?emp=N pre-creates N employees to fill in.
+- Payload sent to /api/census is unchanged.
+- Backup: .seo-work/census.before-2026-11-30-wizard.html
