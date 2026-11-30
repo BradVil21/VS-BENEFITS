@@ -49,3 +49,19 @@ which targets "small business health insurance quotes").
   If the company already has an open card (same GHL contact, email or company name),
   the census is attached to that card and a dated note is added instead of a duplicate.
 - Backup: .seo-work/census-api.before-2026-11-30-bizlead.js
+
+## New blog post: /blog/group-health-insurance-quote-employee-census (same day)
+- "What Is an Employee Census? How to Get a Group Health Insurance Quote Without the Paperwork".
+  Targets informational searches (what is an employee census, what info is needed for a group
+  health quote, census for health insurance) and funnels to /census (5 CTAs incl. sidebar).
+  /census keeps the transactional "employee census for a group health insurance quote" intent.
+- Facts sourced: CMS market rating reforms + 42 USC 300gg (age 3:1, tobacco 1.5:1, family size,
+  geography; no health/gender/industry rating), 45 CFR 147.102 (rating area = business address,
+  3 oldest children under 21), federal default age curve, 45 CFR 147.104 (Nov 15-Dec 15 window),
+  KFF 2025 EHBS ($9,325 single / $26,993 family; $9,211 / $26,054 at 10-199 workers).
+- Schema: Article, BreadcrumbList, FAQPage (7 Qs, generated from the on-page FAQ).
+- Added to blog.html (top card), sitemap.xml, llms.txt, search-index.json.
+- Internal links in: /census ("What is an employee census? (guide)"), minimum-participation
+  post CTAs now go to /census, Florida set-up guide links "employee census" to the post.
+- Census page: removed "Licensed agent · NPN" from the trust strip (footer license line kept).
+- After push: request indexing in GSC for the post; IndexNow ping.
