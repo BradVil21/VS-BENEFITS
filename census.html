@@ -388,7 +388,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
 
     <form id="censusForm" class="cz-card" novalidate autocomplete="on">
       <div class="cz-bar" aria-hidden="true"><span id="czBar"></span></div>
-      <div class="cz-meta" id="czMeta">Step 1 of 3</div>
+      <div class="cz-meta" id="czMeta">Step 1 of 4</div>
 
       <div class="cz-screen active" id="sZip">
         <h2 class="cz-q" tabindex="-1">Where is your business located?</h2>
@@ -419,22 +419,27 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
         <div class="cz-backrow"><button type="button" class="cz-back" id="cancelEdit">&lsaquo; Back to team</button><button type="button" class="cz-del" id="delEmp">Remove employee</button></div>
       </div>
 
+      <div class="cz-screen" id="sContact1">
+        <h2 class="cz-q" tabindex="-1">Who should we contact?</h2>
+        <div class="cz-field"><label for="contactName">Your name</label><input type="text" id="contactName" autocomplete="name" maxlength="80"></div>
+        <div class="cz-field"><label for="contactPhone">Best phone number</label><input type="tel" id="contactPhone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="(555) 555-5555"></div>
+        <label class="cz-consent"><input type="checkbox" id="smsOk" checked> <span>Text me a confirmation and updates about my quote at this number. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>
+        <div class="cz-err" id="c1Err"></div>
+        <button type="button" class="cz-btn" id="c1Next">Continue</button>
+        <div class="cz-backrow"><button type="button" class="cz-back" data-go="sTeam">&lsaquo; Back</button></div>
+      </div>
+
       <div class="cz-screen" id="sContact">
         <h2 class="cz-q" tabindex="-1">Where should we send your quote?</h2>
-        <div class="cz-grid">
-          <div class="cz-field cz-full"><label for="bizName">Business name</label><input type="text" id="bizName" autocomplete="organization" maxlength="120"></div>
-          <div class="cz-field"><label for="contactName">Your name</label><input type="text" id="contactName" autocomplete="name" maxlength="80"></div>
-          <div class="cz-field"><label for="contactPhone">Best phone number</label><input type="tel" id="contactPhone" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="(555) 555-5555"></div>
-          <div class="cz-field"><label for="contactEmail">Email</label><input type="email" id="contactEmail" autocomplete="email" inputmode="email" maxlength="120"></div>
-          <div class="cz-field"><label for="bestTime">Best time to reach you</label><select id="bestTime"><option value="">Any time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></div>
-          <div class="cz-field cz-full"><label for="notes">Anything else? <small>(optional)</small></label><input type="text" id="notes" maxlength="500" placeholder="Current carrier, renewal date, budget per employee…"></div>
-        </div>
-        <label class="cz-consent"><input type="checkbox" id="smsOk" checked> <span>Text me a confirmation and updates about my quote at the number above. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>
+        <div class="cz-field"><label for="contactEmail">Email</label><input type="email" id="contactEmail" autocomplete="email" inputmode="email" maxlength="120"></div>
+        <div class="cz-field"><label for="bizName">Business name</label><input type="text" id="bizName" autocomplete="organization" maxlength="120"></div>
+        <div class="cz-field"><label for="bestTime">Best time to reach you</label><select id="bestTime"><option value="">Any time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></div>
         <div class="hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
+        <input type="hidden" id="notes" value="">
         <div class="secure-note"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><div><strong>Secure submission</strong><p>Your census is encrypted in transit and goes directly to your licensed advisor at VS Health Benefits. It's used only to prepare your group quote and is never sold. <a href="/privacy">Privacy Policy</a></p></div></div>
         <div class="cz-err" id="err"></div>
         <button type="submit" class="cz-btn" id="submitBtn">Submit census securely</button>
-        <div class="cz-backrow"><button type="button" class="cz-back" data-go="sTeam">&lsaquo; Back</button></div>
+        <div class="cz-backrow"><button type="button" class="cz-back" data-go="sContact1">&lsaquo; Back</button></div>
       </div>
 
       <div class="cz-screen" id="sDone">
@@ -616,11 +621,11 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
   var today=new Date().toISOString().slice(0,10);
 
   /* ---------- screens + progress ---------- */
-  var STEP={sZip:[1,20],sTeam:[2,55],sEdit:[2,60],sContact:[3,88],sDone:[3,100]};
+  var STEP={sZip:[1,15],sTeam:[2,45],sEdit:[2,50],sContact1:[3,72],sContact:[4,90],sDone:[4,100]};
   function show(id){
     document.querySelectorAll('.cz-screen').forEach(function(x){x.classList.toggle('active',x.id===id);});
     var st=STEP[id];$('czBar').style.width=st[1]+'%';
-    $('czMeta').textContent=id==='sDone'?'All done':'Step '+st[0]+' of 3';
+    $('czMeta').textContent=id==='sDone'?'All done':'Step '+st[0]+' of 4';
   }
   function go(id){
     show(id);
@@ -664,14 +669,14 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
   $('teamNext').addEventListener('click',function(){
     if(!team.length){err('teamErr','Add at least one employee to continue.');return;}
     for(var i=0;i<team.length;i++){if(!team[i].complete){err('teamErr','Please finish the details for Employee '+(i+1)+'.');return;}}
-    err('teamErr','');go('sContact');
+    err('teamErr','');go('sContact1');
   });
 
   /* ---------- employee editor ---------- */
   function personHTML(p,isEmp){
     var mode=p.mode||'dob';
     return '<div class="cz-pgrid">'+
-      '<div class="cz-field cz-full"><label>Name <small>(optional)</small></label><input class="p-name" maxlength="80" autocomplete="off" value="'+esc(p.name)+'"></div>'+
+      
       '<div class="cz-field"><label>Gender</label><div class="cz-seg p-gender">'+
         ['Male','Female'].map(function(g){return '<button type="button" class="cz-segbtn'+(p.gender===g?' on':'')+'" data-g="'+g+'" aria-pressed="'+(p.gender===g)+'">'+g+'</button>';}).join('')+'</div></div>'+
       '<div class="cz-field" data-mode="'+mode+'"><label class="lbl-dob">'+(mode==='age'?'Age':'Date of birth')+'</label>'+
@@ -711,7 +716,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
   $('sEdit').addEventListener('input',function(e){e.target.classList.remove('bad');});
   function readPerson(root,isEmp,bad){
     var f=root.querySelector('[data-mode]'),mode=f.dataset.mode,on=root.querySelector('.cz-segbtn.on');
-    var o={name:root.querySelector('.p-name').value.trim(),gender:on?on.dataset.g:'',mode:mode,
+    var o={name:'',gender:on?on.dataset.g:'',mode:mode,
       dob:mode==='dob'?root.querySelector('.p-dob').value:'',age:mode==='age'?root.querySelector('.p-age').value.trim():''};
     if(!o.gender)bad.push(root.querySelector('.p-gender'));
     if(mode==='dob'&&!o.dob)bad.push(root.querySelector('.p-dob'));
@@ -734,6 +739,14 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
 
   /* ---------- step 3: contact + submit ---------- */
   $('sContact').addEventListener('input',function(e){e.target.classList.remove('bad');});
+  $('sContact1').addEventListener('input',function(e){e.target.classList.remove('bad');});
+  function okName(v){return v.length>1;}
+  function okPhone(v){return v.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'').length===10;}
+  $('c1Next').addEventListener('click',function(){
+    var bad=[];[['contactName',okName],['contactPhone',okPhone]].forEach(function(r){var el=$(r[0]);el.classList.remove('bad');if(!r[1](el.value.trim())){el.classList.add('bad');bad.push(el);}});
+    if(bad.length){err('c1Err','Please enter your name and a 10-digit phone number.');bad[0].focus();return;}
+    err('c1Err','');go('sContact');
+  });
   $('censusForm').addEventListener('submit',function(ev){
     ev.preventDefault();
     var active=document.querySelector('.cz-screen.active');
@@ -741,9 +754,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
       var b=active&&active.querySelector('.cz-btn');if(b)b.click();return;}
     err('err','');document.querySelectorAll('#sContact .bad').forEach(function(x){x.classList.remove('bad');});
     var bad=[];
-    [['bizName',function(v){return v.length>1;}],['contactName',function(v){return v.length>1;}],
-     ['contactPhone',function(v){return v.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'').length===10;}],
-     ['contactEmail',function(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}]].forEach(function(r){var el=$(r[0]);if(!r[1](el.value.trim())){el.classList.add('bad');bad.push(el);}});
+    if(!okName($('contactName').value.trim())||!okPhone($('contactPhone').value.trim())){go('sContact1');$('c1Next').click();return;}
+    [['contactEmail',function(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}],['bizName',function(v){return v.length>1;}]].forEach(function(r){var el=$(r[0]);if(!r[1](el.value.trim())){el.classList.add('bad');bad.push(el);}});
     if(bad.length){err('err','Please fill in the highlighted fields.');bad[0].focus();return;}
     var people=[];
     team.forEach(function(p,i){
