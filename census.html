@@ -13,90 +13,313 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
+<meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Employee Census | VS Health Benefits</title>
-<meta name="description" content="Securely submit your employee census to VS Health Benefits for a group health insurance quote.">
+<title>Employee Census for a Group Health Insurance Quote | VS Health Benefits</title>
+<meta name="description" content="Free, secure employee census form for small businesses with 2-50 employees. Enter gender, date of birth and ZIP for each person and get group health insurance quotes from a licensed broker. No SSNs needed.">
+<link rel="canonical" href="https://www.vshealthbenefits.com/census">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Employee Census for a Group Health Insurance Quote">
+<meta property="og:description" content="Small business? Enter your team's gender, date of birth and ZIP code in a secure 2-minute census and get group health quotes from a licensed broker.">
+<meta property="og:url" content="https://www.vshealthbenefits.com/census">
+<meta property="og:site_name" content="VS Health Benefits">
+<meta property="og:image" content="https://www.vshealthbenefits.com/images/og-default.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.vshealthbenefits.com/images/og-default.jpg">
 <link rel="icon" href="/favicon.ico">
-<style>
-  :root{--navy:#16447f;--navy-d:#0f2f5c;--teal:#0db5a6;--ink:#16202e;--slate:#5a6b80;--line:#e2e8f1;--bg:#eef2f7;--green:#16a34a;--red:#e0483d;--pink:#be185d;--amber:#b45309}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
-  .wrap{max-width:820px;margin:0 auto;padding:0 16px 60px}
-  header{background:linear-gradient(135deg,var(--navy),var(--navy-d));color:#fff;padding:24px 0 22px;margin-bottom:22px}
-  header .wrap{padding-bottom:0}
-  .brand{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:18px;font-weight:800}
-  .brand small{display:block;color:#9fc0ef;font-size:12px;font-weight:500;margin-top:2px}
-  .secure{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:99px;padding:5px 11px;font-size:12px;font-weight:700;white-space:nowrap}
-  h1{font-size:1.55rem;margin:16px 0 6px;font-weight:800;letter-spacing:-.01em}
-  header p{margin:0;color:#cfe0f6;font-size:.96rem;max-width:600px}
-  .steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-  .steps span{background:rgba(255,255,255,.1);border-radius:8px;padding:5px 10px;font-size:12.5px;color:#e4eefb}
-  .card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(16,32,60,.06),0 10px 30px rgba(16,32,60,.05);padding:22px;margin-bottom:18px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
-  label{display:block;font-size:.76rem;font-weight:700;color:var(--slate);margin:0 0 5px;text-transform:uppercase;letter-spacing:.04em}
-  label .req{color:var(--red)}
-  input,select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:9px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
-  input:focus,select:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(22,68,127,.12)}
-  input.bad,select.bad{border-color:var(--red);background:#fff7f6}
-  .field{margin-bottom:14px}
-  h2{font-size:1.08rem;margin:2px 0 4px;font-weight:750;color:var(--navy)}
-  .hint{font-size:.86rem;color:var(--slate);margin:0 0 14px}
-  .person{border:1px solid var(--line);border-radius:12px;padding:14px 14px 4px;margin-bottom:12px;background:#fbfcfe}
-  .person.dep{margin:10px 0 0 22px;background:#fff;border-left:4px solid #c7d7ee}
-  .person.dep.sp{border-left-color:#f0a5c4}
-  .person.dep.ch{border-left-color:#f5c27a}
-  .phead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
-  .tag{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--navy)}
-  .sp .tag{color:var(--pink)} .ch .tag{color:var(--amber)}
-  .del{background:none;border:none;color:var(--red);font-size:13px;font-weight:700;cursor:pointer;padding:6px 8px;border-radius:7px}
-  .del:hover{background:#fdecea}
-  .prow{display:grid;grid-template-columns:1.3fr .9fr 1.25fr .8fr;gap:0 10px}
-  .dep .prow{grid-template-columns:1.3fr .9fr 1.25fr}
-  .dobwrap{display:flex;gap:6px}
-  .dobwrap select{width:auto;flex:0 0 auto;padding:11px 6px;font-size:14px}
-  .deps-actions{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
-  .mini{background:#fff;border:1.5px dashed #c7d7ee;color:var(--navy);border-radius:8px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer}
-  .mini:hover{background:#eef3fa}
-  .add{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:#eef3fa;color:var(--navy);border:1.5px dashed #b9cef0;border-radius:10px;padding:13px 16px;font-weight:800;font-size:15px;cursor:pointer;margin-top:4px}
-  .add:hover{background:#e2ecfa}
-  .tally{display:flex;gap:18px;flex-wrap:wrap;background:#f0fbf9;border:1px solid #cdeee8;border-radius:10px;padding:12px 16px;margin-top:16px;font-size:.92rem}
-  .tally b{color:var(--navy)}
-  label.consent{text-transform:none;letter-spacing:0;font-weight:500}
-  .consent{display:flex;gap:10px;align-items:flex-start;font-size:.84rem;color:var(--slate);margin:4px 0 14px}
-  .consent input{width:18px;height:18px;flex:0 0 18px;margin-top:2px}
-  .submit{width:100%;padding:16px;background:linear-gradient(135deg,var(--navy),var(--navy-d));color:#fff;border:none;border-radius:11px;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(22,68,127,.28)}
-  .submit:hover{filter:brightness(1.06)}
-  .submit:disabled{opacity:.7;cursor:default}
-  .err{display:none;background:#fdecea;border:1px solid #f5c2bd;color:#8a1c14;border-radius:10px;padding:11px 14px;font-size:.9rem;margin-bottom:12px}
-  .foot{font-size:.8rem;color:var(--slate);text-align:center;margin-top:16px}
-  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-  .ok{display:none;text-align:center;padding:30px 14px}
-  .ok .check{width:68px;height:68px;border-radius:50%;background:#e6f7ef;color:var(--green);display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 14px}
-  .ok h2{font-size:1.45rem;color:var(--ink)}
-  @media(max-width:680px){
-    .grid,.prow,.dep .prow{grid-template-columns:1fr 1fr}
-    .prow .f-name,.dep .prow .f-name,.prow .f-dob{grid-column:1/-1}
-    .dobwrap input{flex:1}
-    .person.dep{margin-left:10px}
-    .brand{flex-direction:column;align-items:flex-start}
-  }
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://www.vshealthbenefits.com/census#webpage", "url": "https://www.vshealthbenefits.com/census", "name": "Employee Census for a Group Health Insurance Quote", "description": "Free, secure employee census form for small businesses with 2-50 employees. Enter gender, date of birth and ZIP for each person and get group health insurance quotes from a licensed broker. No SSNs needed.", "isPartOf": {"@type": "WebSite", "@id": "https://www.vshealthbenefits.com/#website", "url": "https://www.vshealthbenefits.com/", "name": "VS Health Benefits"}, "about": {"@id": "https://www.vshealthbenefits.com/census#service"}, "breadcrumb": {"@id": "https://www.vshealthbenefits.com/census#breadcrumb"}, "inLanguage": "en-US"}, {"@type": "BreadcrumbList", "@id": "https://www.vshealthbenefits.com/census#breadcrumb", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.vshealthbenefits.com/"}, {"@type": "ListItem", "position": 2, "name": "Small Business Health Insurance", "item": "https://www.vshealthbenefits.com/small-business-health-insurance"}, {"@type": "ListItem", "position": 3, "name": "Employee Census", "item": "https://www.vshealthbenefits.com/census"}]}, {"@type": "Service", "@id": "https://www.vshealthbenefits.com/census#service", "name": "Group Health Insurance Quote from an Employee Census", "serviceType": "Small business group health insurance quotes", "description": "Licensed independent broker that prices small group health insurance for businesses with 2 to 50 employees from a simple employee census.", "provider": {"@type": "InsuranceAgency", "@id": "https://vshealthbenefits.com/#org", "name": "VS Health Benefits", "url": "https://www.vshealthbenefits.com/", "telephone": "+1-954-866-6872"}, "areaServed": {"@type": "Country", "name": "United States"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD", "description": "Free group health insurance quote, no obligation"}}, {"@type": "FAQPage", "@id": "https://www.vshealthbenefits.com/census#faq", "mainEntity": [{"@type": "Question", "name": "What is an employee census for health insurance?", "acceptedAnswer": {"@type": "Answer", "text": "An employee census is a simple list of the people you want to cover on a group health plan. For each employee, spouse and child it shows gender, date of birth (or age) and home ZIP code. Insurance carriers use it to price your group, because premiums are based on the ages and locations of the people covered."}}, {"@type": "Question", "name": "What information do I need for a group health insurance census?", "acceptedAnswer": {"@type": "Answer", "text": "For each employee you need gender, date of birth or age, and home ZIP code, plus the same details for any spouse or children they want to cover. Names are optional. You'll also add your business name, business ZIP code and the best way to reach you."}}, {"@type": "Question", "name": "Do I need Social Security numbers or medical history?", "acceptedAnswer": {"@type": "Answer", "text": "No. To get a group health insurance quote we don't need Social Security numbers, medical history or health questions. If you choose a plan, the carrier's enrollment paperwork will ask for what it needs at that stage."}}, {"@type": "Question", "name": "How many employees do I need for a small group health plan?", "acceptedAnswer": {"@type": "Answer", "text": "We quote small group plans for businesses with 2 to 50 employees. Rules on who counts as an eligible employee and how many must enroll vary by state and carrier, so add everyone you'd like to offer coverage to and your advisor will confirm what qualifies."}}, {"@type": "Question", "name": "How fast will I get my group health insurance quote?", "acceptedAnswer": {"@type": "Answer", "text": "Most quotes are back within 1 business day, often within hours, once we have your employee census. A licensed advisor will reach out to walk you through the options."}}, {"@type": "Question", "name": "Is it free to submit an employee census?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Submitting a census and getting quotes is free, and there's no obligation to buy. VS Health Benefits is a licensed independent brokerage, so we compare plans from multiple carriers for you."}}, {"@type": "Question", "name": "Is my employees' information secure?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The census is sent over an encrypted HTTPS connection and goes directly to your licensed advisor. It's used only to prepare your quote and is never sold."}}]}]}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style id="site-chrome">
+:root{
+  --blue-900:#0b2346;--blue-800:#0f2e5c;--blue-700:#16447f;--blue-600:#1e5ab0;--blue-500:#2f7de0;--blue-100:#e8f0fb;--blue-50:#f4f8fe;
+  --teal:#0db5a6;--teal-dark:#098374;--ink:#0d1b2a;--ink-2:#334155;--muted:#5a6b80;--line:#e4e9f2;--bg:#ffffff;--bg-soft:#f7faff;
+  --success:#16a34a;--red:#e0483d;--pink:#be185d;--amber:#b45309;
+  --shadow:0 10px 30px rgba(13,27,42,.08);--shadow-sm:0 4px 12px rgba(13,27,42,.06);
+  --ease:cubic-bezier(.2,.7,.2,1);--container:1160px;--tap:44px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--blue-700);text-decoration:none}
+a:hover{text-decoration:underline}
+.container{width:100%;padding:0 18px;margin:0 auto;max-width:var(--container)}
+.site-header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:saturate(160%) blur(10px);border-bottom:1px solid var(--line)}
+.nav-wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:8px;font-family:'Poppins',sans-serif;font-weight:700;color:var(--blue-900);font-size:1rem}
+.brand:hover{text-decoration:none}
+.brand-badge{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--blue-700),var(--teal));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.88rem;box-shadow:var(--shadow-sm);flex-shrink:0}
+.menu-toggle{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;background:transparent;border:0;padding:10px;cursor:pointer;min-width:var(--tap);min-height:var(--tap)}
+.menu-toggle span{width:24px;height:2.5px;background:var(--ink);border-radius:2px;transition:transform .25s,opacity .25s}
+.menu-toggle[aria-expanded="true"] span:nth-child(1){transform:translateY(7.5px) rotate(45deg)}
+.menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.menu-toggle[aria-expanded="true"] span:nth-child(3){transform:translateY(-7.5px) rotate(-45deg)}
+.nav-links{display:none;position:absolute;top:64px;left:0;right:0;flex-direction:column;gap:0;background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(13,27,42,.08);padding:6px 0 12px;z-index:60}
+.nav-links.open{display:flex}
+.nav-links a{color:var(--ink);font-weight:600;font-size:1rem;padding:14px 20px;border-bottom:1px solid var(--line);min-height:var(--tap);display:flex;align-items:center;width:100%;text-align:left}
+.nav-links a:last-child{border-bottom:0}
+.nav-links a:hover{color:var(--blue-700);text-decoration:none}
+.nav-links a.nav-cta{background:var(--blue-700);color:#fff;margin:10px 20px 0;border-radius:10px;text-align:center;padding:14px 16px;border-bottom:0;width:calc(100% - 40px);display:block}
+.nav-links a.nav-cta:hover{background:var(--blue-600);color:#fff}
+footer{background:var(--blue-900);color:#fff;padding:40px 0 20px}
+footer a{color:#fff}
+footer p{margin:0 0 1em}
+footer h4{font-family:'Inter',sans-serif;margin:0 0 12px}
+.foot-grid{display:grid;grid-template-columns:1fr;gap:26px;margin-bottom:26px}
+.foot-grid h4{color:#fff;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase}
+.foot-grid ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px;font-size:.92rem}
+.foot-grid .brand{color:#fff;margin-bottom:10px}
+.foot-brand-text{color:rgba(255,255,255,.95);font-size:.9rem;line-height:1.6}
+.foot-bottom{border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:.8rem;color:rgba(255,255,255,.9);display:flex;flex-direction:column;gap:6px}
+@media (min-width:640px){.container{padding:0 24px}.foot-grid{grid-template-columns:1fr 1fr}.foot-bottom{flex-direction:row;justify-content:space-between}}
+@media (min-width:960px){
+  .nav-wrap{height:72px}
+  .nav-links{display:flex;position:static;flex-direction:row;gap:22px;background:transparent;border:0;padding:0;box-shadow:none}
+  .nav-links a{padding:8px 4px;border-bottom:0;min-height:auto;font-size:.94rem;width:auto;white-space:nowrap}
+  .nav-links a.nav-cta{margin:0;padding:10px 18px;border-radius:999px;font-weight:700}
+  .menu-toggle{display:none}
+  .foot-grid{grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}
+}
+</style>
+<style id="vs-footli-fix">footer li{color:rgba(255,255,255,.88)}</style>
+<style id="vcov-css">
+.vcov{position:relative;display:flex;align-items:center}
+.vcov-btn{display:inline-flex;align-items:center;gap:5px;background:none;border:0;margin:0;cursor:pointer;font:inherit;font-weight:600;color:inherit;text-align:left;line-height:inherit}
+.vcov-chev{width:15px;height:15px;transition:transform .2s;flex:none}
+.vcov.open .vcov-chev{transform:rotate(180deg)}
+.vcov-menu{display:none;position:absolute;top:calc(100% + 12px);left:50%;transform:translateX(-50%);min-width:300px;background:#fff;border:1px solid #e4e9f2;border-radius:14px;box-shadow:0 18px 44px rgba(13,27,42,.16);padding:8px;z-index:300;text-align:left}
+.vcov-menu::before{content:"";position:absolute;left:0;right:0;top:-14px;height:14px}
+.vcov.open .vcov-menu{display:block}
+@media (hover:hover){.vcov:not(.vcov-col):hover .vcov-menu{display:block}.vcov:not(.vcov-col):hover .vcov-chev{transform:rotate(180deg)}}
+.nav-links .vcov-menu a{display:flex!important;flex-direction:column;align-items:flex-start;gap:2px;width:auto!important;min-height:0!important;margin:0!important;padding:10px 12px!important;border:0!important;border-radius:10px;background:none!important;color:#0d1b2a!important;font-size:.92rem!important;font-weight:600;line-height:1.3;text-align:left;white-space:normal;text-decoration:none!important;box-shadow:none!important}
+.nav-links .vcov-menu a:hover{background:#f4f8fe!important}
+.vcov-menu strong{font-weight:700;color:#0b2346}
+.vcov-menu span{font-size:.8rem;font-weight:500;color:#5b6b7f}
+.nav-links .vcov-menu a.vcov-foot{margin-top:4px!important;padding-top:11px!important;border-top:1px solid #eef2f7!important;border-radius:0 0 10px 10px;color:#0b7f74!important;font-size:.84rem!important;font-weight:700}
+.vcov.vcov-col{flex-direction:column;align-items:stretch;width:100%}
+.vcov.vcov-col .vcov-btn{justify-content:space-between;width:100%}
+.vcov.vcov-col .vcov-menu{position:static;transform:none;min-width:0;box-shadow:none;border:0;border-radius:0;background:#f8fafc;padding:6px 10px 10px}
+.vcov.vcov-col .vcov-menu::before{display:none}
+@media (min-width:960px) and (max-width:1239px){
+.nav-links{gap:14px!important}
+.nav-links>a,.nav-links>button,.nav-links .vcov-btn{white-space:nowrap;font-size:.88rem!important}
+.nav-links>a[href="/"]{display:none!important}
+.brand,.site-nav .brand{white-space:nowrap;flex-shrink:0}
+.nav-links>a.nav-cta{padding-left:15px!important;padding-right:15px!important}
+}
+.vsa .vcov-btn{white-space:nowrap}
+.vsa-menu{min-width:560px}
+.vsa-h{margin:4px 12px 6px;font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5b6b7f}
+.vsa-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px}
+.nav-links .vsa-grid a{padding:7px 12px!important;font-size:.88rem!important;font-weight:600}
+.vcov.vcov-col .vsa-menu{min-width:0}
+.vcov.vcov-col .vsa-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:960px) and (max-width:1239px){.nav-links{gap:10px!important}.nav-links>a,.nav-links>button,.nav-links .vcov-btn{font-size:.84rem!important}}
+</style>
+<style id="vs-mobile-css">
+/* Mobile polish: no sideways scroll, comfortable tap targets, no iOS zoom on form fields */
+img,video,iframe{max-width:100%}
+.article-wrap>*,.hero-grid>*,.tds-seg>*,.sp-facts>*{min-width:0}
+@media(max-width:640px){
+.article-wrap{grid-template-columns:minmax(0,1fr)!important}
+#oe-annc-bar a{display:inline-flex;align-items:center;min-height:36px}
+footer a{display:inline-flex;align-items:center;min-height:36px}
+.foot-grid{grid-template-columns:1fr 1fr!important;gap:22px 18px!important}
+.foot-grid>:first-child,.foot-grid>:last-child{grid-column:1/-1}
+.foot-grid ul{gap:0!important}
+footer .social-icon,footer a[aria-label]{min-width:40px;min-height:40px;justify-content:center}
+.breadcrumb a,.breadcrumbs a,.crumbs a,nav[aria-label="Breadcrumb"] a,nav[aria-label="breadcrumb"] a{display:inline-flex;align-items:center;min-height:32px}
+.article-tags a,.tags a,.tag-list a{min-height:34px;display:inline-flex;align-items:center}
+.sidebar-card a[href^="tel:"]{display:inline-flex;align-items:center;min-height:36px}
+.article-body table,.cost-table,.vsd-table,.prose table,main table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
+}
+@media(max-width:380px){
+.tc-nav{flex-wrap:wrap}
+.btn,button.btn,.qf-submit,.tq-go,.vsz-btn{white-space:normal}
+#vs-callbar a{font-size:.86rem!important;padding-left:8px!important;padding-right:8px!important}
+}
+</style>
+<style id="vs-nav-center">@media (min-width:960px){header nav.nav-links{flex:1 1 auto;margin-left:28px}header nav.nav-links::before{content:"";margin-left:auto}header nav.nav-links>a.nav-cta{margin-left:auto;width:auto;flex:0 0 auto}}@media (min-width:1200px){header nav.nav-links>:nth-last-child(2){margin-right:98px}}</style>
+<style id="census-css">
+.c-hero{background:radial-gradient(1200px 500px at 20% -10%,rgba(30,90,176,.14),transparent 60%),radial-gradient(900px 450px at 90% 10%,rgba(13,181,166,.12),transparent 55%),linear-gradient(180deg,#f4f8fe 0%,#ffffff 90%);padding:34px 0 26px}
+.c-hero-grid{display:grid;gap:22px;align-items:center}
+.eyebrow{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-600);background:#fff;border:1px solid var(--blue-100);padding:6px 12px;border-radius:999px;margin-bottom:14px}
+.c-hero h1{font-family:'Poppins','Inter',sans-serif;color:var(--blue-900);font-size:clamp(1.75rem,5.5vw,2.6rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px}
+.c-hero h1 span{background:linear-gradient(90deg,var(--blue-700),var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+.c-hero p.sub{color:var(--ink-2);font-size:1.02rem;margin:0 0 16px;max-width:600px}
+.steps{display:flex;gap:8px;flex-wrap:wrap}
+.steps span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.8rem;font-weight:600;color:var(--blue-800)}
+.steps b{color:var(--teal-dark)}
+.sec-card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px}
+.sec-card .sec-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sec-ico{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--blue-700),var(--teal));color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-card h2{font-family:'Poppins',sans-serif;font-size:1.05rem;color:var(--blue-900);margin:0;line-height:1.25}
+.sec-card h2 small{display:block;font-family:'Inter',sans-serif;font-size:.78rem;font-weight:600;color:var(--teal-dark);margin-top:2px}
+.sec-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px}
+.sec-list li{display:flex;gap:9px;align-items:flex-start;font-size:.9rem;color:var(--ink-2);line-height:1.45}
+.sec-list svg{flex-shrink:0;margin-top:2px;color:var(--success)}
+.trust{background:var(--blue-900);color:#fff}
+.trust-in{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:14px 0;font-size:.84rem;font-weight:600}
+.trust-in span{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.95)}
+.trust-in svg{flex-shrink:0;color:#5eead4}
+.census{background:var(--bg-soft);padding:28px 0 56px}
+.census .wrap{max-width:860px;margin:0 auto}
+.census .card{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm);padding:22px;margin-bottom:18px}
+.census h2{font-family:'Poppins','Inter',sans-serif;font-size:1.15rem;margin:0 0 4px;font-weight:700;color:var(--blue-900)}
+.census .stepno{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--blue-100);color:var(--blue-700);font-size:.78rem;font-weight:800;margin-right:8px;vertical-align:2px;font-family:'Inter',sans-serif}
+.census .hint{font-size:.88rem;color:var(--muted);margin:0 0 16px}
+.census .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.census label{display:block;font-size:.76rem;font-weight:700;color:var(--ink);margin:0 0 6px;letter-spacing:.02em}
+.census label .req{color:var(--red)}
+.census input,.census select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink);min-height:var(--tap);transition:border-color .2s,box-shadow .2s}
+.census input:focus,.census select:focus{outline:none;border-color:var(--blue-600);box-shadow:0 0 0 3px rgba(30,90,176,.14)}
+.census input.bad,.census select.bad{border-color:var(--red);background:#fff7f6}
+.census .field{margin-bottom:14px}
+.person{border:1px solid var(--line);border-radius:12px;padding:14px 14px 4px;margin-bottom:12px;background:var(--blue-50)}
+.person.dep{margin:10px 0 0 22px;background:#fff;border-left:4px solid #c7d7ee}
+.person.dep.sp{border-left-color:#f0a5c4}
+.person.dep.ch{border-left-color:#f5c27a}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--blue-700)}
+.sp .tag{color:var(--pink)} .ch .tag{color:var(--amber)}
+.del{background:none;border:none;color:var(--red);font-size:13px;font-weight:700;cursor:pointer;padding:6px 8px;border-radius:7px;font-family:inherit}
+.del:hover{background:#fdecea}
+.prow{display:grid;grid-template-columns:1.3fr .9fr 1.25fr .8fr;gap:0 10px}
+.dep .prow{grid-template-columns:1.3fr .9fr 1.25fr}
+.dobwrap{display:flex;gap:6px}
+.census .dobwrap select{width:auto;flex:0 0 auto;padding:11px 6px;font-size:14px}
+.deps-actions{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+.mini{background:#fff;border:1.5px dashed #c7d7ee;color:var(--blue-700);border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+.mini:hover{background:var(--blue-100)}
+.add{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;background:var(--blue-50);color:var(--blue-700);border:1.5px dashed #b9cef0;border-radius:12px;padding:13px 16px;font-weight:800;font-size:15px;cursor:pointer;margin-top:4px;font-family:inherit}
+.add:hover{background:var(--blue-100)}
+.tally{display:flex;gap:18px;flex-wrap:wrap;background:#f0fbf9;border:1px solid #cdeee8;border-radius:10px;padding:12px 16px;margin-top:16px;font-size:.92rem}
+.tally b{color:var(--blue-700)}
+.census label.consent{display:flex;gap:10px;align-items:flex-start;font-size:.84rem;color:var(--muted);margin:4px 0 14px;font-weight:500;letter-spacing:0}
+.census .consent input{width:18px;height:18px;min-height:0;flex:0 0 18px;margin-top:2px}
+.secure-note{display:flex;gap:12px;align-items:flex-start;background:#effaf4;border:1px solid #c6ecd6;border-radius:12px;padding:13px 15px;margin:0 0 16px}
+.secure-note svg{flex-shrink:0;color:var(--success);margin-top:1px}
+.secure-note strong{display:block;color:#0f5132;font-size:.92rem;margin-bottom:2px}
+.secure-note p{margin:0;font-size:.84rem;color:#2f4f3f;line-height:1.5}
+.secure-note a{color:#0f5132;text-decoration:underline}
+.submit{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:16px;background:var(--blue-700);color:#fff;border:none;border-radius:999px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;box-shadow:0 8px 22px rgba(22,68,127,.28);transition:background .2s,transform .2s var(--ease)}
+.submit:hover{background:var(--blue-600);transform:translateY(-1px)}
+.submit:disabled{opacity:.7;cursor:default;transform:none}
+.err{display:none;background:#fdecea;border:1px solid #f5c2bd;color:#8a1c14;border-radius:10px;padding:11px 14px;font-size:.9rem;margin-bottom:12px}
+.c-foot{font-size:.8rem;color:var(--muted);text-align:center;margin:14px 0 0}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.ok{display:none;text-align:center;padding:34px 14px}
+.ok .check{width:68px;height:68px;border-radius:50%;background:#e6f7ef;color:var(--success);display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 14px}
+.census .ok h2{font-size:1.5rem}
+@media(min-width:900px){.c-hero{padding:52px 0 40px}.c-hero-grid{grid-template-columns:1.15fr .85fr;gap:44px}.trust-in{grid-template-columns:repeat(4,auto);justify-content:space-between}}
+@media(max-width:680px){
+  .census .grid,.prow,.dep .prow{grid-template-columns:1fr 1fr}
+  .prow .f-name,.dep .prow .f-name,.prow .f-dob{grid-column:1/-1}
+  .dobwrap input{flex:1}
+  .person.dep{margin-left:10px}
+  .census .card{padding:18px 15px}
+}
+@media(max-width:420px){.census .grid{grid-template-columns:1fr}.trust-in{gap:10px 12px;font-size:.76rem}}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;font-size:.8rem;color:var(--muted);margin-bottom:12px}
+.crumbs a{color:var(--muted)}.crumbs span[aria-current]{color:var(--ink-2);font-weight:600}
+.c-info{background:#fff;padding:48px 0 60px;border-top:1px solid var(--line)}
+.c-info-in{max-width:860px}
+.c-block{margin-bottom:44px}
+.c-info h2{font-family:'Poppins','Inter',sans-serif;color:var(--blue-900);font-size:clamp(1.35rem,4vw,1.75rem);line-height:1.25;margin:0 0 14px;letter-spacing:-.01em}
+.c-info h3{font-family:'Poppins','Inter',sans-serif;color:var(--blue-900);font-size:1.02rem;margin:0 0 6px}
+.c-info p{color:var(--ink-2);margin:0 0 14px}
+.c-two{display:grid;gap:14px;margin-top:18px}
+.c-box{border:1px solid var(--line);border-radius:14px;padding:18px}
+.c-box ul{margin:0;padding-left:20px;color:var(--ink-2);font-size:.95rem;display:flex;flex-direction:column;gap:6px}
+.ok-box{background:#effaf4;border-color:#c6ecd6}.no-box{background:var(--blue-50)}
+.c-steps{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.c-steps li{display:flex;gap:14px;align-items:flex-start;background:var(--bg-soft);border:1px solid var(--line);border-radius:14px;padding:16px}
+.c-steps li>span{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--blue-700),var(--teal));color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.c-steps p{margin:0;font-size:.94rem}
+.c-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:26px}
+.c-cta span{color:var(--muted);font-size:.92rem}
+.c-btn{display:inline-flex;align-items:center;min-height:var(--tap);padding:12px 22px;border-radius:999px;background:var(--blue-700);color:#fff;font-weight:700}
+.c-btn:hover{background:var(--blue-600);text-decoration:none;color:#fff}
+.c-faq details{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fff}
+.c-faq summary{cursor:pointer;padding:15px 44px 15px 16px;font-weight:700;color:var(--blue-900);list-style:none;position:relative}
+.c-faq summary::-webkit-details-marker{display:none}
+.c-faq summary::after{content:"+";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:1.3rem;color:var(--blue-600);font-weight:600}
+.c-faq details[open] summary::after{content:"\2212"}
+.c-faq details p{padding:0 16px 16px;margin:0;font-size:.95rem}
+.c-links{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.c-links a{display:flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;font-weight:600;font-size:.94rem}
+.c-links a::after{content:"\2192";margin-left:auto;color:var(--teal-dark)}
+.c-links a:hover{background:var(--blue-50);text-decoration:none}
+#censusForm{scroll-margin-top:90px}
+@media(min-width:700px){.c-two{grid-template-columns:1fr 1fr}.c-steps{grid-template-columns:repeat(3,1fr)}.c-steps li{flex-direction:column}.c-links{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <div class="brand"><div>VS Health Benefits<small>Licensed health insurance brokerage</small></div><span class="secure">🔒 Secure &amp; encrypted</span></div>
-    <h1>Employee census</h1>
-    <p>Add each employee you'd like to cover, plus any spouse or children. I only need gender, date of birth (or age) and ZIP code to build your group quote. It takes about 2 minutes.</p>
-    <div class="steps"><span>1 · Your contact info</span><span>2 · Employees &amp; dependents</span><span>3 · Submit</span></div>
+
+<style id="vs-topbar-css">.vs-topbar{background:#0b2346;color:#fff;font-family:Inter,system-ui,-apple-system,sans-serif;font-size:.8rem;font-weight:600;line-height:1.2}.vs-topbar-in{max-width:1360px;margin:0 auto;padding:8px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}.vs-topbar a{color:#fff;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.vs-topbar a:hover{text-decoration:underline;text-underline-offset:3px}.vs-tb-l{display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,.9);white-space:nowrap}.vs-tb-r{display:flex;align-items:center;gap:22px}.vs-topbar svg{flex-shrink:0;color:#5eead4}@media(max-width:639px){.vs-topbar-in{padding:7px 14px;justify-content:center;gap:14px}.vs-tb-r{gap:14px}.vs-tb-mail span{display:none}}@media(max-width:359px){.vs-tb-l{display:none}}</style><div class="vs-topbar"><div class="vs-topbar-in"><span class="vs-tb-l"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Licensed in 40+ States</span><span class="vs-tb-r"><a href="tel:+19548666872"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>(954) 866-6872</a><a class="vs-tb-mail" href="mailto:info@vshealthbenefits.com" aria-label="Email info@vshealthbenefits.com"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>info@vshealthbenefits.com</span></a></span></div></div>
+<header class="site-header">
+  <div class="container nav-wrap">
+    <a class="brand" href="/" aria-label="VS Health Benefits home">
+      <span class="brand-badge">VS</span>
+      <span>VS Health Benefits<sup class="vs-reg" style="font-size:1em;vertical-align:.38em;line-height:0;margin-left:2px;font-weight:500">&reg;</sup></span>
+    </a>
+    <button class="menu-toggle" aria-label="Toggle menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <nav id="nav-links" class="nav-links">
+      <a href="/">Home</a>
+      <a href="/services">Services</a><div class="vcov"><button type="button" class="vcov-btn" aria-expanded="false" aria-haspopup="true">Coverage<svg class="vcov-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="vcov-menu" role="menu"><a href="/private-health-insurance" role="menuitem"><strong>Private Market Plans</strong><span>Private PPO plans from A-rated carriers</span></a><a href="/truck-driver-health-insurance" role="menuitem"><strong>Truck Drivers &amp; Owner-Operators</strong><span>Nationwide plans for life on the road</span></a><a href="/short-term-health-insurance" role="menuitem"><strong>Short-Term Health Insurance</strong><span>Temporary coverage between plans</span></a><a href="/dental-vision-insurance" role="menuitem"><strong>Dental &amp; Vision</strong><span>Cleanings, glasses and contacts</span></a><a href="/small-business-health-insurance" role="menuitem"><strong>Employer Group Plans</strong><span>Group health for your team</span></a><a class="vcov-foot" href="/quote?from=census">Not sure which fits? Get a quote &rarr;</a></div></div><div class="vcov vsa"><button type="button" class="vcov-btn" aria-expanded="false" aria-haspopup="true">Service Areas<svg class="vcov-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="vcov-menu vsa-menu" role="menu"><p class="vsa-h">Choose your state</p><div class="vsa-grid"><a href="/alabama-small-business-health-insurance" role="menuitem">Alabama</a><a href="/arizona-small-business-health-insurance" role="menuitem">Arizona</a><a href="/arkansas-small-business-health-insurance" role="menuitem">Arkansas</a><a href="/colorado-small-business-health-insurance" role="menuitem">Colorado</a><a href="/lp/self-employed/florida" role="menuitem">Florida</a><a href="/lp/self-employed/georgia" role="menuitem">Georgia</a><a href="/lp/self-employed/illinois" role="menuitem">Illinois</a><a href="/indiana-small-business-health-insurance" role="menuitem">Indiana</a><a href="/iowa-small-business-health-insurance" role="menuitem">Iowa</a><a href="/kansas-small-business-health-insurance" role="menuitem">Kansas</a><a href="/lp/self-employed/kentucky" role="menuitem">Kentucky</a><a href="/louisiana-small-business-health-insurance" role="menuitem">Louisiana</a><a href="/lp/self-employed/maryland" role="menuitem">Maryland</a><a href="/michigan-small-business-health-insurance" role="menuitem">Michigan</a><a href="/minnesota-small-business-health-insurance" role="menuitem">Minnesota</a><a href="/mississippi-small-business-health-insurance" role="menuitem">Mississippi</a><a href="/lp/self-employed/missouri" role="menuitem">Missouri</a><a href="/montana-small-business-health-insurance" role="menuitem">Montana</a><a href="/nebraska-small-business-health-insurance" role="menuitem">Nebraska</a><a href="/nevada-small-business-health-insurance" role="menuitem">Nevada</a><a href="/north-carolina-small-business-health-insurance" role="menuitem">North Carolina</a><a href="/north-dakota-small-business-health-insurance" role="menuitem">North Dakota</a><a href="/lp/self-employed/ohio" role="menuitem">Ohio</a><a href="/oklahoma-small-business-health-insurance" role="menuitem">Oklahoma</a><a href="/south-carolina-small-business-health-insurance" role="menuitem">South Carolina</a><a href="/south-dakota-small-business-health-insurance" role="menuitem">South Dakota</a><a href="/tennessee-small-business-health-insurance" role="menuitem">Tennessee</a><a href="/lp/self-employed/texas" role="menuitem">Texas</a><a href="/utah-small-business-health-insurance" role="menuitem">Utah</a><a href="/virginia-small-business-health-insurance" role="menuitem">Virginia</a><a href="/west-virginia-small-business-health-insurance" role="menuitem">West Virginia</a><a href="/wisconsin-small-business-health-insurance" role="menuitem">Wisconsin</a><a href="/wyoming-small-business-health-insurance" role="menuitem">Wyoming</a></div><a class="vcov-foot" href="/nationwide-ppo-health-insurance-truck-drivers">Nationwide PPO options: doctors in all 50 states &rarr;</a></div></div>
+      <a href="/about">About</a>
+      <a href="/blog">Blog</a>
+      <a href="/contact">Contact</a>
+      <a class="nav-cta" href="/quote?from=census">Get Quotes</a>
+    </nav>
   </div>
 </header>
 
-<div class="wrap">
+<main id="main">
+<section class="c-hero">
+  <div class="container c-hero-grid">
+    <div>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span>/</span><a href="/small-business-health-insurance">Small Business Health Insurance</a><span>/</span><span aria-current="page">Employee Census</span></nav>
+      <span class="eyebrow">Free &middot; Small Businesses with 2&ndash;50 Employees</span>
+      <h1>Employee census for a <span>group health insurance quote</span></h1>
+      <p class="sub">Want to offer health insurance to your employees? Fill out this secure employee census and a licensed advisor will compare group plans from multiple carriers for your team. All we need is gender, date of birth (or age) and ZIP code for each person. It takes about 2 minutes, and most quotes are back within 1 business day.</p>
+      <div class="steps"><span><b>1</b> &middot; Your business</span><span><b>2</b> &middot; Employees &amp; dependents</span><span><b>3</b> &middot; Submit securely</span></div>
+    </div>
+    <aside class="sec-card" aria-label="How your census is protected">
+      <div class="sec-top"><span class="sec-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h2>Your information is secure<small>Private &amp; encrypted submission</small></h2></div>
+      <ul class="sec-list">
+        <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Sent over an encrypted HTTPS (TLS) connection, the same protection used for online banking.</span></li>
+        <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>No Social Security numbers, medical history or health questions required.</span></li>
+        <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Seen only by your licensed advisor and used only to prepare your quote.</span></li>
+        <li><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Never sold or shared for marketing. See our <a href="/privacy">Privacy Policy</a>.</span></li>
+      </ul>
+    </aside>
+  </div>
+</section>
+
+<div class="trust" role="note">
+  <div class="container trust-in">
+    <span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Encrypted connection</span>
+    <span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M7 11h10"/></svg>No SSNs needed</span>
+    <span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Never sold or shared</span>
+    <span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Licensed agent &middot; NPN 22116298</span>
+  </div>
+</div>
+
+<section class="census">
+ <div class="container">
+ <div class="wrap">
   <form id="censusForm" novalidate autocomplete="on">
     <div class="card">
-      <h2>Your business</h2>
+      <h2><span class="stepno">1</span>Your business</h2>
       <p class="hint">So we know who to send the quote to.</p>
       <div class="grid">
         <div class="field"><label for="bizName">Business name <span class="req">*</span></label><input type="text" id="bizName" autocomplete="organization" maxlength="120" required></div>
@@ -109,7 +332,7 @@
     </div>
 
     <div class="card">
-      <h2>Employees &amp; dependents</h2>
+      <h2><span class="stepno">2</span>Employees &amp; dependents</h2>
       <p class="hint">Add one card per employee. Use <b>+ Spouse</b> or <b>+ Child</b> on an employee to add their family. Names are optional.</p>
       <div id="people"></div>
       <button type="button" class="add" id="addEmp">＋ Add employee</button>
@@ -119,12 +342,14 @@
     </div>
 
     <div class="card">
-      <div class="field"><label for="notes">Anything else? (optional)</label><input type="text" id="notes" maxlength="500" placeholder="Current carrier, renewal date, budget per employee…"></div>
+      <h2><span class="stepno">3</span>Review &amp; submit</h2>
+      <div class="field" style="margin-top:12px"><label for="notes">Anything else? (optional)</label><input type="text" id="notes" maxlength="500" placeholder="Current carrier, renewal date, budget per employee…"></div>
       <label class="consent"><input type="checkbox" id="smsOk" checked> <span>Text me a confirmation and updates about my quote at the number above. Msg &amp; data rates may apply. Reply STOP to opt out.</span></label>
       <div class="hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
+      <div class="secure-note"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><div><strong>Secure submission</strong><p>Your census is encrypted in transit and goes directly to your licensed advisor at VS Health Benefits. It's used only to prepare your group quote and is never sold. <a href="/privacy">Privacy Policy</a></p></div></div>
       <div class="err" id="err"></div>
-      <button type="submit" class="submit" id="submitBtn">Submit census</button>
-      <p class="foot">🔒 Sent over an encrypted connection. Used only to prepare your quote and never sold.<br>VS Health Benefits · (954) 866-6872 · vshealthbenefits.com</p>
+      <button type="submit" class="submit" id="submitBtn">Submit census securely</button>
+      <p class="c-foot">Questions? Call or text <a href="tel:+19548666872">(954) 866-6872</a></p>
     </div>
   </form>
 
@@ -132,9 +357,145 @@
     <div class="check">✓</div>
     <h2>Census submitted!</h2>
     <p class="hint" id="okMsg" style="max-width:440px;margin:8px auto 0">Thank you. I've got everything I need and I'm preparing your group options now. You'll get a text confirmation shortly.</p>
-    <p style="margin-top:18px;font-weight:700">Bradley Vilsaint, VS Health Benefits<br><a href="tel:+19548666872" style="color:var(--navy)">(954) 866-6872</a></p>
+    <p style="margin-top:18px;font-weight:700">Bradley Vilsaint, VS Health Benefits<br><a href="tel:+19548666872">(954) 866-6872</a></p>
   </div>
-</div>
+ </div>
+ </div>
+</section>
+
+<section class="c-info">
+  <div class="container c-info-in">
+    <div class="c-block">
+      <h2>What is an employee census for group health insurance?</h2>
+      <p>An <strong>employee census</strong> is the list insurance carriers use to price a small group health plan. Group premiums are based on the ages and ZIP codes of the people being covered, so the census is the first thing every carrier asks for when you request a quote. Instead of building a spreadsheet, you can enter your team in the form above and we'll handle the rest.</p>
+      <div class="c-two">
+        <div class="c-box ok-box"><h3>What we need</h3><ul>
+          <li>Gender of each employee, spouse and child</li>
+          <li>Date of birth or age</li>
+          <li>Home ZIP code for each employee</li>
+          <li>Your business name, ZIP code and contact info</li></ul></div>
+        <div class="c-box no-box"><h3>What we don't need</h3><ul>
+          <li>Social Security numbers</li>
+          <li>Medical history or health questions</li>
+          <li>Salaries or payroll records</li>
+          <li>Employee names (optional)</li></ul></div>
+      </div>
+    </div>
+
+    <div class="c-block">
+      <h2>How getting a group health quote works</h2>
+      <ol class="c-steps">
+        <li><span>1</span><div><h3>Submit your employee census</h3><p>Add each employee and any spouse or children they want to cover. It takes about 2 minutes.</p></div></li>
+        <li><span>2</span><div><h3>We compare carriers for you</h3><p>A licensed, independent advisor prices group, level-funded and ICHRA options from multiple carriers for your team.</p></div></li>
+        <li><span>3</span><div><h3>Review your options</h3><p>We walk you through the plans, what each costs you and your employees, and how much you may want to contribute. Free, with no obligation.</p></div></li>
+      </ol>
+      <p class="c-cta"><a class="c-btn" href="#censusForm">Start your employee census</a> <span>or call <a href="tel:+19548666872">(954) 866-6872</a></span></p>
+    </div>
+
+    <div class="c-block">
+      <h2>Employee census FAQ</h2>
+      <div class="c-faq">
+<details><summary>What is an employee census for health insurance?</summary><p>An employee census is a simple list of the people you want to cover on a group health plan. For each employee, spouse and child it shows gender, date of birth (or age) and home ZIP code. Insurance carriers use it to price your group, because premiums are based on the ages and locations of the people covered.</p></details>
+<details><summary>What information do I need for a group health insurance census?</summary><p>For each employee you need gender, date of birth or age, and home ZIP code, plus the same details for any spouse or children they want to cover. Names are optional. You'll also add your business name, business ZIP code and the best way to reach you.</p></details>
+<details><summary>Do I need Social Security numbers or medical history?</summary><p>No. To get a group health insurance quote we don't need Social Security numbers, medical history or health questions. If you choose a plan, the carrier's enrollment paperwork will ask for what it needs at that stage.</p></details>
+<details><summary>How many employees do I need for a small group health plan?</summary><p>We quote small group plans for businesses with 2 to 50 employees. Rules on who counts as an eligible employee and how many must enroll vary by state and carrier, so add everyone you'd like to offer coverage to and your advisor will confirm what qualifies.</p></details>
+<details><summary>How fast will I get my group health insurance quote?</summary><p>Most quotes are back within 1 business day, often within hours, once we have your employee census. A licensed advisor will reach out to walk you through the options.</p></details>
+<details><summary>Is it free to submit an employee census?</summary><p>Yes. Submitting a census and getting quotes is free, and there's no obligation to buy. VS Health Benefits is a licensed independent brokerage, so we compare plans from multiple carriers for you.</p></details>
+<details><summary>Is my employees' information secure?</summary><p>Yes. The census is sent over an encrypted HTTPS connection and goes directly to your licensed advisor. It's used only to prepare your quote and is never sold.</p></details>
+      </div>
+    </div>
+
+    <div class="c-block">
+      <h2>More for small business owners</h2>
+      <ul class="c-links">
+        <li><a href="/small-business-health-insurance">Small business health insurance</a></li>
+        <li><a href="/small-business-health-quote">Get a small business health quote</a></li>
+        <li><a href="/health-insurance-for-my-employees">How to offer health insurance to your employees</a></li>
+        <li><a href="/small-business-health-insurance-calculator">Small business health insurance calculator</a></li>
+        <li><a href="/ichra-vs-group-health-calculator">ICHRA vs group health calculator</a></li>
+        <li><a href="/group-health-insurance-by-industry">Group health insurance by industry</a></li>
+        <li><a href="/small-business-renewal-review">2027 group renewal review</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="foot-grid">
+      <div>
+        <div class="brand">
+          <span class="brand-badge">VS</span>
+          <span style="color:#fff">VS Health Benefits<sup class="vs-reg" style="font-size:1em;vertical-align:.38em;line-height:0;margin-left:2px;font-weight:500">&reg;</sup></span>
+        </div>
+        <p class="foot-brand-text">Licensed, independent health insurance advisor based in Miami, FL, serving small employers and families in 40+ states. Unbiased guidance, zero-cost consultations.</p>
+      </div>
+      <div>
+        <h4>Solutions</h4>
+        <ul>
+          <li><a href="/services#group">Group 10-99</a></li>
+          <li><a href="/truck-driver-health-insurance">Truck Drivers</a></li>
+          <li><a href="/services#family">Individual &amp; Family</a></li>
+          <li><a href="/dental-vision-insurance">Dental &amp; Vision</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Company</h4>
+        <ul>
+          <li><a href="/about">About</a></li><li><a href="/meet-the-team">Meet the Team</a></li><li><a href="/bradley-vilsaint">Our Founder</a></li><li><a href="/careers">Careers</a></li><li><a href="/refer-and-earn">Refer &amp; Earn</a></li><li><a href="/affiliate-program">Affiliate Program</a></li><li><a href="/creator">Creator Login</a></li><li><a href="/trucking-partners">Trucking Partners</a></li>
+          <li><a href="/blog">Blog</a></li>
+          <li><a href="/contact">Contact</a></li>
+          <li><a href="/quote?from=census">Get a Quote</a></li>
+          <li><a href="/privacy">Privacy Policy</a></li>
+          <li><a href="/terms">Terms &amp; Conditions</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Reach Us</h4>
+        <ul>
+          <li><a href="tel:+19548666872">(954) 866-6872</a></li>
+          <li><a href="mailto:info@vshealthbenefits.com">info@vshealthbenefits.com</a></li>
+          <li>Mon-Fri 8am-8pm ET, Sat 10am-5pm ET, Sun closed</li>
+          <li>Miami, FL | 40+ states</li><li class="vs-npn">Licensed agent &middot; NPN 22116298<br><a href="https://licenseesearch.fldfs.com/" target="_blank" rel="noopener" title="Search NPN 22116298 at the Florida Department of Financial Services">Verify my license (FL DFS) &#8599;</a></li>
+        </ul>
+                <div style="display:flex;gap:14px;margin-top:18px;">
+          <a href="https://www.linkedin.com/company/vsbenefits/" target="_blank" rel="noopener" aria-label="LinkedIn" style="display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;transition:background .2s;" onmouseover="this.style.background='rgba(255,255,255,.22)'" onmouseout="this.style.background='rgba(255,255,255,.1)'">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S.02 4.88.02 3.5 1.13 1 2.5 1s2.48 1.12 2.48 2.5zM.5 8.5h4V24h-4V8.5zM8.5 8.5h3.8v2.1h.05C12.85 9.1 14.6 8 16.7 8c4.1 0 4.85 2.7 4.85 6.2V24h-4v-8.8c0-2.1-.04-4.8-2.93-4.8-2.93 0-3.38 2.3-3.38 4.65V24h-4V8.5z"/></svg>
+          </a>
+          <a href="https://www.instagram.com/vshealthbenefits" target="_blank" rel="noopener" aria-label="Instagram" style="display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;transition:background .2s;" onmouseover="this.style.background='rgba(255,255,255,.22)'" onmouseout="this.style.background='rgba(255,255,255,.1)'">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 1.366.062 2.633.334 3.608 1.308.975.975 1.246 2.242 1.308 3.608.058 1.266.07 1.646.07 4.85s-.012 3.584-.07 4.85c-.062 1.366-.334 2.633-1.308 3.608-.975.975-2.242 1.246-3.608 1.308-1.266.058-1.646.07-4.85.07s-3.584-.012-4.85-.07c-1.366-.062-2.633-.334-3.608-1.308-.975-.975-1.246-2.242-1.308-3.608C2.175 15.584 2.163 15.204 2.163 12s.012-3.584.07-4.85c.062-1.366.334-2.633 1.308-3.608.975-.975 2.242-1.246 3.608-1.308C8.416 2.175 8.796 2.163 12 2.163zm0-2.163C8.741 0 8.332.014 7.052.072 5.197.157 3.355.673 2.014 2.014.673 3.355.157 5.197.072 7.052.014 8.332 0 8.741 0 12c0 3.259.014 3.668.072 4.948.085 1.855.601 3.697 1.942 5.038 1.341 1.341 3.183 1.857 5.038 1.942C8.332 23.986 8.741 24 12 24s3.668-.014 4.948-.072c1.855-.085 3.697-.601 5.038-1.942 1.341-1.341 1.857-3.183 1.942-5.038.058-1.28.072-1.689.072-4.948s-.014-3.668-.072-4.948c-.085-1.855-.601-3.697-1.942-5.038C20.645.673 18.803.157 16.948.072 15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zm0 10.162a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>
+          </a>
+          <a href="https://www.facebook.com/profile.php?id=61588058885222" target="_blank" rel="noopener" aria-label="Facebook" style="display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;transition:background .2s;" onmouseover="this.style.background='rgba(255,255,255,.22)'" onmouseout="this.style.background='rgba(255,255,255,.1)'">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/></svg>
+          </a>
+          <a href="https://www.tiktok.com/@vshealthbenefits" target="_blank" rel="noopener" aria-label="TikTok" style="display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;transition:background .2s;" onmouseover="this.style.background='rgba(255,255,255,.22)'" onmouseout="this.style.background='rgba(255,255,255,.1)'">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.01-.06z"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-disclaimer" style="font-size:.78rem;color:rgba(255,255,255,.9);line-height:1.55;max-width:760px;margin-bottom:16px">VS Health Benefits only sends official enrollment materials after direct client confirmation. We do not mail unsolicited insurance packages. VS BENEFITS LLC is a licensed independent insurance agency, not an insurance company, and is not affiliated with or endorsed by HealthCare.gov, the Centers for Medicare &amp; Medicaid Services (CMS) or any government agency. We do not offer every plan available in your area; HealthCare.gov or your state marketplace lists all options. Prices, savings and $0 premiums depend on eligibility and are estimates, not quotes. Content is general information, not tax, legal or medical advice.</div>
+    
+    <div class="vs-foot-priority" style="border-top:1px solid rgba(255,255,255,.18);margin-top:18px;padding-top:16px;margin-bottom:16px">
+      <div style="font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.65);margin-bottom:10px">Popular Right Now</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px 20px;font-size:.9rem">
+        <a href="/blog/aca-open-enrollment-2027-guide" style="color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:1px;white-space:nowrap">Open Enrollment 2027</a>
+        <a href="/aca-subsidy-calculator" style="color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:1px;white-space:nowrap">Subsidy Calculator</a>
+        <a href="/health-insurance" style="color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:1px;white-space:nowrap">Health Insurance Plans</a>
+        <a href="/dental-vision-insurance" style="color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:1px;white-space:nowrap">Dental &amp; Vision</a>
+        <a href="/truck-driver-health-insurance" style="color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:1px;white-space:nowrap">Truck Driver Insurance</a>
+        <a href="/small-business-health-insurance" style="color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:1px;white-space:nowrap">Small Business Plans</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>&copy; <span id="year">2026</span> VS BENEFITS LLC d/b/a VS Health Benefits. All rights reserved.</span>
+      <span>vshealthbenefits.com | Licensed health insurance brokerage</span>
+    
+      <span class="vs-legal-links"><a href="/privacy" style="color:inherit">Privacy Policy</a> &middot; <a href="/terms" style="color:inherit">Terms of Use</a> &middot; <a href="/accessibility" style="color:inherit">Accessibility</a></span>
+    </div>
+  </div>
+</footer>
 
 <script>
 (function(){
@@ -243,9 +604,42 @@
         if(!payload.smsOk)$('okMsg').textContent="Thank you. I've got everything I need and I'm preparing your group options now. A confirmation is on its way to your email.";
         $('censusForm').style.display='none';$('okBox').style.display='block';window.scrollTo({top:0,behavior:'smooth'});
       })
-      .catch(function(){btn.disabled=false;btn.textContent='Submit census';
+      .catch(function(){btn.disabled=false;btn.textContent='Submit census securely';
         showErr('Something went wrong sending your census. Please try again, or call or text us at (954) 866-6872.');});
   });
+})();
+</script>
+<script id="census-nav-js">
+(function(){
+  var toggle=document.querySelector(".menu-toggle"),links=document.querySelector(".nav-links");
+  if(!toggle||!links)return;
+  function close(){links.classList.remove("open");toggle.setAttribute("aria-expanded","false");}
+  toggle.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();var o=links.classList.toggle("open");toggle.setAttribute("aria-expanded",o?"true":"false");});
+  links.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);});
+  document.addEventListener("click",function(e){if(links.classList.contains("open")&&!toggle.contains(e.target)&&!links.contains(e.target))close();});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+})();
+</script>
+<script id="vcov-js">
+(function(){
+  function init(){
+    document.querySelectorAll('.vcov').forEach(function(w){
+      if(w._vcov)return;w._vcov=1;
+      var nav=w.closest('.nav-links'),btn=w.querySelector('.vcov-btn');
+      function sync(){
+        if(!nav)return;
+        w.classList.toggle('vcov-col',getComputedStyle(nav).flexDirection==='column');
+        var ref=null;[].some.call(nav.children,function(c){if(c.tagName==='A'&&!c.classList.contains('nav-cta')){ref=c;return true;}});
+        if(ref){var cs=getComputedStyle(ref);['fontFamily','fontSize','fontWeight','color','paddingTop','paddingRight','paddingBottom','paddingLeft','borderBottom','letterSpacing','minHeight'].forEach(function(p){btn.style[p]=cs[p];});}
+      }
+      function set(open){w.classList.toggle('open',open);btn.setAttribute('aria-expanded',open?'true':'false');}
+      sync();window.addEventListener('resize',sync);
+      btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();sync();set(!w.classList.contains('open'));});
+      document.addEventListener('click',function(e){if(!w.contains(e.target))set(false);});
+      document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false);});
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
   <!-- GHL/LeadConnector Live Chat widget (Conversation AI) -->
