@@ -27,7 +27,7 @@ which targets "small business health insurance quotes").
 - small-business-health-quote.html: contextual link to /census in the "employee list" step.
 
 ## After deploy
-- GSC: URL Inspection -> Request indexing for https://www.vshealthbenefits.com/census.
+- DONE 2026-11-30: GSC URL Inspection -> Request indexing for /census ("Indexing requested", priority crawl queue). IndexNow ping for /census accepted (200).
 - Backup of previous page: .seo-work/census.before-2026-11-30-sitechrome.html
 
 ## Update: step-by-step form (same day)
