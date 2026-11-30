@@ -38,3 +38,14 @@ which targets "small business health insurance quotes").
 - Personal links that include ?z= skip straight to the team step; ?emp=N pre-creates N employees to fill in.
 - Payload sent to /api/census is unchanged.
 - Backup: .seo-work/census.before-2026-11-30-wizard.html
+
+## Update: phone validation + admin portal lead (same day)
+- Phone must be a real, dialable US number (valid area code/exchange, no 555-555-5555,
+  123-456-7890, 555-01xx etc). Checked on the page (auto-formats as typed) and again in
+  api/census.js, which returns 400 invalid_phone.
+- api/census.js now adds every census to the admin portal Business Leads board
+  (vs_state/biz_leads) as a "New" (prospect) card with the census attached
+  (shows in the card's "Employee census" panel), source "Website census form".
+  If the company already has an open card (same GHL contact, email or company name),
+  the census is attached to that card and a dated note is added instead of a duplicate.
+- Backup: .seo-work/census-api.before-2026-11-30-bizlead.js

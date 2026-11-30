@@ -7,7 +7,10 @@
 //   2. Creates/updates the employer as a GoHighLevel contact (name, business,
 //      phone, email, ZIP), tags it census-received + business-lead and adds the
 //      census as a note.
-//   3. Emails Bradley (NOTIFY_EMAIL) the census table with a CSV attached.
+//   3. Adds the company to the admin portal's Business Leads board as a "New"
+//      (prospect) card with the census attached, or attaches the census to the
+//      company's existing open card.
+//   3b. Emails Bradley (NOTIFY_EMAIL) the census table with a CSV attached.
 //   4. Adding the census-received tag fires the GHL workflow
 //      "Census Submitted - Notifications": it texts + emails the employer a
 //      confirmation and texts Bradley.
@@ -16,6 +19,7 @@
 // census is accepted, so a flaky text or email never loses a census on screen.
 
 const L = require("./_lib");
+const FS = require("./_fs");
 
 const MAX_PEOPLE = 500;
 
@@ -31,6 +35,20 @@ function e164(raw) {
   if (d.length === 10) return "+1" + d;
   if (d.length === 11 && d[0] === "1") return "+" + d;
   return "";
+}
+// A real, dialable US number: 10 digits (a leading 1 is dropped), valid NANP
+// area code and exchange (first digit 2-9, not N11, area code middle digit not 9),
+// not one repeated digit, not 123-456-7890 and not a 555-01xx movie number.
+function validUSPhone(raw) {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.length === 11 && d[0] === "1") d = d.slice(1);
+  if (d.length !== 10) return "";
+  const area = d.slice(0, 3), exch = d.slice(3, 6);
+  if (!/^[2-9][0-8]\d$/.test(area) || /^\d11$/.test(area)) return "";
+  if (!/^[2-9]\d\d$/.test(exch) || /^\d11$/.test(exch)) return "";
+  if (/^(\d)\1{9}$/.test(d) || d === "1234567890" || d === "2345678901") return "";
+  if (exch === "555" && /^01\d\d$/.test(d.slice(6))) return "";
+  return d;
 }
 function prettyPhone(p) {
   const d = String(p || "").replace(/\D/g, "").slice(-10);
@@ -95,6 +113,7 @@ module.exports = async (req, res) => {
 
   if (!people.length) { res.status(400).json({ ok: false, error: "No people in census" }); return; }
   if (!email && !phone) { res.status(400).json({ ok: false, error: "Missing contact info" }); return; }
+  if (!validUSPhone(phoneRaw)) { res.status(400).json({ ok: false, error: "invalid_phone" }); return; }
 
   let emp = 0, sp = 0, ch = 0;
   people.forEach((p) => {
@@ -154,6 +173,99 @@ module.exports = async (req, res) => {
     }
   } catch (e) { /* ignore */ }
 
+  // ---- Admin portal: Business Leads board ----
+  // A census lands as a "New" (prospect) card with the census attached, in the
+  // shape admin.html's censusBlock() reads: one entry per employee with the
+  // spouse and children nested. If the company already has an open card (it
+  // came through the business quote form first), the census is added to that
+  // card instead of creating a duplicate.
+  const G = (g) => (/^m/i.test(g) ? "M" : /^f/i.test(g) ? "F" : "");
+  const census = [];
+  const byTag = {};
+  people.forEach((p) => {
+    const rel = p.relationship.toLowerCase();
+    if (rel.indexOf("spouse") < 0 && rel.indexOf("child") < 0 && rel.indexOf("depend") < 0) {
+      const e = { age: p.age, gender: G(p.gender), zip: p.zip, spouse: null, children: [] };
+      census.push(e); byTag[p.linkedTo] = e;
+    }
+  });
+  people.forEach((p) => {
+    const e = byTag[p.linkedTo]; if (!e) return;
+    const rel = p.relationship.toLowerCase();
+    if (rel.indexOf("spouse") >= 0) e.spouse = { age: p.age, gender: G(p.gender) };
+    else if (rel.indexOf("child") >= 0 || rel.indexOf("depend") >= 0) e.children.push({ age: p.age, gender: G(p.gender) });
+  });
+  const A = (d.attribution && typeof d.attribution === "object") ? d.attribution : null;
+  const aStr = (v, n) => String(v == null ? "" : v).trim().slice(0, n || 80);
+  const attribution = A ? {
+    source: aStr(A.source), lastSource: aStr(A.lastSource), landing: aStr(A.landing, 200),
+    utm_source: aStr(A.utm_source), utm_medium: aStr(A.utm_medium), utm_campaign: aStr(A.utm_campaign),
+    utm_term: aStr(A.utm_term, 120), gclid: aStr(A.gclid, 200), firstSeen: aStr(A.firstSeen, 20),
+    ref: String(A.ref || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40),
+  } : null;
+  const channel = attribution && attribution.source ? attribution.source : "";
+  const now = Date.now();
+  const today = new Date().toISOString().slice(0, 10);
+  const censusNote = "Employee census received: " + emp + " employees, " + sp + " spouses, " + ch + " children (" + totalLives + " lives). Ready to quote.";
+  const prettyPh = prettyPhone(phoneRaw);
+  let board = { ok: false, reason: "not_attempted" };
+  try {
+    board = await FS.appendRecord(
+      "biz_leads",
+      {
+        id: "cen_" + now.toString(36) + Math.random().toString(36).slice(2, 8),
+        company: businessName || contactName || email,
+        contact: contactName,
+        employees: String(emp),
+        stage: "prospect",
+        email: email,
+        phone: prettyPh,
+        source: "Website census form" + (channel ? " · " + channel : ""),
+        attribution: attribution,
+        nextFollowUp: today,
+        census: census,
+        notes: [
+          censusNote,
+          "Business ZIP: " + zip,
+          bestTime ? "Best time to reach: " + bestTime : "",
+          notes ? "Notes: " + notes : "",
+          d.smsOk !== false ? "OK to text." : "Did not opt in to texts.",
+          attribution && attribution.utm_campaign ? "Campaign: " + attribution.utm_campaign : "",
+          attribution && attribution.utm_term ? "Keyword: " + attribution.utm_term : "",
+          attribution && attribution.landing ? "Landing page: " + attribution.landing : "",
+          attribution && attribution.gclid ? "gclid: " + attribution.gclid : "",
+          attribution && attribution.ref ? "Affiliate / partner link: " + attribution.ref : "",
+        ].filter(Boolean).join("\n"),
+        ghlContactId: contactId || "",
+        meta: L.visitorMeta(req, d),
+        created: now,
+        updated: now,
+      },
+      function (x) {
+        if (x.stage === "won" || x.stage === "lost" || x.stage === "dead") return false;
+        if (contactId && x.ghlContactId && x.ghlContactId === contactId) return true;
+        if (email && String(x.email || "").toLowerCase() === email) return true;
+        if (businessName && String(x.company || "").trim().toLowerCase() === businessName.toLowerCase()) return true;
+        return false;
+      },
+      function (existing) {
+        existing.census = census;
+        existing.employees = String(emp);
+        if (!existing.ghlContactId && contactId) existing.ghlContactId = contactId;
+        if (!existing.email && email) existing.email = email;
+        if (!existing.phone && prettyPh) existing.phone = prettyPh;
+        if (!existing.contact && contactName) existing.contact = contactName;
+        if (!existing.attribution && attribution) existing.attribution = attribution;
+        const m = L.visitorMeta(req, d);
+        if (m && m.ip) existing.meta = m;
+        existing.nextFollowUp = today;
+        existing.notes = (existing.notes ? existing.notes + "\n" : "") + "[" + today + "] " + censusNote;
+        existing.updated = now;
+        return true;
+      }
+    );
+  } catch (e) { board = { ok: false, reason: "exception" }; }
+
   // ---- Email Bradley (with CSV) ----
   const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York" });
   const inner =
@@ -191,5 +303,6 @@ module.exports = async (req, res) => {
     totals: { employees: emp, spouses: sp, children: ch, totalLives: totalLives },
     email: mail && mail.ok ? "sent" : (mail && (mail.skipped || mail.status)) || "error",
     ghlContact: contactId ? "ok" : "none",
+    adminBoard: board && board.ok ? board.action : (board && board.reason) || "error",
   });
 };

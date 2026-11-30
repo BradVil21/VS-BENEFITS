@@ -741,10 +741,21 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
   $('sContact').addEventListener('input',function(e){e.target.classList.remove('bad');});
   $('sContact1').addEventListener('input',function(e){e.target.classList.remove('bad');});
   function okName(v){return v.length>1;}
-  function okPhone(v){return v.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,'').length===10;}
+  // Same rules as api/census.js validUSPhone: a dialable US number.
+  function phoneDigits(v){var d=String(v||'').replace(/\D/g,'');if(d.length===11&&d[0]==='1')d=d.slice(1);return d;}
+  function okPhone(v){var d=phoneDigits(v);if(d.length!==10)return false;var a=d.slice(0,3),x=d.slice(3,6);
+    if(!/^[2-9][0-8]\d$/.test(a)||/^\d11$/.test(a))return false;
+    if(!/^[2-9]\d\d$/.test(x)||/^\d11$/.test(x))return false;
+    if(/^(\d)\1{9}$/.test(d)||d==='1234567890'||d==='2345678901')return false;
+    if(x==='555'&&/^01\d\d$/.test(d.slice(6)))return false;return true;}
+  // Format as they type: (305) 555-1234
+  $('contactPhone').addEventListener('input',function(){var d=phoneDigits(this.value).slice(0,10),f=d;
+    if(d.length>6)f='('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6);else if(d.length>3)f='('+d.slice(0,3)+') '+d.slice(3);else if(d.length)f='('+d;
+    if(this.value!==f&&!/[a-z]/i.test(this.value))this.value=f;});
+  $('contactPhone').addEventListener('blur',function(){var v=this.value.trim();if(v&&!okPhone(v)){this.classList.add('bad');err('c1Err','That doesn\'t look like a valid US phone number. Please check it.');}});
   $('c1Next').addEventListener('click',function(){
     var bad=[];[['contactName',okName],['contactPhone',okPhone]].forEach(function(r){var el=$(r[0]);el.classList.remove('bad');if(!r[1](el.value.trim())){el.classList.add('bad');bad.push(el);}});
-    if(bad.length){err('c1Err','Please enter your name and a 10-digit phone number.');bad[0].focus();return;}
+    if(bad.length){err('c1Err',bad[0].id==='contactName'?'Please enter your name.':'Please enter a valid 10-digit US phone number, like (305) 555-1234.');bad[0].focus();return;}
     err('c1Err','');go('sContact');
   });
   $('censusForm').addEventListener('submit',function(ev){
@@ -775,7 +786,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
         if(!payload.smsOk)$('okMsg').textContent="Thank you. I've got everything I need and I'm preparing your group options now. A confirmation is on its way to your email.";
         go('sDone');
       })
-      .catch(function(){btn.disabled=false;btn.textContent='Submit census securely';
+      .catch(function(e){btn.disabled=false;btn.textContent='Submit census securely';
+        if(e&&e.message==='invalid_phone'){go('sContact1');$('contactPhone').classList.add('bad');err('c1Err','Please enter a valid 10-digit US phone number, like (305) 555-1234.');return;}
         err('err','Something went wrong sending your census. Please try again, or call or text us at (954) 866-6872.');});
   });
 
