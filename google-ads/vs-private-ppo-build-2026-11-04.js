@@ -38,7 +38,7 @@ var TOP_ZIPS = {
 var H = ["Paying Too Much for Coverage?", "Nationwide PPO Options", "Compare Plans in 10 Minutes",
   "Private PPO From Top Carriers", "Pick Your Own Doctors", "Coverage Across State Lines",
   "Earn Too Much for a Subsidy?", "Priced on Health, Not Income", "Licensed Advisor, No Fee",
-  "Free Side-by-Side Comparison", "5.0 Stars, 53 Google Reviews", "Apply Any Time of Year"];
+  "Free Side-by-Side Comparison", "5.0 Stars, 60 Google Reviews", "Apply Any Time of Year"];
 var D = ["Paying full price for health insurance? Compare private PPO plans with national networks.",
   "For self-employed people, owner-operators and families who make too much for premium help.",
   "Private plans are priced on your age and health, not your income. Health questions apply.",

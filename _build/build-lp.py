@@ -162,7 +162,7 @@ N = {
 
 T = {
  'en': dict(call='Call', callfull='Talk to a licensed advisor', zipl='Enter your ZIP code', zipbtn='Get My Free Quote', ziperr='Please enter a 5-digit ZIP code.',
-   zipnote='Free. No obligation. Takes about 2 minutes.', rating='5.0 from 53 Google reviews', lic='Licensed in 40+ states', free='100% free service',
+   zipnote='Free. No obligation. Takes about 2 minutes.', rating='5.0 from 60 Google reviews', lic='Licensed in 40+ states', free='100% free service',
    carriers='We compare plans from top A-rated carriers', why='Why {who} choose VS Health Benefits', whoT='drivers', whoS='self-employed people',
    how='How it works', steps=[('Enter your ZIP', 'Tell us where you live and who needs coverage.'), ('Compare real prices', 'A licensed advisor lines up plans from several A-rated carriers.'), ('Pick your plan', 'We handle the paperwork and you are covered.')],
    faqh='{S} questions', faqhall='Common questions', guidesh='Helpful guides', cta_h='Ready to see your price?', cta_p='Get a free quote in about 2 minutes, or call and talk it through.',

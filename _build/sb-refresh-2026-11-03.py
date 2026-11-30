@@ -91,7 +91,7 @@ HERO = f'''<section class="hero sb-hero">
           <div class="sbz-row"><input id="sbz-zip" name="zip" type="text" inputmode="numeric" pattern="[0-9]{{5}}" maxlength="5" placeholder="ZIP code" autocomplete="postal-code" required /><button type="submit">Find Affordable Plans</button></div>
           <p class="sbz-err" role="alert" hidden>Please enter a valid 5-digit ZIP code.</p>
         </form>
-        <a class="sb-rating" href="/#reviews-anchor" aria-label="Rated 5.0 out of 5 from 53 Google reviews">{G}<span class="st" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span> 5.0 from 53 Google reviews<span class="fr"> &middot; Free, no obligation</span></a>
+        <a class="sb-rating" href="/#reviews-anchor" aria-label="Rated 5.0 out of 5 from 60 Google reviews">{G}<span class="st" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span> 5.0 from 60 Google reviews<span class="fr"> &middot; Free, no obligation</span></a>
       </div>
       <div class="sb-img">
         {RIB}

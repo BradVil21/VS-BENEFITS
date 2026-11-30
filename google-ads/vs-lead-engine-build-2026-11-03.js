@@ -29,14 +29,14 @@ var ALL8 = ["Florida", "Georgia", "Texas", "Illinois", "Ohio", "Kentucky", "Miss
 var TRK_H = ["Private PPO Plans for Truckers", "See Doctors in Any State", "Call a Licensed Advisor Now",
   "Quote in About 2 Minutes", "No Fee to You. Ever.", "Coverage That Rides With You", "Top A-Rated Carriers",
   "Nationwide Doctor Networks", "Plans for You and Your Family", "Coverage Can Start Next Month",
-  "5.0 Stars, 53 Google Reviews", "Talk to a Real Person Today"];
+  "5.0 Stars, 60 Google Reviews", "Talk to a Real Person Today"];
 var TRK_D = ["Private PPO health plans for truck drivers from top A-rated carriers. Free, licensed help.",
   "Owner-operators, 1099 and company drivers: compare real prices for your ZIP in minutes.",
   "Nationwide PPO options so you can see a doctor on the road. Call or get a quote online.",
   "Carriers pay us, not you. Same price as going direct, with an advisor who knows trucking."];
 var SE_H = ["Private PPO for Self-Employed", "Call a Licensed Advisor Now", "Compare Top A-Rated Carriers",
   "Quote in About 2 Minutes", "No Fee to You. Ever.", "Plans for You and Your Family", "Pick Your Own Doctors",
-  "Coverage Can Start Next Month", "Talk to a Real Person Today", "5.0 Stars, 53 Google Reviews",
+  "Coverage Can Start Next Month", "Talk to a Real Person Today", "5.0 Stars, 60 Google Reviews",
   "Nationwide PPO Networks", "Free Quote. No Obligation."];
 var SE_D = ["Private PPO health plans for self-employed and 1099 workers from top A-rated carriers.",
   "No employer plan? Compare real prices for your ZIP with a licensed advisor. Free.",

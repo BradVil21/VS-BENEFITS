@@ -102,3 +102,25 @@ Requested (9): /blog/hvac-health-insurance-florida-texas (new, was unknown to Go
 Quota ran out on /lp/es/independientes/illinois (confirmed "Discovered - currently not indexed").
 Next: /lp/es/independientes/illinois, ohio, kentucky, maryland, missouri; then /lp/truckers/kentucky, maryland, missouri; /blog/health-insurance-rate-increases-2027-by-state
 Tip: after each request, reload the Overview page before typing the next URL (focus otherwise stays on "Request again" and Enter re-submits).
+
+## 2026-11-27
+Requested (9): /lp/es/independientes/illinois, ohio, kentucky, maryland, missouri; /truck-driver-health-insurance (recrawl after consolidation + new FAQ);
+/lp/truckers/kentucky, maryland, missouri.
+Already indexed (skipped): /health-insurance-for-hvac-companies, /blog/health-insurance-rate-increases-2027-by-state.
+Do NOT request: /truckers-health-insurance (old duplicate, canonical -> main trucker page, unknown to Google; fine as is).
+Next: check the Pages report "Discovered/Crawled - not indexed" list for anything new; state health pages still need better content first.
+
+## 2026-11-28 (Pages report: 121 not indexed / 286 indexed)
+Requested (9, all "Crawled - currently not indexed", never requested before): /blog/what-happens-if-you-miss-open-enrollment, /miami-small-business-health-insurance,
+/blog/broward-county-small-business-health-insurance-cost, /restaurant-health-insurance-miami-fort-lauderdale, /health-insurance-for-retail-businesses,
+/blog/lost-health-insurance-job-loss-options, /miramar-small-business-health-insurance, /sunrise-small-business-health-insurance, /blog/earn-money-referring-health-insurance
+Every "Discovered - not indexed" URL (10) was already requested 11/22-11/27: waiting on Google.
+Still waiting from 11/22-11/25 (Google last crawled them in Aug): 1099-truck-driver, can-truckers-deduct, self-employed-truck-drivers, cleaning-companies, my-employees, local-broker, small-business-owners, small-business-group-health-guide, how-much-does-health-insurance-cost
+Not requesting: 13 dental pages (retired/redirected), 10 thin state health pages (need content), old redirects. Redirect errors in the report are stale (Jun-Oct); live redirects checked OK.
+Left (optional): /blog/does-health-insurance-cover-dental-and-vision
+
+## 2026-11-30 (Pages report: 122 not indexed / 295 indexed)
+Redirect error validation restarted (7 pending, 0 failed). Live tests OK.
+Requested: /blog/does-health-insurance-cover-dental-and-vision
+Already indexed (checked): /health-insurance-for-new-trucking-authority, /affiliate-program, /blog/vs-health-benefits-creator-program-launch
+Every other "Crawled/Discovered - not indexed" URL was already requested 11/22-11/28 (waiting on Google) or is a thin state page / retired dental page.
