@@ -14472,12 +14472,33 @@ try{(function(){
       +'<label>Target cost per lead $<input class="ah-tgt" type="number" min="5" step="5" value="'+T+'"></label></div></div>';
     // 1. The verdict, in one sentence
     var trend=isFinite(cpl)&&isFinite(pcpl)?(cpl<pcpl?" That's better than the "+R+" days before ("+$m(pcpl)+" a lead).":cpl>pcpl?" That's worse than the "+R+" days before ("+$m(pcpl)+" a lead).":""):"";
-    var msg=cur.cost<1?"<b>No ad spend in the last "+R+" days.</b> Your campaigns are paused, so you're not spending or losing anything right now."
+    var onList=(S.campaignList||[]).filter(function(c){return c.status==="ENABLED";}),onBudget=onList.reduce(function(a,c){return a+(+c.budget||0);},0);
+    var msg=cur.cost<1?(onList.length?"<b>Your ads are on, no spend yet.</b> "+onList.length+" campaign"+(onList.length===1?" is":"s are")+" running, up to "+$0(onBudget)+" a day. New ads can take up to a day to clear Google's review before they show."
+      :"<b>No ad spend in the last "+R+" days.</b> Your campaigns are paused, so you're not spending or losing anything right now.")
       :vd[0]==="good"?"<b>Your ads are making money.</b> You spent "+$0(cur.cost)+" and got "+n1(leads)+" lead"+(leads===1?"":"s")+" at "+$m(cpl)+" each, under your "+$0(T)+" target."+trend
       :vd[0]==="warn"?"<b>Your ads work, but leads cost too much.</b> You spent "+$0(cur.cost)+" for "+n1(leads)+" lead"+(leads===1?"":"s")+" at "+$m(cpl)+" each. Your target is "+$0(T)+". Cut the money leaks below."+trend
       :vd[0]==="new"?"<b>Too early to tell.</b> You've spent "+$0(cur.cost)+" so far. Give it a few more days of data."
       :"<b>You're losing money on ads.</b> You spent "+$0(cur.cost)+(leads?" for only "+n1(leads)+" lead"+(leads===1?"":"s")+" ("+$m(cpl)+" each, target "+$0(T)+").":" and got no leads.")+" Pause what isn't working and keep only your best keywords."+trend;
     h+='<div class="ah-ban '+(cur.cost<1?"new":vd[0])+'">'+msg+'</div>';
+    // Running now (2026-11-30): live campaigns, daily budget, and spend today / yesterday.
+    if(onList.length){
+      var dEnd=S.range&&S.range.end?String(S.range.end):"";
+      var dPrev=(function(){var t=dayMs(dEnd);if(!t)return "";var d=new Date(t-864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
+      var spentOn=function(name,day){return (S.daily||[]).filter(function(r){return r.d===day&&(!name||r.c===name);}).reduce(function(a,r){return a+(+r.cost||0);},0);};
+      var stTxt=function(c){var p=String(c.primary||"").toUpperCase();
+        if(p==="ELIGIBLE"||p==="")return ["Running","#15803d"];
+        if(p==="LIMITED")return ["Running, limited","#b45309"];
+        if(p==="PENDING")return ["Pending review","#b45309"];
+        if(p==="NOT_ELIGIBLE")return ["Not showing","#b91c1c"];
+        return [p.charAt(0)+p.slice(1).toLowerCase().replace(/_/g," "),"#475569"];};
+      var why=function(c){var r=String(c.reasons||"");if(!r)return "";return r.split(", ").map(function(x){return x.toLowerCase().replace(/_/g," ");}).join(", ");};
+      var tToday=spentOn(null,dEnd),tYest=spentOn(null,dPrev);
+      h+='<div class="ah-box"><h4>&#128994; Running now</h4><p class="ah-sub">Live in Google Ads right now, with each campaign\'s daily budget. Today is '+e(dEnd||"today")+' so far (updates hourly).</p>'
+        +'<div style="overflow-x:auto"><table class="ah-t"><thead><tr><th>Campaign</th><th class="n">Budget / day</th><th class="n">Spent today</th><th class="n">Yesterday</th></tr></thead><tbody>'
+        +onList.map(function(c){var s2=stTxt(c),w=why(c);return '<tr><td><b>'+e(c.name)+'</b><div class="ah-st" style="color:'+s2[1]+';font-weight:700">'+s2[0]+(w&&s2[0]!=="Running"?' <span style="font-weight:500;color:#64748b">('+e(w)+')</span>':'')+'</div></td><td class="n">'+$0(+c.budget||0)+'</td><td class="n">'+$m(spentOn(c.name,dEnd))+'</td><td class="n">'+$m(spentOn(c.name,dPrev))+'</td></tr>';}).join("")
+        +'<tr><td><b>Total</b></td><td class="n"><b>'+$0(onBudget)+'</b></td><td class="n"><b>'+$m(tToday)+'</b></td><td class="n"><b>'+$m(tYest)+'</b></td></tr>'
+        +'</tbody></table></div><p class="ah-sub" style="margin:8px 0 0">Max monthly spend at these budgets: about '+$0(onBudget*30.4)+'. Google can spend up to 2&times; a daily budget on a busy day but never more than 30.4&times; it in a month.</p></div>';
+    }
     // 2. Four numbers
     var cls=function(ok,mid){return ok?"good":mid?"warn":"bad";};
     h+='<div class="ah-cards">'
