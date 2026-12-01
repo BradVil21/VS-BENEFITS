@@ -14073,8 +14073,9 @@ try{(function(){
   function dayKey(t){var d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
   function loadAct(force){
     if(ACT.busy||(!force&&Date.now()-ACT.at<60000))return;ACT.busy=true;
-    Promise.all([getDoc(doc(db,"vs_state","creator_clicks")),getDoc(doc(db,"vs_state","creator_activity"))]).then(function(r){
-      var clk={},act={};
+    Promise.all([getDoc(doc(db,"vs_state","creator_clicks")),getDoc(doc(db,"vs_state","creator_activity")),getDoc(doc(db,"vs_state","creator_auth")).catch(function(){return null;})]).then(function(r){
+      var clk={},act={},au={};
+      (r[2]&&r[2].exists()?(r[2].data().items||[]):[]).forEach(function(x){if(x&&x.id)au[x.id]={id:x.id,username:x.username||"",hasPw:!!x.hash,created:Number(x.created)||0};});ACT.au=au;
       (r[0].exists()?(r[0].data().items||[]):[]).forEach(function(x){if(x&&x.code)clk[normCode(x.code)]=x;});
       (r[1].exists()?(r[1].data().items||[]):[]).forEach(function(x){if(x&&x.id)act[x.id]=x;});
       ACT.clk=clk;ACT.act=act;ACT.at=Date.now();ACT.busy=false;
@@ -14117,6 +14118,39 @@ try{(function(){
   function badge(){var b=$("b-aff");if(!b)return;var n=load().filter(function(c){return c.stage==="applied";}).length;b.textContent=n;b.style.display=n?"":"none";}
   document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest('[data-tab="affiliates"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(typeof switchTab==="function")switchTab("affiliates");render();},true);
 
+  /* ---- bring back creators deleted before Trash covered affiliates (2026-12-01) ----
+     Their sign-in (vs_state/creator_auth) and activity are keyed by the old id and were
+     never deleted, so a record with that same id + code makes the login work again.
+     Referral credit is matched by code, so their leads come back too. */
+  function orphans(){
+    var have={},tr={};load().forEach(function(c){have[c.id]=1;});
+    try{asArr(K.trash).forEach(function(t){if(t&&t.coll==="aff"&&t.item)tr[t.item.id]=1;});}catch(e){}
+    var ids={};Object.keys(ACT.au||{}).forEach(function(k){ids[k]=1;});Object.keys(ACT.act||{}).forEach(function(k){ids[k]=1;});
+    return Object.keys(ids).filter(function(k){return k&&!have[k]&&!tr[k];}).map(function(k){
+      var a=(ACT.act||{})[k]||{},u=(ACT.au||{})[k]||{},code=normCode(a.code||"");
+      var match=load().filter(function(c){return code&&(normCode(c.code)===code||normCode(c.suggestedCode)===code);})[0]||null;
+      return {id:k,code:code,username:u.username||"",hasPw:!!u.hasPw,logins:Number(a.logins)||0,lastLogin:Number(a.lastLogin)||0,clicks:code&&ACT.clk[code]?Number(ACT.clk[code].total)||0:0,match:match};});
+  }
+  function orphanBox(){
+    var L=orphans();if(!L.length)return "";
+    return '<div class="af-back"><div class="af-back-h"><b>Deleted creators you can bring back</b><span>Their login, password and link still exist. Bringing them back reconnects everything.</span></div>'
+      +L.map(function(o){var nm=o.match?tc(((o.match.firstName||"")+" "+(o.match.lastName||"")).trim()):(o.username||o.code||"Creator");
+        var bits=[o.code?"/"+o.code:"",o.hasPw?"Password set"+(o.username?" (user: "+o.username+")":""):"No password yet",o.logins?o.logins+" sign-in"+(o.logins===1?"":"s"):"",o.clicks?o.clicks+" link visits":"",o.lastLogin?"last in "+d8(o.lastLogin):""].filter(Boolean).join(" · ");
+        var how=o.match?'Merges into their new application ('+esc(stMeta(o.match.stage||"applied").label)+')':'Rebuilds the card from their login';
+        return '<div class="af-back-row"><div><b>'+esc(nm)+'</b><small>'+esc(bits)+'</small><em>'+how+'</em></div><button type="button" data-aff-back="'+esc(o.id)+'">Bring back</button></div>';}).join("")+'</div>';
+  }
+  function bringBack(oid){
+    var o=orphans().filter(function(x){return x.id===oid;})[0];if(!o)return;
+    var nm=o.match?tc(((o.match.firstName||"")+" "+(o.match.lastName||"")).trim()):(o.username||o.code);
+    if(!confirm("Bring back "+nm+"?\n\nThey go back to Active creator with their link /"+o.code+(o.hasPw?" and the same username and password":"")+". No text or email is sent."+(o.match?"\n\nTheir new application is merged into this card.":"")))return;
+    var now=Date.now(),when=new Date(now).toLocaleString(undefined,{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});
+    var note="["+when+"] Brought back after being deleted. Same login, link and referral credit.\n";
+    var a=load();
+    if(o.match){a.forEach(function(c){if(c.id===o.match.id){c.prevAppId=c.id;c.id=o.id;c.code=o.code;c.stage="active";c.notes=note+(c.notes||"");c.updated=now;}});}
+    else{var parts=String(o.code||"").split("-");a.unshift({id:o.id,firstName:tc(parts[0]||""),lastName:parts[1]?parts[1].toUpperCase()+".":"",email:"",phone:"",handle:"",platforms:[],audience:[],stage:"active",code:o.code,reward:Number(localStorage.getItem("vs_aff_reward"))||0,refs:{},payouts:[],notes:note+"Contact details were lost when the card was deleted. Add them with Edit.\n",created:o.lastLogin||now,updated:now});}
+    save(a);render();badge();if(typeof toast==="function")toast(nm+" is back");
+  }
+  window.vsAffRender=function(){try{render();badge();}catch(e){}};
   function render(){
     var host=$("aff-mount");if(!host)return;
     var all=load().sort(function(a,b){return (Number(b.created)||0)-(Number(a.created)||0);});
@@ -14164,11 +14198,13 @@ try{(function(){
     var vt='<div class="afv"><button type="button" data-aff-view="board" class="'+(V.view!=="table"?"on":"")+'">Pipeline</button><button type="button" data-aff-view="table" class="'+(V.view==="table"?"on":"")+'">Table</button></div>';
     host.innerHTML='<div class="af-kpis">'+kp(IK.inbox,cnt.applied||0,"New applications",cnt.applied?"hl":"")+kp(IK.star,cnt.active||0,"Active creators","")+kp(IK.users,vis30,"Link visits (30d)","")+kp(IK.users,tot.leads,"Leads from creators","")+kp(IK.owe,money2(tot.owed),"Owed ("+tot.unpaid+")",tot.owed?"owe":"")+kp(IK.paid,money2(tot.paid),"Paid out","ok")+'</div>'
       +'<div class="af-bar">'+vt+(V.view==="table"?'<label class="af-fl"><span>Show</span><select id="aff-filter">'+opts+'</select></label>':'')+'<input id="aff-q" type="search" placeholder="Search name, handle, code..." value="'+esc(V.q)+'"><button type="button" class="af-add" id="aff-add">+ Add creator</button></div>'
+      +orphanBox()
       +'<p class="afb-tip">Moving a creator texts and emails them through GoHighLevel and moves their card in your GHL Affiliates pipeline. Drag cards between columns, or use the stage menu on each card.</p>'
       +(L.length||V.view!=="table"?view:'<div class="af-empty-card">'+(all.length?"No creators match.":"No applications yet. Share <b>vshealthbenefits.com/affiliate-program</b> or add a creator yourself.")+'</div>');
     var f=$("aff-filter");if(f)f.onchange=function(){V.stage=this.value;render();};
     var q=$("aff-q");q.oninput=function(){V.q=q.value.toLowerCase().trim();var p=q.selectionStart;render();var q2=$("aff-q");q2.focus();try{q2.setSelectionRange(p,p);}catch(e){}};
     $("aff-add").onclick=function(){var now=Date.now();var c={id:"aff_"+now.toString(36)+Math.random().toString(36).slice(2,6),firstName:"",lastName:"",email:"",phone:"",handle:"",platforms:[],audience:[],stage:"approved",code:"",reward:Number(localStorage.getItem("vs_aff_reward"))||0,refs:{},payouts:[],notes:"",source:"Added in portal",created:now,updated:now};var a=load();a.unshift(c);save(a);render();openCreator(c.id,true);};
+    host.querySelectorAll("[data-aff-back]").forEach(function(b){b.onclick=function(){bringBack(b.getAttribute("data-aff-back"));};});
     host.querySelectorAll("[data-aff-view]").forEach(function(b){b.onclick=function(){V.view=b.getAttribute("data-aff-view");try{localStorage.setItem("vs_aff_view",V.view);}catch(e){}if(V.view!=="table")V.stage="all";render();};});
     host.querySelectorAll("[data-aff-sort]").forEach(function(b){b.onclick=function(e){e.stopPropagation();var k=b.getAttribute("data-aff-sort");if(V.sort===k)V.dir=V.dir===1?-1:1;else{V.sort=k;V.dir=(k==="name"||k==="stage")?1:-1;}render();};});
     host.querySelectorAll("[data-aff-st]").forEach(function(sl){sl.onclick=function(e){e.stopPropagation();};sl.onmousedown=function(e){e.stopPropagation();};sl.onchange=function(){setStage(sl.getAttribute("data-aff-st"),sl.value);};});
@@ -14293,7 +14329,9 @@ try{(function(){
       upd(id,function(x){x.payouts=(x.payouts||[]).filter(function(p){return p.id!==pid;});Object.keys(x.refs||{}).forEach(function(k){if(x.refs[k]&&x.refs[k].paid===pid)x.refs[k].paid="";});stamp(x,"Payout deleted: "+money2(cur.amount));});re();};});
     function addNote(){var v=$("afc-note").value.trim();if(!v)return;upd(id,function(x){stamp(x,v);});re();}
     $("afc-addnote").onclick=addNote;$("afc-note").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();addNote();}};
-    $("afc-del").onclick=function(){if(!confirm("Delete "+name+" from your affiliates?\n\nTheir link stops crediting them in the portal. Leads they already sent stay in your pipeline."))return;save(load().filter(function(x){return x.id!==id;}));closeAll();render();badge();};
+    $("afc-del").onclick=function(){if(!confirm("Delete "+name+" from your affiliates?\n\nThey move to Trash. Their link stops crediting them and they can't sign in until you restore them. Restoring brings back the same login, password, link and history."))return;
+      try{var it=get(id);if(it){var tr=asArr(K.trash);tr.unshift({tid:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),coll:"aff",item:JSON.parse(JSON.stringify(it)),deletedAt:Date.now(),by:(function(){try{var m=(typeof currentAdmin==="function"&&currentAdmin())||{};return m.name||m.username||m.email||"";}catch(e){return "";}})()});setArr(K.trash,tr,true);}}catch(e){console.warn("aff trash",e);}
+      save(load().filter(function(x){return x.id!==id;}));closeAll();render();badge();};
     if(editing){var f=ov.querySelector('[data-afc-f="firstName"]');if(f)setTimeout(function(){f.focus();},50);}
   }
   window.vsOpenCreator=openCreator;window.vsAffReferred=referred;window.vsAffList=load;
@@ -14313,6 +14351,9 @@ try{(function(){
   ".afp-row .afp-act{margin-left:auto;display:inline-flex;gap:6px}.afp-row .afp-act button{border:1.5px solid #d6dde6;background:#fff;color:#42566e;border-radius:7px;padding:2px 8px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit}.afp-row .afp-act button:hover{border-color:#16447f;color:#16447f}.afp-row .afp-act button[data-afp-del]:hover{border-color:#dc2626;color:#dc2626}",
   "#p-affiliates .afv{display:inline-flex;background:#eef2f7;border-radius:10px;padding:3px;gap:2px}#p-affiliates .afv button{border:0;background:transparent;border-radius:8px;padding:7px 14px;font-weight:800;font-size:12.5px;color:#5a6b80;cursor:pointer;font-family:inherit}#p-affiliates .afv button.on{background:#fff;color:#0b2346;box-shadow:0 1px 3px rgba(11,35,70,.12)}",
   "#p-affiliates .afb-tip{font-size:12px;color:#7b8aa0;margin:-4px 0 10px}",
+  "#p-affiliates .af-back{border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:10px 12px;margin:0 0 12px}#p-affiliates .af-back-h b{display:block;color:#92400e;font-size:13.5px}#p-affiliates .af-back-h span{font-size:12px;color:#a16207}",
+  "#p-affiliates .af-back-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #fcefc7;border-radius:10px;padding:8px 10px;margin-top:8px}#p-affiliates .af-back-row b{color:#0b2346;font-size:13px}#p-affiliates .af-back-row small{display:block;font-size:11.5px;color:#64748b}#p-affiliates .af-back-row em{display:block;font-style:normal;font-size:11px;color:#a16207}",
+  "#p-affiliates .af-back-row button{flex:none;border:0;background:#2563eb;color:#fff;font-weight:800;font-size:12.5px;border-radius:999px;padding:7px 14px;cursor:pointer}",
   "#p-affiliates .afb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(168px,1fr);gap:10px;overflow-x:auto;padding-bottom:8px;align-items:start}",
   "#p-affiliates .afb-col{background:#f6f8fb;border:1px solid #e6ebf2;border-radius:12px;padding:8px;min-height:120px;transition:background .12s,border-color .12s}#p-affiliates .afb-col.over{background:#eef6ff;border-color:var(--sc)}",
   "#p-affiliates .afb-h{display:flex;align-items:center;gap:7px;padding:2px 4px 8px;border-bottom:2px solid var(--sc);margin-bottom:8px}#p-affiliates .afb-h b{font-size:12.5px;color:#0b2346;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#p-affiliates .afb-dot{width:8px;height:8px;border-radius:50%;background:var(--sc);flex:none}#p-affiliates .afb-n{font-size:11px;font-weight:800;color:#5a6b80;background:#fff;border:1px solid #e3e9f2;border-radius:999px;padding:1px 8px}",
@@ -14405,7 +14446,8 @@ try{(function(){
  try{
   var TICON='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.14em" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
   var COLL={leads:{label:"Lead",get:function(){return getLeads();},save:function(v){saveLeads(v);}},
-            biz:{label:"Business lead",get:function(){return getBizLeads();},save:function(v){saveBizLeads(v);}}};
+            biz:{label:"Business lead",get:function(){return getBizLeads();},save:function(v){saveBizLeads(v);}},
+            aff:{label:"Affiliate",get:function(){return asArr(K.affiliates);},save:function(v){setArr(K.affiliates,v,true);}}};
   var V={f:"all",q:""};
   function load(){return asArr(K.trash);}
   function store(list){
@@ -14415,7 +14457,7 @@ try{(function(){
   }
   function who(){try{var m=(typeof currentAdmin==="function"&&currentAdmin())||{};return m.name||m.username||m.email||"";}catch(e){return "";}}
   function strip(o){var c=Object.assign({},o);delete c.photoDataUrl;delete c.documents;return c;}
-  function nameOf(t){var x=t.item||{};if(t.coll==="biz")return x.company||x.contact||x.email||"Business lead";return fullName(x);}
+  function nameOf(t){var x=t.item||{};if(t.coll==="aff")return (((x.firstName||"")+" "+(x.lastName||"")).trim()||x.code||"Affiliate")+(x.code?" (/"+x.code+")":"");if(t.coll==="biz")return x.company||x.contact||x.email||"Business lead";return fullName(x);}
   function digits(p){return String(p||"").replace(/\D/g,"").slice(-10);}
   /* Was it really deleted, or just moved (lead -> client, lead -> business board)? */
   function stillHere(x){
@@ -14461,7 +14503,16 @@ try{(function(){
     var list=load(),t=list.filter(function(x){return x.tid===tid;})[0];if(!t)return;
     var c=COLL[t.coll];if(!c)return;
     var arr=c.get();
-    if(!arr.some(function(x){return x.id===t.item.id;})){arr.unshift(t.item);c.save(arr);}
+    if(t.coll==="aff"){
+      /* same person applied again while deleted: fold that application into the restored card */
+      var it=JSON.parse(JSON.stringify(t.item)),em=normEmail(it.email),ph=digits(it.phone);
+      var dup=arr.filter(function(x){return x&&x.id!==it.id&&x.stage==="applied"&&((em&&normEmail(x.email)===em)||(ph&&ph.length===10&&digits(x.phone)===ph));});
+      dup.forEach(function(d){it.notes=String(d.notes||"").replace("Applied on the website.","Applied again while deleted (merged).")+(it.notes||"");["handle","profileUrl","followers","contentType","pitch","state","language","phone","email"].forEach(function(k){if(d[k]&&!it[k])it[k]=d[k];});});
+      var when=new Date().toLocaleString(undefined,{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});
+      it.notes="["+when+"] Restored from Trash. Same login, link and history.\n"+(it.notes||"");it.updated=Date.now();
+      arr=arr.filter(function(x){return !dup.some(function(d){return d.id===x.id;})&&x.id!==it.id;});arr.unshift(it);c.save(arr);
+      try{if(typeof window.vsAffRender==="function")window.vsAffRender();}catch(e){}
+    }else if(!arr.some(function(x){return x.id===t.item.id;})){arr.unshift(t.item);c.save(arr);}
     store(list.filter(function(x){return x.tid!==tid;}));
     rerender();render();
     if(typeof toast==="function")toast("Restored "+nameOf(t));
@@ -14485,14 +14536,14 @@ try{(function(){
       return [nameOf(t),x.email,x.phone,x.company].join(" ").toLowerCase().indexOf(q)>=0;});
     var chip=function(k,l){return '<button type="button" class="tr-chip'+(V.f===k?" on":"")+'" data-trf="'+k+'">'+l+' <b>'+(cnt[k]||0)+'</b></button>';};
     var rows=L.map(function(t){var x=t.item||{};var sub=[x.phone,x.email].filter(Boolean).map(escapeHtml).join(" &middot; ");
-      return '<div class="tr-row"><div class="tr-main"><div class="tr-name">'+escapeHtml(nameOf(t))+'<span class="tr-tag'+(t.coll==="biz"?" biz":"")+'">'+COLL[t.coll].label+'</span></div>'
+      return '<div class="tr-row"><div class="tr-main"><div class="tr-name">'+escapeHtml(nameOf(t))+'<span class="tr-tag'+(t.coll==="biz"?" biz":t.coll==="aff"?" aff":"")+'">'+COLL[t.coll].label+'</span></div>'
         +(sub?'<div class="tr-sub">'+sub+'</div>':'')
         +'<div class="tr-when">Deleted '+escapeHtml(when(t.deletedAt))+(t.by?' by '+escapeHtml(t.by):'')+'</div></div>'
         +'<div class="tr-acts"><button type="button" class="btn btn-sm tr-restore" data-trr="'+t.tid+'">Restore</button><button type="button" class="btn btn-ghost btn-sm tr-del" data-trd="'+t.tid+'">Delete forever</button></div></div>';}).join("");
-    host.innerHTML='<div class="tr-bar"><div class="tr-chips">'+chip("all","All")+chip("leads","Leads")+chip("biz","Business leads")+'</div>'
+    host.innerHTML='<div class="tr-bar"><div class="tr-chips">'+chip("all","All")+chip("leads","Leads")+chip("biz","Business leads")+chip("aff","Affiliates")+'</div>'
       +'<input type="search" class="search tr-q" placeholder="Search trash..." value="'+escapeHtml(V.q)+'"/>'
       +'<button type="button" class="btn btn-danger btn-sm tr-empty"'+(all.length?'':' disabled')+'>'+TICON+' Empty trash</button></div>'
-      +(rows?'<div class="tr-list">'+rows+'</div>':'<div class="tr-none">'+TICON+'<p>'+(all.length?"Nothing matches.":"Trash is empty. Leads and business leads you delete will show up here.")+'</p></div>');
+      +(rows?'<div class="tr-list">'+rows+'</div>':'<div class="tr-none">'+TICON+'<p>'+(all.length?"Nothing matches.":"Trash is empty. Leads, business leads and affiliates you delete will show up here.")+'</p></div>');
     host.querySelectorAll("[data-trf]").forEach(function(b){b.onclick=function(){V.f=b.getAttribute("data-trf");render();};});
     host.querySelectorAll("[data-trr]").forEach(function(b){b.onclick=function(){restore(b.getAttribute("data-trr"));};});
     host.querySelectorAll("[data-trd]").forEach(function(b){b.onclick=function(){purge(b.getAttribute("data-trd"));};});
@@ -14512,14 +14563,14 @@ try{(function(){
     if(!$("p-trash")){
       var anchor=$("p-blocked")||$("p-settings");if(!anchor)return false;
       var p=document.createElement("div");p.id="p-trash";p.className="panel";
-      p.innerHTML='<h3>Trash</h3><p class="lede">Leads and business leads you delete land here. Restore anything you deleted by mistake, or empty the trash to remove it for good.</p><div id="trash-mount"></div>';
+      p.innerHTML='<h3>Trash</h3><p class="lede">Leads, business leads and affiliates you delete land here. Restore anything you deleted by mistake, or empty the trash to remove it for good.</p><div id="trash-mount"></div>';
       anchor.insertAdjacentElement("afterend",p);
       var st=document.createElement("style");st.textContent=
         ".tr-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px}.tr-chips{display:flex;gap:6px;flex-wrap:wrap}"
        +".tr-chip{border:1px solid #d6dde6;background:#fff;border-radius:999px;padding:6px 12px;font:600 13px Inter,sans-serif;color:#334155;cursor:pointer}.tr-chip b{color:#64748b;margin-left:3px}"
        +".tr-chip.on{background:#0b2346;border-color:#0b2346;color:#fff}.tr-chip.on b{color:#cbd5e1}.tr-q{flex:1 1 200px;min-width:160px;max-width:320px;padding:8px 12px;border:1px solid #d6dde6;border-radius:10px;font:14px Inter,sans-serif;background:#fff}.tr-empty{margin-left:auto}.tr-empty[disabled]{opacity:.45;cursor:not-allowed}"
        +".tr-list{display:grid;gap:8px}.tr-row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1px solid #e4e9f2;border-radius:12px;padding:12px 14px}"
-       +".tr-name{font-weight:700;color:#0b2346;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tr-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#eef4fb;color:#16447f;border-radius:6px;padding:2px 7px}.tr-tag.biz{background:#e3f7f4;color:#0b766c}"
+       +".tr-name{font-weight:700;color:#0b2346;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tr-tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#eef4fb;color:#16447f;border-radius:6px;padding:2px 7px}.tr-tag.biz{background:#e3f7f4;color:#0b766c}.tr-tag.aff{background:#ede9fe;color:#6d28d9}"
        +".tr-sub{font-size:13px;color:#475569;margin-top:2px}.tr-when{font-size:12px;color:#94a3b8;margin-top:3px}.tr-acts{display:flex;gap:6px}"
        +".tr-restore{background:#16447f;color:#fff;border-color:#16447f}.tr-none{text-align:center;color:#64748b;padding:40px 10px;background:#fff;border:1px dashed #d6dde6;border-radius:12px}.tr-none .ico{width:34px!important;height:34px!important;color:#94a3b8}";
       document.head.appendChild(st);
