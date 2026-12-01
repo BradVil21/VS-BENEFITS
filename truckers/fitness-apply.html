@@ -437,7 +437,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
       <div class="ok" aria-hidden="true">&#10003;</div>
       <h2 id="rf-done-h">You're in line</h2>
       <p class="fq-sub" id="rf-done-p">Coach Detrone's team will reach out within 1 business day with your plan and founding-member price.</p>
-      <div class="rf-first-w" id="rf-first-w"></div>
       <p class="fq-sub" id="rf-done-ins" hidden></p>
     </div>
 
@@ -657,7 +656,6 @@ document.addEventListener("DOMContentLoaded",function(){var toggle=document.quer
       track('generate_lead',{currency:'USD',value:0,lead_type:'road_fit'});
       $('rf-done-h').textContent="You're in line, "+first.split(/\s+/)[0]+'.';
       $('rf-done-p').textContent='Coach Detrone\'s team will '+(sms?'text':'call or email')+' you within 1 business day with your full plan and founding-member price.';
-      $('rf-first-w').innerHTML='<b>Start tonight: a 12-minute HIIT finisher</b><ol><li>Brisk lap of the lot, 2 min</li><li>Squat jumps (or squats), 40 sec</li><li>Mountain climbers, 40 sec</li><li>Incline push-ups on a dry step, 40 sec</li><li>High knees, 40 sec</li></ol><small>Rest 20 sec between moves and do 3 rounds. Pick a safe, well-lit spot away from moving trucks.</small>';
       if($('rf-cov').checked){var di=$('rf-done-ins');di.hidden=false;di.textContent='A licensed advisor will also reach out about your free health insurance check.';}
       step('done');}
     try{fetch('/api/lead-sync',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify(p)}).catch(function(){}).then(done);}catch(x){done();}
