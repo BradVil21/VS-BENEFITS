@@ -13459,64 +13459,164 @@ try{(function(){
       +'<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:.82rem"><thead><tr style="text-align:left;color:#64748b"><th style="padding:4px 6px">#</th><th style="padding:4px 6px">Employee</th><th style="padding:4px 6px">Spouse</th><th style="padding:4px 6px">Children</th><th style="padding:4px 6px">ZIP</th></tr></thead><tbody>'+rows.replace(/<td>/g,'<td style="padding:5px 6px;border-top:1px solid #eef2f7">')+'</tbody></table></div>'
       +'<button type="button" class="pv-lnk" data-cen-copy="'+esc(tsv.join("\n"))+'" style="margin-top:6px">Copy census for a carrier spreadsheet</button></details></div></div>';
   }
-  function openView(kind,id){
-    var r=rec(kind,id);if(!r)return;closeAll();
+  /* Card popup v2 (2026-12-01): one clean, wide card with every field, full address, and editing
+     right on the card (Edit turns the fields into inputs, Save writes them back). */
+  var PVX_ZIP={};
+  function pvxCss(){if(document.getElementById("pvx-css"))return;var s=document.createElement("style");s.id="pvx-css";s.textContent=""
+    +".pv.pvx{width:min(980px,100%)}"
+    +".pvx .pvx-body{margin:0 22px;padding:6px 0 4px;border-top:0}"
+    +".pvx-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;align-items:start}"
+    +".pvx-card{background:#fff;border:1px solid #e3ebf7;border-radius:14px;padding:12px 14px}"
+    +".pvx-card h4{margin:0 0 8px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b}"
+    +".pvx-side{display:flex;flex-direction:column;gap:14px}"
+    +".pvx-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}"
+    +".pvx-f{min-width:0}.pvx-full{grid-column:1/-1}"
+    +".pvx-l{display:block;font-size:11.5px;font-weight:700;color:#64748b;margin-bottom:2px}"
+    +".pvx-v{font-size:14.5px;color:#0f172a;line-height:1.4;word-break:break-word}.pvx-v a{color:#1d4ed8;font-weight:600;text-decoration:none}.pvx-v a:hover{text-decoration:underline}"
+    +".pvx-v small{color:#64748b;font-size:12px}"
+    +".pvx-empty{color:#cbd5e1}"
+    +".pvx-in{width:100%;box-sizing:border-box;border:1.5px solid #cbd5e1;border-radius:9px;padding:8px 10px;font:inherit;font-size:14px;color:#0f172a;background:#fff}"
+    +".pvx-in:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.14)}"
+    +".pvx.pvx-editing .pvx-card:first-child{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.08)}"
+    +".pvx-note{font-size:13.5px;color:#1e293b;line-height:1.45;padding:7px 0;border-top:1px solid #f1f5f9;white-space:pre-wrap;word-break:break-word}.pvx-note:first-of-type{border-top:0}"
+    +".pvx-note b{display:block;font-size:11.5px;color:#64748b}"
+    +".pvx-add{display:flex;gap:6px;margin-bottom:6px}.pvx-add input{flex:1}"
+    +".pvx-btn{border:1.5px solid #2563eb;background:#2563eb;color:#fff;font-weight:700;font-size:13px;border-radius:9px;padding:7px 12px;cursor:pointer;font-family:inherit}"
+    +".pvx-btn.ghost{background:#fff;color:#1d4ed8}"
+    +".pvx-save{background:#16a34a!important;border-color:#16a34a!important;color:#fff!important}"
+    +".pvx-origin{margin:12px 22px 0;border:1px solid #e3ebf7;border-radius:12px;background:#fbfdff}"
+    +".pvx-origin>summary{cursor:pointer;padding:9px 14px;font-size:12.5px;font-weight:700;color:#475569;list-style:none}.pvx-origin>summary::-webkit-details-marker{display:none}"
+    +".pvx-origin>summary:after{content:'\\25BE';float:right;color:#94a3b8}.pvx-origin[open]>summary:after{content:'\\25B4'}"
+    +".pvx-origin .pv-ip{margin:0 12px 12px}"
+    +".pvx .lk-box{margin:12px 22px 4px}"
+    +"@media(max-width:820px){.pvx-grid{grid-template-columns:1fr}}"
+    +"@media(max-width:520px){.pvx-fields{grid-template-columns:1fr}.pvx .pvx-body{margin:0 14px}.pvx-origin{margin:12px 14px 0}}";
+    document.head.appendChild(s);}
+  function openView(kind,id,editing){
+    var r=rec(kind,id);if(!r)return;closeAll();pvxCss();
     var biz=kind==="biz",stages=biz?BIZ_STAGES:czSTAGES,st=r.stage||(biz?"prospect":"new_lead");
     var meta=biz?(typeof bizStageMeta==="function"?bizStageMeta(st):{label:st,color:"#64748b"}):((czMETA&&czMETA[st])||{label:st,color:"#64748b"});
     var name=biz?(tc(r.company)||"(no company)"):tc(czName(r));
     var tel=r.phone?String(r.phone).replace(/[^0-9+]/g,""):"";
-    var contact=[r.phone?'<a href="tel:'+esc(tel)+'">'+esc(phoneFmt(r.phone))+'</a>':"",r.email?'<a href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>':""].filter(Boolean).join(SEP);
-    var place=[tc(r.city),r.state,r.zipCode||r.zipcode].filter(Boolean).join(", ");
-    var full=[r.address,place].filter(Boolean).join(", ");
-    var notes=noteEntries(r),last=notes[0]||"";
-    var body="",sub="",tags="";
+    var zip=r.zipCode||r.zipcode||r.zip||"";
+    var guess=(!r.city&&zip&&PVX_ZIP[zip])||null;
+    var city=tc(r.city)||(guess?guess.city:""),state=r.state||(guess?guess.state:"");
+    var cityLine=[city,[state,zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+    var full=[r.address,cityLine].filter(Boolean).join(", ");
+    var notes=noteEntries(r);
+    var E=!!editing;
+    /* one field: label + value, or an input while editing */
+    function F(label,key,val,o){o=o||{};
+      var show=o.html!=null?o.html:(val==null||val===""?"":esc(val));
+      var cls="pvx-f"+(o.full?" pvx-full":"");
+      if(E&&key){var raw=o.raw!=null?o.raw:(val==null?"":val),inp;
+        if(o.options)inp='<select class="pvx-in" data-ef="'+key+'">'+o.options.map(function(v){return '<option value="'+esc(v)+'"'+(String(v)===String(raw)?" selected":"")+'>'+esc(v||"—")+'</option>';}).join("")+'</select>';
+        else inp='<input class="pvx-in" data-ef="'+key+'" type="'+(o.type||"text")+'" value="'+esc(raw)+'"'+(o.ph?' placeholder="'+esc(o.ph)+'"':'')+(o.type==="number"?' min="0" step="1"':'')+'>';
+        return '<label class="'+cls+'"><span class="pvx-l">'+esc(label)+'</span>'+inp+'</label>';}
+      if(o.editOnly)return "";
+      if(o.opt&&!show)return "";
+      return '<div class="'+cls+'"><span class="pvx-l">'+esc(label)+'</span><div class="pvx-v">'+(show||'<span class="pvx-empty">—</span>')+'</div></div>';}
+    var phoneHtml=r.phone?'<a href="tel:'+esc(tel)+'">'+esc(phoneFmt(r.phone))+'</a>':"";
+    var mailHtml=r.email?'<a href="mailto:'+esc(r.email)+'">'+esc(r.email)+'</a>':"";
+    var addrHtml=full?'<a href="https://maps.google.com/?q='+encodeURIComponent(full)+'" target="_blank" rel="noopener">'+esc(full)+'</a>'+(guess?' <small>(city from ZIP)</small>':''):"";
+    var states=[""].concat(typeof czUS!=="undefined"?czUS:[]);
+    var f="";
     if(biz){
-      sub=[r.niche,place].filter(Boolean).join(" · ")||"Business lead";
-      var who=[r.contact?'<b>'+esc(tc(r.contact))+'</b>':"",r.title?esc(r.title):""].filter(Boolean).join(SEP);
-      var cov=[r.requestedCoverage?"Wants "+esc(r.requestedCoverage):"",r.currentlyInsured?"Currently insured: "+esc(r.currentlyInsured):"",r.coverageStart?"Start "+esc(shortDate(r.coverageStart)):""].filter(Boolean).join(SEP);
-      body=row(I.cal,'<b>Came in</b> '+esc(cameIn(r)||"-"))+row(I.user,who)+row(I.phone,contact)+row(I.users,r.employees?'<b>'+esc(r.employees)+'</b> employees':'')+censusBlock(r)+row(I.shield,cov)+row(I.pin,full?'<a href="https://maps.google.com/?q='+encodeURIComponent(full)+'" target="_blank" rel="noopener">'+esc(full)+'</a>':'')
-        +row(I.dollar,Number(r.dealValue)>0?'<b>'+esc(money(r.dealValue))+'</b>/mo estimated':'')
-        +row(I.clock,r.nextFollowUp?'<b>Follow-up</b> '+esc(shortDate(r.nextFollowUp)):'');
-      tags=chip(srcLabel(r.source))+chip(r.niche)+chip(r.state);
+      f+=E?F("Company","company",r.company,{full:true}):"";
+      f+=F("Contact","contact",tc(r.contact))+F("Title","title",r.title,{opt:true})
+        +F("Phone","phone",r.phone,{html:phoneHtml,type:"tel"})+F("Email","email",r.email,{html:mailHtml,type:"email"})
+        +F("Address","address",r.address,{html:addrHtml,full:true,ph:"Street address"})
+        +F("City","city",r.city||(guess?guess.city:""),{editOnly:true})+F("State","state",r.state||(guess?guess.state:""),{options:states,editOnly:true})+F("ZIP","zipCode",zip,{editOnly:true})
+        +F("Employees","employees",r.employees,{type:"number"})+F("Industry","niche",r.niche)
+        +F("Wants","requestedCoverage",r.requestedCoverage,{opt:true})+F("Currently insured","currentlyInsured",r.currentlyInsured,{opt:true})
+        +F("Coverage start","coverageStart",r.coverageStart,{html:r.coverageStart?esc(shortDate(r.coverageStart)):"",type:"date",opt:true})
+        +F("Est. value / month","dealValue",Number(r.dealValue)>0?r.dealValue:"",{html:Number(r.dealValue)>0?'<b>'+esc(money(r.dealValue))+'</b>/mo':"",type:"number",opt:true})
+        +F("Follow-up","nextFollowUp",r.nextFollowUp,{html:r.nextFollowUp?esc(shortDate(r.nextFollowUp)):"",type:"date"})
+        +F("Source","source",r.source,{html:esc(srcLabel(r.source))})
+        +F("Came in",null,cameIn(r));
     }else{
-      sub=[srcLabel(r.source),place].filter(Boolean).join(" · ")||"Lead";
       var fu=typeof czFU==="function"?czFU(r):{key:"none"};
       var appt=r.apptDate?new Date(r.apptDate):null;
-      var when=appt&&!isNaN(appt)?'<b>Appointment</b> '+esc(appt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+" · "+appt.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})):'<b>Came in</b> '+esc(cameIn(r)||"-");
-      var hh=[r.dob?"DOB "+esc(r.dob):"",r.household?esc(r.household)+" in household":"",r.income?"Income "+esc(r.income):"",r.coverage?esc(r.coverage):""].filter(Boolean).join(SEP);
+      var apptHtml=appt&&!isNaN(appt)?esc(appt.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+" · "+appt.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})):"";
+      var fuHtml=r.followUpDue||(fu.key&&fu.key!=="none")?esc([fu.key&&fu.key!=="none"?fu.label:"",r.followUpDue?"due "+shortDate(r.followUpDue):""].filter(Boolean).join(" · ")):"";
+      var age="";if(r.dob){var b=new Date(r.dob+"T12:00:00");if(!isNaN(b)){var t=new Date(),a=t.getFullYear()-b.getFullYear();if(t<new Date(t.getFullYear(),b.getMonth(),b.getDate()))a--;age=a>=0&&a<120?" <small>(age "+a+")</small>":"";}}
       var val=typeof czVal==="function"?czVal(r):0;
-      var fuTxt=fu.key&&fu.key!=="none"?esc(fu.label)+(r.followUpDue?" · due "+esc(shortDate(r.followUpDue)):""):"";
-      body=row(I.cal,when)+row(I.phone,contact)+row(I.pin,esc(place))+row(I.users,hh)
-        +row(I.dollar,val>0?'<b>'+esc(money(val))+'</b>/mo quoted':'')+row(I.clock,fuTxt?'<b>Follow-up</b> '+fuTxt:'');
-      tags=chip(srcLabel(r.source))+chip(r.state)+(r.reworkedAt?chip("Reworked"):"");
+      f+=(E?F("First name","firstName",r.firstName)+F("Last name","lastName",r.lastName):"")
+        +F("Phone","phone",r.phone,{html:phoneHtml,type:"tel"})+F("Email","email",r.email,{html:mailHtml,type:"email"})
+        +F("Address","address",r.address,{html:addrHtml,full:true,ph:"Street address"})
+        +F("City","city",r.city||(guess?guess.city:""),{editOnly:true})+F("State","state",r.state||(guess?guess.state:""),{options:states,editOnly:true})+F("ZIP","zipCode",zip,{editOnly:true})
+        +F("Date of birth","dob",r.dob,{html:r.dob?esc(r.dob)+age:"",type:"date",opt:true})
+        +F("Household","household",r.household,{opt:true})+F("Income","income",r.income,{opt:true})+F("Current coverage","coverage",r.coverage,{opt:true})
+        +F("Source","source",r.source,{html:esc(srcLabel(r.source))})+F("Came in",null,cameIn(r))
+        +F("Appointment","apptDate",r.apptDate,{html:apptHtml,type:"datetime-local",opt:true})
+        +F("Follow-up","followUpDue",r.followUpDue,{html:fuHtml,type:"date"})
+        +F("Quote / month","quoteValue",val>0?val:"",{html:val>0?'<b>'+esc(money(val))+'</b>/mo':"",type:"number",opt:true});
     }
-    var lm=/^\[([^\]]+)\]\s*([\s\S]*)$/.exec(last),lastTxt=lm?lm[2]:last;
-    body+=row(I.note,last?(lm?'<b>'+esc(lm[1])+'</b> ':'')+'<span class="pv-last">'+esc(lastTxt.length>180?lastTxt.slice(0,177)+"…":lastTxt)+'</span> <button type="button" class="pv-lnk" data-pv-notes>'+(notes.length>1?"All "+notes.length+" notes":"Open notes")+'</button>':'<button type="button" class="pv-lnk" data-pv-notes>Add a note</button>');
+    /* notes: quick add + the latest three */
+    var nHtml='<div class="pvx-add"><input class="pvx-in" data-pvx-note placeholder="Add a note…"><button type="button" class="pvx-btn" data-pvx-addnote>Add</button></div>'
+      +(notes.length?notes.slice(0,3).map(function(n){var m=/^\[([^\]]+)\]\s*([\s\S]*)$/.exec(n),tx=m?m[2]:n;return '<div class="pvx-note">'+(m?'<b>'+esc(m[1])+'</b>':'')+esc(tx.length>400?tx.slice(0,397)+"…":tx)+'</div>';}).join(""):'<div class="pvx-note pvx-empty">No notes yet.</div>')
+      +'<button type="button" class="pv-lnk" data-pv-notes style="margin-top:6px">'+(notes.length>3?"All "+notes.length+" notes":"Open notes")+'</button>';
+    var tags=biz?chip(srcLabel(r.source))+chip(r.niche)+chip(r.state):chip(srcLabel(r.source))+chip(r.state)+(r.reworkedAt?chip("Reworked"):"");
     try{var aref=String((r.attribution&&r.attribution.ref)||"").toLowerCase().replace(/[^a-z0-9-]/g,"");if(aref){var cr=(typeof window.vsAffList==="function"?window.vsAffList():[]).filter(function(x){return String(x.code||"").toLowerCase()===aref;})[0];tags='<span class="pv-chip" style="background:#ede9fe;color:#5b21b6">&#127909; Creator: '+esc(cr?tc(((cr.firstName||"")+" "+(cr.lastName||"")).trim())||aref:aref)+'</span>'+tags;}}catch(e){}
-    if(tags)body+='<div class="pv-row"><span class="pv-ic">'+I.tag+'</span><div class="pv-tags">'+tags+'</div></div>';
-    var opts=stages.map(function(s){return '<option value="'+s.id+'"'+(s.id===st?" selected":"")+'>'+esc(s.label)+'</option>';}).join("");
     var blocked=false;try{blocked=typeof pbRowFor==="function"&&!!pbRowFor(r);}catch(e){}
     if(blocked)tags='<span class="pv-chip" style="background:#fee2e2;color:#b91c1c">&#128683; Blocked</span>'+tags;
+    var opts=stages.map(function(s){return '<option value="'+s.id+'"'+(s.id===st?" selected":"")+'>'+esc(s.label)+'</option>';}).join("");
+    var ipb="";try{ipb=typeof czIpBlock==="function"?czIpBlock(r):"";}catch(e){}
+    var sub=biz?([r.niche,cityLine].filter(Boolean).join(" · ")||"Business lead"):([srcLabel(r.source),cityLine].filter(Boolean).join(" · ")||"Lead");
     var ov=document.createElement("div");ov.className="pv-ov";ov.id="pv-ov";
-    ov.innerHTML='<div class="pv'+(r.onClosing?" pv-onc":"")+'" data-pvk="'+kind+'" data-pvid="'+esc(id)+'" role="dialog" aria-label="'+esc(name)+'">'
+    ov.innerHTML='<div class="pv pvx'+(E?" pvx-editing":"")+(r.onClosing?" pv-onc":"")+'" data-pvk="'+kind+'" data-pvid="'+esc(id)+'" role="dialog" aria-label="'+esc(name)+'">'
       +'<div class="pv-hd"><div class="pv-ttl"><div class="pv-nmrow"><span class="pv-kind k-'+kind+'">'+(biz?"BUSINESS":"INDIVIDUAL")+'</span><h3>'+esc(name)+'</h3><span class="pv-stage" style="background:'+meta.color+'1a;color:'+meta.color+';border-color:'+meta.color+'55">'+esc(meta.label)+'</span></div>'
       +'<p>'+esc(sub)+'</p></div>'
-      +'<div class="pv-hbtns"><button type="button" class="pv-edit" data-pv-edit>'+I.edit+'<span>Edit</span></button><button type="button" class="pv-x" data-pv-close aria-label="Close">'+I.x+'</button></div></div>'
-      +closingSection(kind,r)
-      +'<div class="pv-body">'+body+'</div>'
-      +(function(){try{var ipb=typeof czIpBlock==="function"?czIpBlock(r):"";return ipb?'<div class="pv-ip">'+ipb+'</div>':'';}catch(e){return "";}})()
+      +'<div class="pv-hbtns">'+(E?'<button type="button" class="pv-edit" data-pvx-cancel>Cancel</button><button type="button" class="pv-edit pvx-save" data-pvx-save>&#10003; Save</button>'
+        :'<button type="button" class="pv-edit" data-pvx-edit>'+I.edit+'<span>Edit</span></button>')
+      +'<button type="button" class="pv-x" data-pv-close aria-label="Close">'+I.x+'</button></div></div>'
+      +(E?"":closingSection(kind,r))
+      +'<div class="pv-body pvx-body"><div class="pvx-grid">'
+      +'<section class="pvx-card"><h4>'+(E?"Editing details":"Details")+'</h4><div class="pvx-fields">'+f+'</div>'+(biz&&!E?censusBlock(r):"")+'</section>'
+      +'<aside class="pvx-side"><div class="pvx-card"><h4>Notes</h4>'+nHtml+'</div>'
+      +(tags?'<div class="pvx-card"><h4>Tags</h4><div class="pv-tags">'+tags+'</div></div>':'')+'</aside>'
+      +'</div></div>'
+      +(ipb?'<details class="pvx-origin"><summary>Submission origin (IP, location, device)</summary><div class="pv-ip">'+ipb+'</div></details>':'')
       +'<div class="pv-ft"><div class="pv-acts">'+(tel?'<a class="pv-b" href="tel:'+esc(tel)+'">'+I.phone+'Call</a><a class="pv-b" href="sms:'+esc(tel)+'">'+I.msg+'Text</a>':'')+(r.email?'<a class="pv-b" href="mailto:'+esc(r.email)+'">'+I.mail+'Email</a>':'')
       +noteBtnHtml(kind,id,notes.length,"pv-b")+'</div>'
       +'<label class="pv-stsel"><span>Stage</span><select data-pv-stage>'+opts+'</select></label></div></div>';
     document.body.appendChild(ov);
     ov.addEventListener("click",function(e){if(e.target===ov||e.target.closest("[data-pv-close]"))closeAll();});
-    ov.querySelector("[data-pv-edit]").addEventListener("click",function(){closeAll();var x=rec(kind,id);if(!x)return;if(biz)openBizLeadForm(x);else czOpenModal(x);});
-    var sel=ov.querySelector("[data-pv-stage]");sel.addEventListener("change",function(){if(biz)bizSetStage(id,sel.value);else czSetStage(id,sel.value);refresh(kind);openView(kind,id);});
+    var eb=ov.querySelector("[data-pvx-edit]");if(eb)eb.addEventListener("click",function(){openView(kind,id,true);});
+    var cb=ov.querySelector("[data-pvx-cancel]");if(cb)cb.addEventListener("click",function(){openView(kind,id,false);});
+    function saveEdit(){
+      var vals={};ov.querySelectorAll("[data-ef]").forEach(function(i){vals[i.getAttribute("data-ef")]=String(i.value||"").trim();});
+      var apptChanged=!biz&&("apptDate" in vals)&&vals.apptDate!==(r.apptDate||"");
+      upd(kind,id,function(x){
+        Object.keys(vals).forEach(function(k){var v=vals[k];
+          if(k==="quoteValue"){x.quoteValue=Number(v)||0;x.value=x.quoteValue;return;}
+          if(k==="dealValue"){x.dealValue=Number(v)||0;return;}
+          if(k==="employees"){x.employees=v;return;}
+          if(k==="zipCode"){x.zipCode=v;if(!biz)x.zipcode=v;return;}
+          if(k==="followUpDue"){if(v!==(x.followUpDue||"")){x.followUpDue=v;if(v)x.fuCleared=false;}return;}
+          if(k==="apptDate")return;
+          x[k]=v;});
+        if(!biz)x.name=((x.firstName||"")+" "+(x.lastName||"")).trim();
+      });
+      if(apptChanged&&typeof czSetApptDate==="function"){try{czSetApptDate(id,vals.apptDate);}catch(e){}}
+      refresh(kind);openView(kind,id,false);
+    }
+    var sv=ov.querySelector("[data-pvx-save]");if(sv)sv.addEventListener("click",saveEdit);
+    ov.querySelectorAll("[data-ef]").forEach(function(i){i.addEventListener("keydown",function(e){if(e.key==="Enter"&&i.tagName==="INPUT"){e.preventDefault();saveEdit();}});});
+    var fi=ov.querySelector("[data-ef]");if(E&&fi)setTimeout(function(){try{fi.focus();}catch(e){}},30);
+    var nb=ov.querySelector("[data-pvx-addnote]"),ni=ov.querySelector("[data-pvx-note]");
+    function addQuick(){var v=ni.value.trim();if(!v)return;addNote(kind,id,v);refresh(kind);openView(kind,id,E);}
+    if(nb)nb.addEventListener("click",addQuick);if(ni)ni.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();addQuick();}});
+    var sel=ov.querySelector("[data-pv-stage]");sel.addEventListener("change",function(){if(biz)bizSetStage(id,sel.value);else czSetStage(id,sel.value);refresh(kind);openView(kind,id,E);});
     ov.querySelectorAll("[data-pc-closing]").forEach(function(b){b.addEventListener("click",function(){toggleClosing(kind,id);openView(kind,id);});});
     var rm=ov.querySelector("[data-pv-clrm]");if(rm)rm.addEventListener("click",function(){toggleClosing(kind,id);openView(kind,id);});
     ov.querySelectorAll("[data-pv-heat]").forEach(function(b){b.addEventListener("click",function(){var v=b.getAttribute("data-pv-heat");upd(kind,id,function(x){x.closeHeat=x.closeHeat===v?"":v;});refresh(kind);openView(kind,id);});});
-    ov.querySelectorAll("[data-pv-f]").forEach(function(inp){inp.addEventListener("change",function(){var f=inp.getAttribute("data-pv-f"),v=f==="dealValue"?(Number(inp.value)||0):inp.value.trim();upd(kind,id,function(x){x[f]=v;});refresh(kind);});});
+    ov.querySelectorAll("[data-pv-f]").forEach(function(inp){inp.addEventListener("change",function(){var f2=inp.getAttribute("data-pv-f"),v=f2==="dealValue"?(Number(inp.value)||0):inp.value.trim();upd(kind,id,function(x){x[f2]=v;});refresh(kind);});});
     ov.querySelectorAll("[data-pv-notes],[data-pc-notes]").forEach(function(b){b.addEventListener("click",function(){openNotes(kind,id,true);});});
+    /* city/state from the ZIP when only a ZIP is on file (display only, saved if you edit) */
+    if(zip&&!r.city&&!PVX_ZIP.hasOwnProperty(zip)&&/^\d{5}$/.test(zip)){PVX_ZIP[zip]=null;
+      try{fetch("https://api.zippopotam.us/us/"+zip).then(function(x){return x.ok?x.json():null;}).then(function(j){var p=j&&j.places&&j.places[0];if(!p)return;PVX_ZIP[zip]={city:p["place name"],state:p["state abbreviation"]};
+        var cur=document.querySelector('#pv-ov .pv[data-pvk="'+kind+'"][data-pvid="'+id+'"]');if(cur&&!cur.classList.contains("pvx-editing"))openView(kind,id,false);}).catch(function(){});}catch(e){}}
   }
 
   /* ---- notes panel ---- */
