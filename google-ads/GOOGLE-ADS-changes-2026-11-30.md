@@ -20,3 +20,10 @@
 - "Trucker Ads - evening check (first week)": daily 6:17 PM ET through Dec 7, then tells Bradley to delete it.
 - Both log to google-ads/trucker-monitor-log.md and send Bradley a summary. They use Chrome on Bradley's Mac,
   so the Mac and Chrome need to be on at those times.
+
+## Call number fix (9:20 PM)
+- Both trucker campaigns had a campaign-level call asset (954) 825-1009, copied by the build script from an
+  old campaign. Removed it from both campaigns (the asset itself stays in the account). They now use the
+  account-level call asset (954) 866-6872.
+- vs-trucker-rebuild-2026-11-25.js: REUSE_CALL_FROM emptied so a fresh build creates a (954) 866-6872 call asset
+  instead of copying an old one.

@@ -9,7 +9,7 @@
 
 var SITE = "https://www.vshealthbenefits.com";
 var LANDING = "/quote?type=individual&niche=trucking";
-var REUSE_CALL_FROM = ["Trucker Health - Private PPO", "Self-Employed FL - 2027", "FL Health Insurance - Search Leads"];
+var REUSE_CALL_FROM = [];   // 2026-11-30: do not reuse old campaign call assets (one was (954) 825-1009). New campaigns get PHONE below.
 var STATES = ["Florida", "Georgia"];
 var LANGS = ["languageConstants/1000", "languageConstants/1003"];   // English, Spanish
 var PHONE = "(954) 866-6872";
