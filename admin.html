@@ -2300,6 +2300,8 @@ function getMessages(){return asArr(K.messages);}function saveMessages(v){setArr
 function getTickets(){return asArr(K.tickets);}function saveTickets(v){setArr(K.tickets,v);}
 function getQuickNotes(){return asArr(K.quickNotes);}function saveQuickNotes(v){setArr(K.quickNotes,v);}
 function getBizLeads(){return asArr(K.bizLeads);}function saveBizLeads(v){setArr(K.bizLeads,v);}
+/* true when this card is filed under another card that still exists */
+function vsAttached(r){var u=r&&r.linkedUnder;if(!u||!u.k)return false;var a=u.k==="biz"?getBizLeads():u.k==="tk"?getTickets():getLeads();for(var i=0;i<a.length;i++)if(a[i]&&String(a[i].id)===String(u.id))return true;return false;}
 /* ===== Linked cards (2026-12-01) =====
    Attach related cards to each other: an individual lead, a business lead or a support ticket
    can be linked to any other card (same person who used another form, called, or opened a ticket).
@@ -2320,14 +2322,17 @@ function getBizLeads(){return asArr(K.bizLeads);}function saveBizLeads(v){setArr
   function linksOf(r){return r&&Array.isArray(r.links)?r.links.filter(function(l){return l&&l.k&&l.id!=null;}):[];}
   function same(l,k,id){return l.k===k&&String(l.id)===String(id);}
   function live(r){return linksOf(r).filter(function(l){return !!find(l.k,l.id);});}
+  /* link(a,b): b is filed under a (off the board, shown inside a's card) */
   function link(ak,aid,bk,bid){
     if(ak===bk&&String(aid)===String(bid))return;var at=Date.now();
-    save(ak,aid,function(x){var L=linksOf(x);if(!L.some(function(l){return same(l,bk,bid);}))L.push({k:bk,id:bid,at:at});x.links=L;});
-    save(bk,bid,function(x){var L=linksOf(x);if(!L.some(function(l){return same(l,ak,aid);}))L.push({k:ak,id:aid,at:at});x.links=L;});
+    save(ak,aid,function(x){var L=linksOf(x);if(!L.some(function(l){return same(l,bk,bid);}))L.push({k:bk,id:bid,at:at});x.links=L;
+      if(x.linkedUnder&&x.linkedUnder.k===bk&&String(x.linkedUnder.id)===String(bid))x.linkedUnder=null;});
+    save(bk,bid,function(x){var L=linksOf(x);if(!L.some(function(l){return same(l,ak,aid);}))L.push({k:ak,id:aid,at:at});x.links=L;x.linkedUnder={k:ak,id:aid,at:at};});
   }
+  function under(r,k,id){var u=r&&r.linkedUnder;return !!(u&&u.k===k&&String(u.id)===String(id));}
   function unlink(ak,aid,bk,bid){
-    save(ak,aid,function(x){x.links=linksOf(x).filter(function(l){return !same(l,bk,bid);});});
-    save(bk,bid,function(x){x.links=linksOf(x).filter(function(l){return !same(l,ak,aid);});});
+    save(ak,aid,function(x){x.links=linksOf(x).filter(function(l){return !same(l,bk,bid);});if(under(x,bk,bid))x.linkedUnder=null;});
+    save(bk,bid,function(x){x.links=linksOf(x).filter(function(l){return !same(l,ak,aid);});if(under(x,ak,aid))x.linkedUnder=null;});
   }
   function nameOf(k,r){if(!r)return "(deleted)";
     if(k==="biz")return T(r.company)||T(r.contact)||"(no company)";
@@ -2370,17 +2375,19 @@ function getBizLeads(){return asArr(K.bizLeads);}function saveBizLeads(v){setArr
   function section(k,id){
     var r=find(k,id);if(!r)return "";
     var L=live(r),S=suggest(k,id,3);
-    var rows=L.map(function(l){var x=find(l.k,l.id);
+    var rows=L.map(function(l){var x=find(l.k,l.id),here=under(x,k,id),above=under(r,l.k,l.id);
+      var tag=here?'<span class="lk-tag">Filed here</span>':above?'<span class="lk-tag lk-tag-up">This card is filed under it</span>':'';
+      var fileBtn=(!here&&!above)?'<button type="button" class="lk-file" data-lk-do data-k="'+l.k+'" data-id="'+E(l.id)+'" title="Take it off the board and keep it inside this card">File under this card</button>':'';
       return '<div class="lk-row" data-lk-open data-k="'+l.k+'" data-id="'+E(l.id)+'"><span class="lk-kind lk-'+l.k+'">'+LK[l.k]+'</span>'
-        +'<div class="lk-main"><b>'+E(nameOf(l.k,x))+'</b><small>'+E(subOf(l.k,x))+'</small></div>'
-        +'<button type="button" class="lk-x" data-lk-un data-k="'+l.k+'" data-id="'+E(l.id)+'" title="Unlink" aria-label="Unlink">&times;</button></div>';}).join("");
+        +'<div class="lk-main"><b>'+E(nameOf(l.k,x))+tag+'</b><small>'+E(subOf(l.k,x))+'</small></div>'+fileBtn
+        +'<button type="button" class="lk-x" data-lk-un data-k="'+l.k+'" data-id="'+E(l.id)+'" title="Unlink (puts it back on the board)" aria-label="Unlink">&times;</button></div>';}).join("");
     var sug=S.length?'<div class="lk-sugh">Possibly related</div>'+S.map(function(s){
       return '<div class="lk-row lk-sug" data-lk-open data-k="'+s.k+'" data-id="'+E(s.r.id)+'"><span class="lk-kind lk-'+s.k+'">'+LK[s.k]+'</span>'
         +'<div class="lk-main"><b>'+E(nameOf(s.k,s.r))+'</b><small>'+E(subOf(s.k,s.r))+'</small><span class="lk-why">'+E(s.why.join(" · "))+'</span></div>'
         +'<button type="button" class="lk-do" data-lk-do data-k="'+s.k+'" data-id="'+E(s.r.id)+'">Link</button></div>';}).join(""):"";
     return '<div class="lk-box" data-lk-host="'+k+'" data-lk-hostid="'+E(id)+'"><div class="lk-hd"><b>&#128279; Linked'+(L.length?' <span class="lk-n">'+L.length+'</span>':'')+'</b>'
       +'<button type="button" class="lk-add" data-lk-add>+ Link a card</button></div>'
-      +(rows||'<p class="lk-empty">Tie this card to a related lead, business lead or support ticket, for example the same person calling or filling out another form.</p>')
+      +(rows||'<p class="lk-empty">Attach a related lead, business lead or support ticket (the same person calling or filling out another form). It moves off the board and lives inside this card.</p>')
       +sug+'</div>';
   }
   function reopen(k,id){
@@ -2407,7 +2414,7 @@ function getBizLeads(){return asArr(K.bizLeads);}function saveBizLeads(v){setArr
     var ov=document.createElement("div");ov.id="lk-pick";ov.className="lk-pov";
     ov.innerHTML='<div class="lk-pk" role="dialog" aria-label="Link a card"><div class="lk-pkhd"><b>Link a card to '+E(nameOf(hk,me))+'</b><button type="button" class="lk-x" data-lk-close aria-label="Close">&times;</button></div>'
       +'<input type="search" class="lk-q" placeholder="Search name, phone, email, company or ticket #" autocomplete="off">'
-      +'<div class="lk-res"></div><p class="lk-tip">Linking shows each card on the other. Nothing is merged or deleted.</p></div>';
+      +'<div class="lk-res"></div><p class="lk-tip">The card you pick moves off the board and is filed inside this one. Unlink it any time to put it back. Nothing is deleted.</p></div>';
     document.body.appendChild(ov);
     var q=ov.querySelector(".lk-q"),res=ov.querySelector(".lk-res");
     function hay(c){var r=c.r;return [nameOf(c.k,r),r.phone,d10(r.phone),r.email,r.company,r.contact,r.ticketNo,r.zipCode||r.zip].filter(Boolean).join(" ").toLowerCase();}
@@ -2431,6 +2438,10 @@ function getBizLeads(){return asArr(K.bizLeads);}function saveBizLeads(v){setArr
     });
     ov.addEventListener("keydown",function(e){if(e.key==="Escape"){e.stopPropagation();ov.remove();}});
   }
+
+  /* ---- filed cards stay off the individual pipeline ---- */
+  var _czF=czFiltered;
+  czFiltered=function(){return _czF.apply(this,arguments).filter(function(c){return !vsAttached(c);});};
 
   /* ---- support ticket window: add the section under the ticket details ---- */
   var _otd=openTicketDetail;
@@ -2476,6 +2487,8 @@ function getBizLeads(){return asArr(K.bizLeads);}function saveBizLeads(v){setArr
     +".lk-row:hover{border-color:#93c5fd;background:#f8fbff}"
     +".lk-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.lk-main b{font-size:13.5px;color:#0f172a}.lk-main small{font-size:12px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
     +".lk-why{font-size:11.5px;color:#b45309;font-weight:700}"
+    +".lk-tag{display:inline-block;margin-left:7px;font-size:10.5px;font-weight:800;letter-spacing:.03em;color:#047857;background:#d1fae5;border-radius:999px;padding:1px 7px;vertical-align:1px}.lk-tag-up{color:#6d28d9;background:#ede9fe}"
+    +".lk-file{flex:none;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;font-weight:700;font-size:11.5px;border-radius:999px;padding:4px 10px;cursor:pointer;white-space:nowrap}"
     +".lk-kind{flex:none;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 7px;border-radius:6px}"
     +".lk-ind{background:#dbeafe;color:#1d4ed8}.lk-biz{background:#ede9fe;color:#6d28d9}.lk-tk{background:#fef3c7;color:#92400e}"
     +".lk-x{flex:none;border:0;background:none;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:6px}.lk-x:hover{background:#fee2e2;color:#b91c1c}"
@@ -3767,7 +3780,7 @@ function renderTicketBoard(){
     window.addEventListener("mouseup",function(){if(isDown){isDown=false;board.classList.remove("panning");}});
   }
   board.innerHTML="";
-  var tickets=getTickets();
+  var tickets=getTickets().filter(function(t){return !vsAttached(t);});
   TICKET_STAGES.forEach(function(stage){
     var items=tickets.filter(function(t){return ticketStageOf(t)===stage;}).sort(function(a,b){return (b.created||0)-(a.created||0);});
     var col=el("div",{class:"pl-col"+(stage==="new"?" tk-col-new":"")});
@@ -3834,7 +3847,7 @@ function renderSupport(){
   renderTicketBoard();
   var msgs=getMessages();
   var unreadCount=msgs.filter(function(m){return m.from==="client"&&!m.read;}).length;
-  var openTickets=getTickets().filter(function(t){return ticketStageOf(t)!=="solved";}).length;
+  var openTickets=getTickets().filter(function(t){return ticketStageOf(t)!=="solved"&&!vsAttached(t);}).length;
   var bdg=$("b-sup");if(bdg){var sc=unreadCount+openTickets;bdg.textContent=sc;bdg.style.display=sc>0?"":"none";}
   var showClosed=$("show-closed").checked;
   var byAcct={};
@@ -6608,7 +6621,7 @@ function bizSetStage(id,stage){
 }
 function renderBizLeads(){
   var box=$("biz-list");if(!box)return;
-  var all=getBizLeads();
+  var all=getBizLeads().filter(function(b){return !vsAttached(b);});
   var bdg=$("b-biz");if(bdg){var open=all.filter(function(b){return b.stage!=="won"&&b.stage!=="lost"&&b.stage!=="dead";}).length;bdg.textContent=open;bdg.style.display=open>0?"":"none";}
   var q=(($("biz-search")&&$("biz-search").value)||"").toLowerCase().trim();
   var cs=all.filter(function(b){return !q||[b.company,b.contact,b.email,b.phone,b.niche].join(" ").toLowerCase().indexOf(q)>=0;});
