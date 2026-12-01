@@ -5170,7 +5170,6 @@ var czSTAGES=[
   {id:"appointment_scheduled",label:"Appointment Scheduled",color:"#14b8a6"},
   {id:"quoted",label:"Quoted",color:"#8b5cf6"},
   {id:"pending_approval",label:"Pending Approval",color:"#ea580c"},
-  {id:"guaranteed_issue",label:"Guaranteed Issue",color:"#0d9488"},
   {id:"declined",label:"Declined",color:"#dc2626"},
   {id:"sixty_plus",label:"60+ Days Out",color:"#f59e0b"},
   {id:"open_enrollment",label:"Open Enrollment",color:"#6366f1"},
@@ -5182,6 +5181,8 @@ var czSTAGES=[
   {id:"dead",label:"Dead Lead",color:"#475569"}
 ];
 var czMETA={};czSTAGES.forEach(function(s){czMETA[s.id]=s;});
+/* Guaranteed Issue column removed 2026-12-01: any card still in it moves to Declined */
+(function czNoGI(n){try{var a=getLeads(),hit=false;a.forEach(function(c){if(c&&c.stage==="guaranteed_issue"){c.stage="declined";c.updated=Date.now();c.notes="["+new Date().toLocaleString(undefined,{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"})+"] Moved from Guaranteed Issue to Declined (column removed).\n"+(c.notes||"");hit=true;}});if(hit)saveLeads(a);}catch(e){}if(n<40)setTimeout(function(){czNoGI(n+1);},n<10?1500:15000);})(0);
 var czUS=["AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
 var czQuery="";
 var czSort="az";
@@ -5378,7 +5379,7 @@ function czDaysBetween(a,b){return Math.round((czParseYMD(a)-czParseYMD(b))/8640
 function czPretty(ymd){if(!ymd)return"";return czParseYMD(ymd).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});}
 function czName(c){return ((c.firstName||"")+" "+(c.lastName||"")).trim()||c.name||c.email||"(no name)";}
 function czVal(c){var v=(c.quoteValue!=null&&c.quoteValue!=="")?c.quoteValue:leadValue(c);return Number(v)||0;}
-function czStatusToStage(s){s=(s||"new");var m={"new":"new_lead","contacted":"follow_up","follow-up":"follow_up","appointment-scheduled":"appointment_scheduled","quoted":"quoted","pending-approval":"pending_approval","guaranteed-issue":"guaranteed_issue","declined":"declined","denied":"declined","60-days-out":"sixty_plus","open-enrollment":"open_enrollment","ghosted":"ghosted","sold":"sold","enrolled":"sold","lost":"no_longer_interested","no-longer-interested":"no_longer_interested","affordable-care-act":"affordable_care_act","disqualified":"disqualified","dead":"dead"};return m[s]||"new_lead";}
+function czStatusToStage(s){s=(s||"new");var m={"new":"new_lead","contacted":"follow_up","follow-up":"follow_up","appointment-scheduled":"appointment_scheduled","quoted":"quoted","pending-approval":"pending_approval","guaranteed-issue":"declined","declined":"declined","denied":"declined","60-days-out":"sixty_plus","open-enrollment":"open_enrollment","ghosted":"ghosted","sold":"sold","enrolled":"sold","lost":"no_longer_interested","no-longer-interested":"no_longer_interested","affordable-care-act":"affordable_care_act","disqualified":"disqualified","dead":"dead"};return m[s]||"new_lead";}
 function czStageToStatus(st){var m={"new_lead":"new","follow_up":"follow-up","appointment_scheduled":"appointment-scheduled","quoted":"quoted","pending_approval":"pending-approval","guaranteed_issue":"guaranteed-issue","declined":"declined","sixty_plus":"60-days-out","open_enrollment":"open-enrollment","ghosted":"ghosted","no_longer_interested":"no-longer-interested","sold":"sold","affordable_care_act":"affordable-care-act","disqualified":"disqualified","dead":"dead"};return m[st]||"follow-up";}
 function czEnsure(){
   var arr=getLeads();var changed=false;
@@ -9182,7 +9183,6 @@ try{(function(){
     {key:"appt",label:"Appointment",ids:["appointment_scheduled"],drop:"appointment_scheduled",color:"#14b8a6"},
     {key:"quoted",label:"Quoted",ids:["quoted"],drop:"quoted",color:"#8b5cf6"},
     {key:"pending",label:"Pending Approval",ids:["pending_approval"],drop:"pending_approval",color:"#ea580c"},
-    {key:"gi",label:"Guaranteed Issue",ids:["guaranteed_issue"],drop:"guaranteed_issue",color:"#0d9488"},
     {key:"declined",label:"Declined",ids:["declined"],drop:"declined",color:"#dc2626"},
     {key:"nurture",label:"Nurture · OE / 60+",ids:["sixty_plus","open_enrollment","affordable_care_act"],drop:"sixty_plus",color:"#f59e0b"},
     {key:"sold",label:"Sold",ids:["sold"],drop:"sold",color:"#10b981"},
@@ -10829,7 +10829,7 @@ try{(function(){
   var GROUPS=[
     {key:"new",label:"New",ids:["new_lead"]},{key:"contacted",label:"Contacted",ids:["follow_up"]},
     {key:"appt",label:"Appointment",ids:["appointment_scheduled"]},{key:"quoted",label:"Quoted",ids:["quoted"]},
-    {key:"pending",label:"Pending Approval",ids:["pending_approval"]},{key:"gi",label:"Guaranteed Issue",ids:["guaranteed_issue"]},{key:"declined",label:"Declined",ids:["declined"]},
+    {key:"pending",label:"Pending Approval",ids:["pending_approval"]},{key:"declined",label:"Declined",ids:["declined"]},
     {key:"nurture",label:"Nurture",ids:["sixty_plus","open_enrollment","affordable_care_act"]},
     {key:"sold",label:"Sold",ids:["sold"]},{key:"lost",label:"Lost",ids:["ghosted","no_longer_interested","disqualified"]}
   ];
@@ -11546,7 +11546,7 @@ try{(function(){
 
   /* ---- stage words to stages ---- */
   var STAGE_WORDS={
-    leads:[[/guaranteed[ -]?issue|\bg\.?i\.? plan/,"guaranteed_issue"],[/declined|denied|underwriting decline|app(lication)? (was )?(declined|denied)/,"declined"],[/pending approval|pending underwriting|underwriting|awaiting approval|app submitted|application submitted/,"pending_approval"],[/not contacted|uncontacted|never contacted/,"new_lead"],[/\bdead\b|bad lead|wrong (number|#)|disconnected|spam|fake|junk|invalid/,"dead"],[/no longer|not interested|declined|do not call|\bdnc\b|closed lost|\blost\b/,"no_longer_interested"],[/disqual|not eligible|ineligible|\bdq\b/,"disqualified"],[/\bsold\b|enrolled|closed won|\bwon\b|\bclient\b|bound|issued|active policy|customer/,"sold"],[/ghost|no answer|unresponsive|no response|no contact/,"ghosted"],[/open enroll|\boe\b/,"open_enrollment"],[/\baca\b|marketplace|obamacare|affordable/,"affordable_care_act"],[/60|nurture|future|later|not ready/,"sixty_plus"],[/quot|proposal/,"quoted"],[/appt|appointment|scheduled|booked|meeting/,"appointment_scheduled"],[/contact|follow|callback|call back|voicemail|\bvm\b|left message|attempt|working|in progress|warm|hot|engaged/,"follow_up"],[/\bnew\b|fresh|\bopen\b|lead/,"new_lead"]],
+    leads:[[/declined|denied|underwriting decline|app(lication)? (was )?(declined|denied)/,"declined"],[/pending approval|pending underwriting|underwriting|awaiting approval|app submitted|application submitted/,"pending_approval"],[/not contacted|uncontacted|never contacted/,"new_lead"],[/\bdead\b|bad lead|wrong (number|#)|disconnected|spam|fake|junk|invalid/,"dead"],[/no longer|not interested|declined|do not call|\bdnc\b|closed lost|\blost\b/,"no_longer_interested"],[/disqual|not eligible|ineligible|\bdq\b/,"disqualified"],[/\bsold\b|enrolled|closed won|\bwon\b|\bclient\b|bound|issued|active policy|customer/,"sold"],[/ghost|no answer|unresponsive|no response|no contact/,"ghosted"],[/open enroll|\boe\b/,"open_enrollment"],[/\baca\b|marketplace|obamacare|affordable/,"affordable_care_act"],[/60|nurture|future|later|not ready/,"sixty_plus"],[/quot|proposal/,"quoted"],[/appt|appointment|scheduled|booked|meeting/,"appointment_scheduled"],[/contact|follow|callback|call back|voicemail|\bvm\b|left message|attempt|working|in progress|warm|hot|engaged/,"follow_up"],[/\bnew\b|fresh|\bopen\b|lead/,"new_lead"]],
     biz:[[/\bdead\b|bad lead|wrong (number|#)|disconnected|spam|fake|junk|invalid/,"dead"],[/\bwon\b|\bsold\b|\bclient\b|closed won|enrolled|signed|customer/,"won"],[/\blost\b|not interested|declined|closed lost|\bdnc\b|do not call/,"lost"],[/proposal|quot/,"proposal"],[/meeting|appt|appointment|scheduled|booked/,"meeting"],[/not contacted|uncontacted/,"prospect"],[/contact|follow|called|emailed|voicemail|attempt|working|engaged/,"contacted"],[/\bnew\b|prospect|lead|\bopen\b|cold/,"prospect"]]
   };
   function stageFrom(v,kind){

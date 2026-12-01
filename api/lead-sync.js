@@ -95,7 +95,7 @@ const CLOSED_BUSINESS = ["won", "lost", "dead"];
 // means the card is in the data and in no column - invisible. Keep in step with
 // czSTAGES and BIZ_STAGES in admin.html.
 const VALID_STAGES = [
-  "new_lead", "follow_up", "appointment_scheduled", "quoted", "pending_approval", "guaranteed_issue", "declined", "sixty_plus",
+  "new_lead", "follow_up", "appointment_scheduled", "quoted", "pending_approval", "declined", "sixty_plus",
   "open_enrollment", "affordable_care_act", "ghosted", "no_longer_interested",
   "disqualified", "sold", "dead",
 ];
@@ -655,6 +655,7 @@ async function syncToBoards(n, opts) {
         existing.source = n.source;
         if (n.sourceDetail) existing.sourceDetail = n.sourceDetail;
       }
+      if (existing.stage === "guaranteed_issue") existing.stage = "declined"; // column removed 2026-12-01
       if (!existing.stage || VALID_STAGES.indexOf(existing.stage) < 0) existing.stage = "new_lead";
       existing.lastContact = today;
       existing.updated = now;
