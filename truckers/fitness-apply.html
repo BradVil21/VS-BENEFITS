@@ -410,8 +410,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
     </div>
 
     <div class="fq-step" data-step="8">
-      <h2>Your Road Fit plan is ready</h2>
-      <div class="rf-preview" id="rf-preview"></div>
+      <h2>Almost done. Where can Coach Detrone's team reach you?</h2>
+      <p class="fq-sub">We'll text or call with your plan and founding-member price. Your number is never sold.</p>
       <label class="rf-check" id="rf-cov-wrap"><input type="checkbox" id="rf-cov" /> <span>Also check my health insurance options for free</span></label>
       <div class="fq-fields">
         <label for="rf-phone">Best phone number to send your plan</label>
@@ -576,7 +576,6 @@ document.addEventListener("DOMContentLoaded",function(){var toggle=document.quer
     var k=n==='done'?STEPS:n;$('rf-barfill').style.width=Math.max(8,Math.round(k/STEPS*100))+'%';
     $('rf-stepno').textContent=n==='done'?'Done':'Step '+n+' of '+STEPS;
     $('rf-back').hidden=(n===1||n==='done');
-    if(n===8)preview();
     var top=f.getBoundingClientRect().top;if(top<0||top>window.innerHeight*0.6){try{window.scrollTo({top:Math.max(0,top+window.pageYOffset-90),behavior:'smooth'});}catch(e){}}
     track('roadfit_apply_step',{step:n});}
   $('rf-back').addEventListener('click',function(){var p=hist.pop();if(p)step(p,true);});
@@ -599,10 +598,6 @@ document.addEventListener("DOMContentLoaded",function(){var toggle=document.quer
     var fix={'Long hours, no time':'10-minute backup workouts for long days','No gym on my routes':'no-equipment versions of every workout','Food on the road':'simple truck stop and cooler eating habits','Staying motivated alone':'weekly check-ins with Coach Detrone','Aches or old injuries':'easier options for every move (check with your doctor first)'}[st.block]||'';
     return {mins:mins,days:days,mix:mix,place:place,fix:fix};
   }
-  function preview(){var p=plan();
-    $('rf-preview').innerHTML='<div class="rf-pv-h"><b>'+p.days+' workouts a week</b><span>'+p.mins+' min each</span></div>'
-      +'<ul><li><b>Your mix:</b> '+p.mix+'</li><li><b>Where:</b> '+p.place+' workouts</li>'+(p.fix?'<li><b>Built around:</b> '+p.fix+'</li>':'')+'<li><b>Schedule:</b> planned around '+(st.run==='Local'?'your workday':st.run+' home time')+'</li></ul>'
-      +'<p class="rf-pv-f">Founding drivers lock in a low intro price. Add your number and Coach Detrone\'s team will send the full plan.</p>';}
 
   function tags(stage){var t=['trucker','road-fit',stage];
     var ins={'Yes, through my company':'ins-employer','Yes, my own plan':'ins-own','No':'ins-none','Not sure':'ins-unsure'}[st.ins];if(ins)t.push(ins);
@@ -610,7 +605,6 @@ document.addEventListener("DOMContentLoaded",function(){var toggle=document.quer
   function details(){var a=attr()||{},o=[],p=plan();
     o.push('Goal: '+st.goal);o.push('Runs: '+st.run);o.push('Trains: '+st.where);o.push('Activity now: '+st.level);o.push('Time per workout: '+st.time);o.push('Held back by: '+st.block);
     o.push('Has health insurance: '+st.ins);o.push('Wants free coverage check: '+($('rf-cov').checked?'YES':'no'));
-    o.push('Plan shown: '+p.days+' x '+p.mins+' min/week ('+p.mix+')');
     if(/^\d{5}$/.test(zip.value))o.push('Home ZIP: '+zip.value+' ('+stateFor(zip.value)+')');
     o.push('Channel: '+channel());if(FROM)o.push('Came from page: '+FROM);if(a.landing)o.push('First landing page: '+a.landing);
     if(a.utm_campaign)o.push('Campaign: '+a.utm_campaign+(a.utm_term?' / keyword: '+a.utm_term:''));if(a.gclid)o.push('Google click id: '+a.gclid);return o;}
