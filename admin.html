@@ -2291,6 +2291,8 @@ LOCAL_TO_REMOTE[K.blockedIps]="blocked_ips";
    visitor stayed on the 404 page. Returns a promise for whether the cloud copy
    was actually updated, so callers can say so out loud. */
 function setArr(k,v,force){setArrLocal(k,v);var r=LOCAL_TO_REMOTE[k];return r?cloudPush(r,v,force):Promise.resolve(true);}
+/* VS Road Fit (trucker fitness) leads, from /truckers/fitness-apply (2026-12-01) */
+function isFitnessLead(l){if(!l)return false;var t=Array.isArray(l.tags)?l.tags.join(" "):String(l.tags||"");return /road[ -]?fit/i.test([l.source,l.sourceDetail,t,String(l.notes||"").slice(0,400)].join(" "));}
 function isAffApp(l){return !!l&&l.stage!=="sold"&&/^affiliate \/ creator/i.test(String(l.source||"")+"")&&!/quote|consult/i.test(String(l.sourceDetail||""));}
 function bizDupIndex(){var ix={c:{},e:{},p:{}};asArr(K.bizLeads).forEach(function(b){if(!b)return;if(b.ghlContactId)ix.c[b.ghlContactId]=1;var e=String(b.email||"").trim().toLowerCase();if(e)ix.e[e]=1;var ph=String(b.phone||"").replace(/\D/g,"").slice(-10);if(ph.length===10)ix.p[ph]=1;});return ix;}
 function isBizDup(l,ix){if(!l||l.stage==="sold")return false;var src=String(l.source||"")+" "+String(l.sourceDetail||"");var noName=!String((l.firstName||"")+(l.lastName||"")).trim();if(!/abandoned|business|group|employer|census/i.test(src)&&!noName)return false;var e=String(l.email||"").trim().toLowerCase(),ph=String(l.phone||"").replace(/\D/g,"").slice(-10);return !!((l.ghlContactId&&ix.c[l.ghlContactId])||(e&&ix.e[e])||(ph.length===10&&ix.p[ph]));}
@@ -2300,6 +2302,38 @@ function getMessages(){return asArr(K.messages);}function saveMessages(v){setArr
 function getTickets(){return asArr(K.tickets);}function saveTickets(v){setArr(K.tickets,v);}
 function getQuickNotes(){return asArr(K.quickNotes);}function saveQuickNotes(v){setArr(K.quickNotes,v);}
 function getBizLeads(){return asArr(K.bizLeads);}function saveBizLeads(v){setArr(K.bizLeads,v);}
+/* ---- Fitness Lead label on pipeline cards + popup when one arrives (2026-12-01) ---- */
+(function(){try{
+  var st=document.createElement("style");st.id="fit-css";st.textContent=".fit-pill{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(90deg,#16447f,#0db5a6);color:#fff;font-weight:800;font-size:11px;letter-spacing:.02em;border-radius:999px;padding:3px 9px;white-space:nowrap}"
+    +".cz-card .fit-pill{margin:0 0 6px}.pv-nmrow .fit-pill{font-size:11.5px}"
+    +".pv-del{color:#be123c!important;border-color:#fecdd3!important}.pv-del:hover{background:#fff1f2!important}"
+    +"#fit-pop{position:fixed;right:20px;bottom:20px;z-index:99999;width:min(340px,calc(100vw - 32px));background:#fff;border-radius:16px;box-shadow:0 20px 50px rgba(11,35,70,.28);border:1px solid #d6e6f7;overflow:hidden;animation:fitIn .35s ease}"
+    +"@keyframes fitIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}"
+    +"#fit-pop .fh{background:linear-gradient(90deg,#16447f,#0db5a6);color:#fff;padding:10px 14px;font-weight:800;display:flex;justify-content:space-between;align-items:center}"
+    +"#fit-pop .fh button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;line-height:1}"
+    +"#fit-pop .fb{padding:12px 14px}#fit-pop .fb b{display:block;color:#0b2346;font-size:15px}#fit-pop .fb small{color:#64748b}"
+    +"#fit-pop .fa{display:flex;gap:8px;padding:0 14px 14px}#fit-pop .fa button,#fit-pop .fa a{flex:1;text-align:center;border-radius:10px;padding:9px;font-weight:700;font-size:13px;text-decoration:none;border:1px solid #d6e6f7;color:#16447f;background:#f4f9fd;cursor:pointer}"
+    +"#fit-pop .fa .go{background:#16447f;color:#fff;border-color:#16447f}";
+  document.head.appendChild(st);
+  window.vsFitnessPop=function(l){
+    var o=document.getElementById("fit-pop");if(o)o.remove();
+    var tel=String(l.phone||"").replace(/[^0-9+]/g,"");
+    var d=document.createElement("div");d.id="fit-pop";d.setAttribute("role","alert");
+    d.innerHTML='<div class="fh"><span>&#127947; Fitness Lead</span><button type="button" aria-label="Close">&times;</button></div>'
+      +'<div class="fb"><b>'+escapeHtml(fullName(l)||l.phone||"New driver")+'</b><small>VS Road Fit application'+(l.phone?' \u00b7 '+escapeHtml((function(d){d=String(d).replace(/\D/g,'').slice(-10);return d.length===10?'('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6):l.phone;})(l.phone)):'')+'</small></div>'
+      +'<div class="fa">'+(tel?'<a href="tel:'+tel+'">Call</a>':'')+'<button type="button" class="go">Open card</button></div>';
+    document.body.appendChild(d);
+    d.querySelector(".fh button").onclick=function(){d.remove();};
+    d.querySelector(".go").onclick=function(){d.remove();try{if(window.vsOpenLeadView)window.vsOpenLeadView("ind",l.id);}catch(e){}};
+    setTimeout(function(){if(d.parentNode)d.remove();},60000);
+  };
+  function mark(){var map={};getLeads().forEach(function(c){if(c&&c.id&&isFitnessLead(c))map[c.id]=1;});
+    document.querySelectorAll(".cz-card[data-cz-card]").forEach(function(cd){var on=!!map[cd.getAttribute("data-cz-card")],has=cd.querySelector(":scope > .fit-pill");
+      if(on&&!has){var p=document.createElement("span");p.className="fit-pill";p.innerHTML="&#127947; Fitness Lead";cd.insertBefore(p,cd.firstChild);}
+      else if(!on&&has)has.remove();});}
+  var t=0;new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){try{mark();}catch(e){}},60);}).observe(document.body,{childList:true,subtree:true});
+}catch(e){console.warn("fitness label",e);}})();
+
 /* true when this card is filed under another card that still exists */
 function vsAttached(r){var u=r&&r.linkedUnder;if(!u||!u.k)return false;var a=u.k==="biz"?getBizLeads():u.k==="tk"?getTickets():getLeads();for(var i=0;i<a.length;i++)if(a[i]&&String(a[i].id)===String(u.id))return true;return false;}
 /* ===== Linked cards (2026-12-01) =====
@@ -2604,6 +2638,9 @@ async function initCloud(){
         if(rk==="leads"&&prevCount>=0&&items.length>prevCount&&$("shell")&&!$("shell").hidden){
           var prevLeadIds={};prevItems.forEach(function(l){if(l&&l.id)prevLeadIds[l.id]=true;});
           var newLeads=items.filter(function(l){return l&&l.id&&!prevLeadIds[l.id];});
+          var fitNew=newLeads.filter(isFitnessLead);
+          fitNew.forEach(function(l){addNotif("lead","Fitness Lead: "+fullName(l),"VS Road Fit application \u00b7 came in at "+fmtTime(l.created||Date.now()),"leads");try{if(window.vsFitnessPop)window.vsFitnessPop(l);}catch(e){}});
+          newLeads=newLeads.filter(function(l){return !isFitnessLead(l);});
           if(newLeads.length===1){addNotif("lead","New lead: "+fullName(newLeads[0]),"Came in at "+fmtTime(newLeads[0].created||Date.now())+" from the website","leads");}
           else if(newLeads.length>1){addNotif("lead",newLeads.length+" new leads arrived","Latest at "+fmtTime((newLeads[newLeads.length-1]||{}).created||Date.now())+" \u00b7 click to review","leads");}
         }
@@ -13578,7 +13615,7 @@ try{(function(){
     var sub=biz?([r.niche,cityLine].filter(Boolean).join(" · ")||"Business lead"):([srcLabel(r.source),cityLine].filter(Boolean).join(" · ")||"Lead");
     var ov=document.createElement("div");ov.className="pv-ov";ov.id="pv-ov";
     ov.innerHTML='<div class="pv pvx'+(E?" pvx-editing":"")+(r.onClosing?" pv-onc":"")+'" data-pvk="'+kind+'" data-pvid="'+esc(id)+'" role="dialog" aria-label="'+esc(name)+'">'
-      +'<div class="pv-hd"><div class="pv-ttl"><div class="pv-nmrow"><span class="pv-kind k-'+kind+'">'+(biz?"BUSINESS":"INDIVIDUAL")+'</span><h3>'+esc(name)+'</h3><span class="pv-stage" style="background:'+meta.color+'1a;color:'+meta.color+';border-color:'+meta.color+'55">'+esc(meta.label)+'</span></div>'
+      +'<div class="pv-hd"><div class="pv-ttl"><div class="pv-nmrow"><span class="pv-kind k-'+kind+'">'+(biz?"BUSINESS":"INDIVIDUAL")+'</span>'+(!biz&&isFitnessLead(r)?'<span class="fit-pill">&#127947; Fitness Lead</span>':'')+'<h3>'+esc(name)+'</h3><span class="pv-stage" style="background:'+meta.color+'1a;color:'+meta.color+';border-color:'+meta.color+'55">'+esc(meta.label)+'</span></div>'
       +'<p>'+esc(sub)+'</p></div>'
       +'<div class="pv-hbtns">'+(E?'<button type="button" class="pv-edit" data-pvx-cancel>Cancel</button><button type="button" class="pv-edit pvx-save" data-pvx-save>&#10003; Save</button>'
         :'<button type="button" class="pv-edit" data-pvx-edit>'+I.edit+'<span>Edit</span></button>')
@@ -13591,7 +13628,7 @@ try{(function(){
       +'</div></div>'
       +(ipb?'<details class="pvx-origin"><summary>Submission origin (IP, location, device)</summary><div class="pv-ip">'+ipb+'</div></details>':'')
       +'<div class="pv-ft"><div class="pv-acts">'+(tel?'<a class="pv-b" href="tel:'+esc(tel)+'">'+I.phone+'Call</a><a class="pv-b" href="sms:'+esc(tel)+'">'+I.msg+'Text</a>':'')+(r.email?'<a class="pv-b" href="mailto:'+esc(r.email)+'">'+I.mail+'Email</a>':'')
-      +noteBtnHtml(kind,id,notes.length,"pv-b")+'</div>'
+      +noteBtnHtml(kind,id,notes.length,"pv-b")+'<button type="button" class="pv-b pv-del" data-pvx-del title="Delete this card">'+I.x+'Delete</button></div>'
       +'<label class="pv-stsel"><span>Stage</span><select data-pv-stage>'+opts+'</select></label></div></div>';
     document.body.appendChild(ov);
     ov.addEventListener("click",function(e){if(e.target===ov||e.target.closest("[data-pv-close]"))closeAll();});
@@ -13615,6 +13652,12 @@ try{(function(){
       refresh(kind);openView(kind,id,false);
     }
     var sv=ov.querySelector("[data-pvx-save]");if(sv)sv.addEventListener("click",saveEdit);
+    var dl=ov.querySelector("[data-pvx-del]");if(dl)dl.addEventListener("click",function(){
+      if(!confirm("Delete "+(name||"this card")+"?\n\nIt moves to Trash, where you can restore it."))return;
+      if(biz)saveBizLeads(getBizLeads().filter(function(x){return x.id!==id;}));else saveLeads(getLeads().filter(function(x){return x.id!==id;}));
+      ov.remove();try{refresh(kind);}catch(e){}
+      try{if(typeof czPipeResults==="function")czPipeResults();}catch(e){}try{if(typeof renderBizLeads==="function")renderBizLeads();}catch(e){}try{if(typeof czBadges==="function")czBadges();}catch(e){}
+      if(typeof toast==="function")toast("Deleted. You can restore it from Trash.");});
     ov.querySelectorAll("[data-ef]").forEach(function(i){i.addEventListener("keydown",function(e){if(e.key==="Enter"&&i.tagName==="INPUT"){e.preventDefault();saveEdit();}});});
     var fi=ov.querySelector("[data-ef]");if(E&&fi)setTimeout(function(){try{fi.focus();}catch(e){}},30);
     var nb=ov.querySelector("[data-pvx-addnote]"),ni=ov.querySelector("[data-pvx-note]");
