@@ -5441,8 +5441,10 @@ function czEnsure(){
   return arr;
 }
 function czNextFU(c){return czCLOSED.indexOf(c.stage)>=0?"":czAddDays(todayStr(),czFollowupDays);}
+/* Not on the follow-up list (2026-12-02): appointment already set, 60+ days out, declined. Moving them back to an open stage brings them back. */
+var czFU_SKIP=["appointment_scheduled","sixty_plus","declined"];
 function czFU(c){
-  if(czCLOSED.indexOf(c.stage)>=0||!c.followUpDue)return{key:"none",label:""};
+  if(czCLOSED.indexOf(c.stage)>=0||czFU_SKIP.indexOf(c.stage)>=0||!c.followUpDue)return{key:"none",label:""};
   var diff=czDaysBetween(c.followUpDue,todayStr());
   if(diff<0)return{key:"overdue",days:-diff,label:(-diff)+"d overdue"};
   if(diff===0)return{key:"today",days:0,label:"Due today"};
