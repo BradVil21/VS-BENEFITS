@@ -307,6 +307,8 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
 .rf-first-w{text-align:left;background:#f4f9fd;border:1px solid #d6e6f7;border-radius:12px;padding:14px 16px;margin:12px 0 6px}
 .rf-first-w b{color:#0b2346}.rf-first-w ol{margin:8px 0;padding-left:20px;color:#334155}.rf-first-w li{margin:4px 0}.rf-first-w small{color:#5a6b80}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fq-step h2,.fq-step .fq-sub{text-align:center;margin-left:auto;margin-right:auto}
+.fq-step h2{max-width:520px}.fq-step .fq-sub{max-width:500px}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@600;700;900&display=swap" rel="stylesheet" />
 </head>
@@ -368,12 +370,13 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
     </div>
 
     <div class="fq-step" data-step="4">
-      <h2>Almost done. Where can Coach Detrone's team reach you?</h2>
-      <p class="fq-sub">We'll text or call with your plan and founding-member price. Your number is never sold.</p>
+      <h2>What's the best number to contact you?</h2>
+      <p class="fq-sub">Coach Detrone's team will text or call with your plan and founding-member price. Your number is never sold.</p>
       <label class="rf-check" id="rf-cov-wrap"><input type="checkbox" id="rf-cov" /> <span>Also check my health insurance options for free</span></label>
       <div class="fq-fields">
-        <label for="rf-phone">Best phone number to send your plan</label>
+        <label for="rf-phone">Phone number</label>
         <input id="rf-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(305) 555-0100" />
+        <label for="rf-zip">Home ZIP code</label><input id="rf-zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="e.g. 33101" />
       </div>
       <p class="fq-err" hidden></p>
       <button type="button" class="fq-btn" data-next="5">Continue</button>
@@ -384,7 +387,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
       <div class="fq-fields">
         <div class="fq-row"><div><label for="rf-first">First name</label><input id="rf-first" autocomplete="given-name" /></div><div><label for="rf-last">Last name</label><input id="rf-last" autocomplete="family-name" /></div></div>
         <label for="rf-email">Email</label><input id="rf-email" type="email" inputmode="email" autocomplete="email" />
-        <label for="rf-zip">Home ZIP code</label><input id="rf-zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" />
       </div>
       <div class="fq-consent"><input id="rf-sms" type="checkbox" /><label for="rf-sms">I agree to receive SMS text messages and/or phone calls from <strong>VS BENEFITS LLC</strong> (d/b/a VS Health Benefits) at the number provided about the VS Road Fit program, my workout plan and, if I asked, health insurance options. Message &amp; data rates may apply. Message frequency varies. Reply <strong>STOP</strong> to opt out at any time or <strong>HELP</strong> for help. Consent is not a condition of purchase. <a href="/privacy#sms" target="_blank" rel="noopener">Privacy Policy</a> &amp; <a href="/terms#sms-terms" target="_blank" rel="noopener">Terms</a>.</label></div>
       <p class="fq-err" hidden></p>
@@ -546,6 +548,7 @@ document.addEventListener("DOMContentLoaded",function(){var toggle=document.quer
   ph.addEventListener('input',function(){var v=ph.value.replace(/\D/g,'');if(v.length>=10){if(v.length===11&&v[0]==='1')v=v.slice(1);ph.value='('+v.slice(0,3)+') '+v.slice(3,6)+'-'+v.slice(6,10);}
     if(phoneOk(ph.value)){err('');capture(false);}});
   zip.addEventListener('input',function(){zip.value=zip.value.replace(/\D/g,'').slice(0,5);});
+  zip.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();f.querySelector('[data-next="5"]').click();}});
 
   function plan(){var mins={'10 minutes':10,'20 minutes':20,'30 minutes':30,'45+ minutes':45}[st.time]||20;return {mins:mins};}
 
@@ -579,7 +582,7 @@ document.addEventListener("DOMContentLoaded",function(){var toggle=document.quer
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')capture(true);});
   ['rf-first','rf-last','rf-email','rf-zip'].forEach(function(id){$(id).addEventListener('blur',function(){capture(false);});});
 
-  f.querySelector('[data-next="5"]').addEventListener('click',function(){if(!phoneOk(ph.value))return err('Please enter a valid 10-digit phone number.');err('');capture(false,true);step(5);});
+  f.querySelector('[data-next="5"]').addEventListener('click',function(){if(!phoneOk(ph.value))return err('Please enter a valid 10-digit phone number.');if(!/^\d{5}$/.test(zip.value))return err('Please enter your 5-digit home ZIP code.');err('');capture(false,true);step(5);});
   ph.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();f.querySelector('[data-next="5"]').click();}});
 
   f.addEventListener('submit',function(e){e.preventDefault();if(cur!==5)return;
@@ -588,7 +591,7 @@ document.addEventListener("DOMContentLoaded",function(){var toggle=document.quer
     if(!nameOk(last))return err('Please enter your last name.');
     var sg=suggest(em);if(sg)return err('Did you mean '+sg+'? Please double-check your email.');
     if(!emailOk(em))return err('Please enter a valid email address.');
-    if(!/^\d{5}$/.test(zip.value))return err('Please enter your 5-digit home ZIP code.');
+    if(!/^\d{5}$/.test(zip.value)){step(4);err('Please enter your 5-digit home ZIP code.');return;}
     var KEYS=['goal','time','ins'],miss=KEYS.indexOf(KEYS.filter(function(k){return !st[k];})[0]);
     if(miss>=0){step(miss+1);return;}
     if(!phoneOk(ph.value)){step(4);err('Please enter a valid 10-digit phone number.');return;}
