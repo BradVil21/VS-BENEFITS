@@ -389,7 +389,22 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{f
 .rf-coach-cut img{border-radius:0}
 img.rf-av{object-fit:cover;padding:0}
 .rf-coach-photo{max-width:440px;justify-self:center}
+.rfc{background:#f4f8fe;padding:72px 0 80px}
+.rfc-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:72px;align-items:center}
+.rfc-photo{position:relative;margin:0;padding:14px 0 0 14px;max-width:480px}
+.rfc-photo::before{content:"";position:absolute;top:0;left:0;width:76px;height:76px;border-top:5px solid #0db5a6;border-left:5px solid #0db5a6;border-top-left-radius:28px}
+.rfc-photo picture,.rfc-photo img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 20%;border-radius:24px}
+.rfc-photo picture{box-shadow:0 30px 60px -28px rgba(11,35,70,.45);border-radius:24px}
+.rfc-eyebrow{display:block;font:700 13px/1.2 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#098374;margin-bottom:14px}
+.rfc h2{font-family:Poppins,sans-serif;font-weight:800;font-size:clamp(28px,3.4vw,42px);line-height:1.12;letter-spacing:-.02em;color:#0d1b2a;margin:0 0 22px}
+.rfc h2 span{background:linear-gradient(90deg,#1e5ab0,#0db5a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rfc p{font-size:17px;line-height:1.7;color:#334155;margin:0 0 16px}
+.rfc-sig{font-family:Allura,cursive;font-size:58px;line-height:1;color:#0f2e5c;margin:18px 0 6px;display:block}
+.rfc-name{font-weight:700;color:#0d1b2a;font-size:16px;margin:0!important}
+.rfc-title{font-size:15px;color:#64748b;margin:0 0 24px!important}
+@media(max-width:900px){.rfc{padding:44px 0 56px}.rfc-grid{grid-template-columns:1fr;gap:36px}.rfc-photo{max-width:420px;margin:0 auto;width:100%}.rfc p{font-size:16px}}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allura&display=swap&text=Detrone" />
 <link rel="preload" as="image" type="image/webp" href="/compressed/trucker-fitness-hero-cutout.webp" imagesrcset="/compressed/trucker-fitness-hero-cutout-560.webp 560w, /compressed/trucker-fitness-hero-cutout.webp 900w" imagesizes="(max-width: 900px) 440px, 600px" />
 </head>
 <body>
@@ -482,7 +497,7 @@ img.rf-av{object-fit:cover;padding:0}
         </div>
         <div class="rf-view" data-view="coach" hidden>
           <p class="rf-hello">Weekly check-in</p>
-          <div class="rf-coach"><img class="rf-av" src="/compressed/detrone-jones-avatar.webp" alt="" width="40" height="40" /><div><b>Coach Detrone Jones</b><small>Reviews your check-in each week</small></div></div>
+          <div class="rf-coach"><img class="rf-av" src="/compressed/detrone-jones-face.webp" alt="" width="40" height="40" /><div><b>Coach Detrone Jones</b><small>Reviews your check-in each week</small></div></div>
           <label class="rf-sl">Energy this week <input type="range" min="1" max="5" value="3" data-sl="e" /><span data-out="e">3/5</span></label>
           <label class="rf-sl">Sleep quality <input type="range" min="1" max="5" value="3" data-sl="s" /><span data-out="s">3/5</span></label>
           <label class="rf-sl">Workouts done <input type="range" min="0" max="7" value="3" data-sl="w" /><span data-out="w">3</span></label>
@@ -508,15 +523,22 @@ img.rf-av{object-fit:cover;padding:0}
   </div>
 </section>
 
-<section class="rf-sec">
-  <div class="container rf-coach-wrap">
-    <figure class="rf-coach-img rf-coach-photo"><img src="/compressed/detrone-jones-coach-560.webp" srcset="/compressed/detrone-jones-coach-560.webp 560w, /compressed/detrone-jones-coach.webp 900w" sizes="(max-width: 900px) 90vw, 440px" alt="Coach Detrone Jones in a navy suit, smiling in an office" width="900" height="1125" loading="lazy" decoding="async" /></figure>
+<section class="rfc">
+  <div class="container rfc-grid">
+    <figure class="rfc-photo">
+      <picture>
+        <source type="image/webp" srcset="/compressed/detrone-jones-headshot-480.webp 480w, /compressed/detrone-jones-headshot.webp 716w" sizes="(max-width: 900px) 420px, 480px">
+        <img src="/compressed/detrone-jones-headshot.jpg" alt="Coach Detrone Jones, head coach of VS Road Fit" width="716" height="895" loading="lazy" decoding="async">
+      </picture>
+    </figure>
     <div>
-      <span class="rf-kicker">Meet your coach</span>
-      <h2>Coach Detrone Jones</h2>
-      <p class="rf-coach-line"><img class="rf-av rf-av-lg" src="/compressed/detrone-jones-avatar.webp" alt="" width="56" height="56" /><span><b>Truck driver and hybrid athlete</b><small>Head coach, VS Road Fit</small></span></p>
-      <p>Detrone drives a truck for a living, so he knows the parts most fitness plans ignore: 11-hour days, truck stop food, broken sleep and parking lots instead of gyms. He also trains as a hybrid and CrossFit-style athlete, mixing HIIT, cardio and strength work.</p>
-      <p>Road Fit is the program he built for drivers like him: short HIIT, cardio and strength workouts you can do anywhere you park, a plan that builds week by week, and a coach who checks in and knows what your week looks like.</p>
+      <span class="rfc-eyebrow">Meet your coach, Detrone Jones</span>
+      <h2>A truck driver who trains, coaching drivers <span>who want to get in shape on the road.</span></h2>
+      <p>Detrone drives a truck for a living, so he knows the parts most fitness plans ignore: 11-hour days, truck stop food, broken sleep and parking lots instead of gyms.</p>
+      <p>He also trains as a hybrid and CrossFit-style athlete, mixing HIIT, cardio and strength work. Road Fit is the program he built for drivers like him: short workouts you can do anywhere you park, a plan that builds week by week, and a coach who checks in and knows what your week looks like.</p>
+      <span class="rfc-sig" aria-hidden="true">Detrone</span>
+      <p class="rfc-name">Detrone Jones</p>
+      <p class="rfc-title">Head Coach, VS Road Fit</p>
       <a class="rf-btn" href="/truckers/fitness-apply?from=truckers-fitness-coach">Apply to train with Detrone</a>
     </div>
   </div>
