@@ -503,6 +503,35 @@ details.faq-more[open]>summary{display:none}
 details.faq-more>.faq-item,details.faq-more>details{text-align:left}
 </style>
 <style id="vs-nav-center">@media (min-width:960px){header nav.nav-links{flex:1 1 auto;margin-left:28px}header nav.nav-links::before{content:"";margin-left:auto}header nav.nav-links>a.nav-cta{margin-left:auto;width:auto;flex:0 0 auto}}@media (min-width:1200px){header nav.nav-links>:nth-last-child(2){margin-right:98px}}</style>
+<style id="vs-hero-cutout">
+/* Homepage-style hero with cut-out photo + ribbon (2026-12-02). Remove this block, the "home-hero" class and .hero-image div to undo. */
+.home-hero{background:#faf8f5!important;isolation:isolate;padding-bottom:0!important;overflow:hidden}
+.home-hero h1{color:#0b2346;font-size:clamp(2.1rem,4.4vw,3.1rem);line-height:1.08}
+.home-hero h1 span{background-image:linear-gradient(90deg,#16447f,#0db5a6)!important;-webkit-background-clip:text;background-clip:text;color:transparent}
+.home-hero .hero-sub{font-size:1.1rem;max-width:540px;color:#334155}
+.home-hero .eyebrow{background:#e8f1fd}
+.home-hero .hero-ctas{gap:12px;margin-top:6px}
+.home-hero .btn-primary{background:#1f6fe5;border-color:#1f6fe5;box-shadow:0 10px 24px -10px rgba(31,111,229,.65)}
+.home-hero .btn-secondary{background:#fff;color:#0b2346;border-color:#0b2346}
+.home-hero .btn-secondary:hover{background:#0b2346;color:#fff}
+.home-hero .hero-image{position:relative;align-self:end;overflow:visible}
+.home-hero .hero-image img{position:relative;z-index:1;display:block;width:100%;height:auto;object-fit:contain;margin:0 auto}
+.hh-ribbon{position:absolute;z-index:0;pointer-events:none;left:4%;top:-14%;width:104%;height:auto;overflow:visible}
+@media(min-width:900px){
+ .home-hero{padding-top:52px!important}
+ .home-hero .container>.hero-grid{display:grid;grid-template-columns:1.1fr .9fr!important;gap:24px;align-items:center}
+ .home-hero .hero-grid>div:first-child{padding-bottom:56px}
+ .home-hero .hero-image{margin-top:30px;margin-right:-6%}
+ .home-hero .hero-image img{max-height:560px;width:auto;max-width:100%}
+}
+@media(max-width:899px){
+ .home-hero{padding-top:28px!important}
+ .home-hero .container>.hero-grid{display:flex;flex-direction:column;gap:8px}
+ .home-hero .hero-image{width:min(420px,100%);margin:10px auto 0;padding-top:24px;overflow:hidden}
+ .home-hero .hero-image img{max-height:420px;width:auto;max-width:100%}
+ .hh-ribbon{top:-4%;left:2%;width:100%}
+}
+</style>
 </head>
 <body>
 
@@ -530,7 +559,7 @@ details.faq-more>.faq-item,details.faq-more>details{text-align:left}
 </header>
 <div data-lang-switch style="background:var(--blue-50);border-bottom:1px solid var(--blue-100);text-align:center;padding:8px 16px;font-size:.9rem"><a href="/seguro-medico-owner-operators" hreflang="es" style="color:var(--blue-700);font-weight:700">Lea esta p&aacute;gina en espa&ntilde;ol &rarr;</a></div>
 
-<section class="hero">
+<section class="hero home-hero">
   <div class="container">
     <div class="hero-grid">
       <div>
@@ -538,7 +567,6 @@ details.faq-more>.faq-item,details.faq-more>details{text-align:left}
         <h1>Owner-Operator Health Insurance <span>for Independent Truckers</span></h1>
         <p class="hero-sub">You run your own truck, so nobody hands you a benefits packet. Compare national PPO plans, ACA subsidies, and private coverage side by side, and find out what you actually qualify for in about two minutes.</p>
 <p class="vs-quote-link" style="font-size:.98rem;margin:10px 0 0">Ready for real numbers? Get free <a href="/quote?from=best-health-insurance-owner-operators&amp;type=individual&amp;niche=trucking">free health insurance quotes for owner-operators</a> from a licensed advisor.</p>
-        <figure style="margin:0 0 20px;border-radius:14px;overflow:hidden"><div style="position:relative"><img decoding="async" srcset="/compressed/Truckermore-900.jpg 900w, /compressed/Truckermore.jpg 1600w" sizes="(max-width: 900px) 100vw, 1200px" src="/compressed/Truckermore.jpg" alt="Owner-operator semi truck hauling on a desert highway with nationwide health coverage" width="1600" height="1062" style="width:100%;height:auto;display:block" loading="eager" /><video data-vs-video="owner-operator-truck" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease;pointer-events:none"></video></div></figure>
         <div class="hero-ctas">
           <a class="btn btn-primary" href="/quote?from=best-health-insurance-owner-operators&amp;type=individual&amp;niche=trucking">Compare My Plans &rarr;</a>
           <a class="btn btn-secondary" href="tel:+19548666872">Call an Advisor</a>
@@ -554,7 +582,10 @@ details.faq-more>.faq-item,details.faq-more>details{text-align:left}
   <div class="vsz-row"><input id="vsz-in-best-health-insurance-owner-operators" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="ZIP code" autocomplete="postal-code" required /><button type="submit" class="vsz-btn">Find Affordable Plans</button></div>
   <p class="vsz-err" role="alert" hidden>Please enter a valid 5-digit ZIP code.</p>
 </form>
-
+      </div>
+      <div class="hero-image">
+        <svg class="hh-ribbon" viewBox="0 0 600 560" aria-hidden="true" focusable="false"><defs><linearGradient id="hhg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16447f"/><stop offset=".55" stop-color="#1f6fe5"/><stop offset="1" stop-color="#0db5a6"/></linearGradient></defs><path d="M170 -340 C 40 -80, 30 210, 250 262 C 430 304, 620 330, 575 700" fill="none" stroke="url(#hhg1)" stroke-width="78" stroke-linecap="round"/><path d="M95 -340 C -30 -40, -10 290, 215 335" fill="none" stroke="#0db5a6" stroke-opacity=".35" stroke-width="14" stroke-linecap="round"/></svg>
+        <img decoding="async" fetchpriority="high" srcset="/compressed/trucker-family-cutout-v2-480.webp 480w, /compressed/trucker-family-cutout-v2.webp 900w" sizes="(max-width: 900px) 420px, 560px" src="/compressed/trucker-family-cutout-v2.webp" width="900" height="877" alt="Smiling trucking family standing together" loading="eager" />
       </div>
     </div>
   </div>
