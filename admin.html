@@ -2313,7 +2313,10 @@ function getBizLeads(){return asArr(K.bizLeads);}function saveBizLeads(v){setArr
     +"#fit-pop .fh button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;line-height:1}"
     +"#fit-pop .fb{padding:12px 14px}#fit-pop .fb b{display:block;color:#0b2346;font-size:15px}#fit-pop .fb small{color:#64748b}"
     +"#fit-pop .fa{display:flex;gap:8px;padding:0 14px 14px}#fit-pop .fa button,#fit-pop .fa a{flex:1;text-align:center;border-radius:10px;padding:9px;font-weight:700;font-size:13px;text-decoration:none;border:1px solid #d6e6f7;color:#16447f;background:#f4f9fd;cursor:pointer}"
-    +"#fit-pop .fa .go{background:#16447f;color:#fff;border-color:#16447f}";
+    +"#fit-pop .fa .go{background:#16447f;color:#fff;border-color:#16447f}"
+    +".cz-noshow{display:block;width:100%;margin-top:8px;font:inherit;font-size:12.5px;font-weight:800;border:1.5px solid #fecdd3;background:#fff1f2;color:#be123c;border-radius:10px;padding:7px 10px;cursor:pointer}.cz-noshow:hover{background:#ffe4e6}"
+    +".pv-noshow{color:#be123c!important;border-color:#fecdd3!important;background:#fff1f2!important}.pv-noshow:hover{background:#ffe4e6!important}"
+    +".ns-chip{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:#be123c;background:#fff1f2;border:1px solid #fecdd3;border-radius:999px;padding:2px 8px;white-space:nowrap}";
   document.head.appendChild(st);
   window.vsFitnessPop=function(l){
     var o=document.getElementById("fit-pop");if(o)o.remove();
@@ -2330,7 +2333,13 @@ function getBizLeads(){return asArr(K.bizLeads);}function saveBizLeads(v){setArr
   function mark(){var map={};getLeads().forEach(function(c){if(c&&c.id&&isFitnessLead(c))map[c.id]=1;});
     document.querySelectorAll(".cz-card[data-cz-card]").forEach(function(cd){var on=!!map[cd.getAttribute("data-cz-card")],has=cd.querySelector(":scope > .fit-pill");
       if(on&&!has){var p=document.createElement("span");p.className="fit-pill";p.innerHTML="&#127947; Fitness Lead";cd.insertBefore(p,cd.firstChild);}
-      else if(!on&&has)has.remove();});}
+      else if(!on&&has)has.remove();});
+    var stg={};getLeads().forEach(function(c){if(c&&c.id)stg[c.id]=c.stage;});
+    document.querySelectorAll(".cz-card[data-cz-card]").forEach(function(cd){var id=cd.getAttribute("data-cz-card"),on=stg[id]==="appointment_scheduled",b=cd.querySelector(":scope > .cz-noshow");
+      if(on&&!b){b=document.createElement("button");b.type="button";b.className="cz-noshow";b.title="They missed the appointment: move to Follow-ups, due today";b.textContent="\u2715 No show";
+        b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();if(window.vsNoShow&&window.vsNoShow(id)&&typeof toast==="function")toast("Marked no show. They're in your follow-ups for today.");});
+        b.addEventListener("pointerdown",function(e){e.stopPropagation();});b.draggable=false;cd.appendChild(b);}
+      else if(!on&&b)b.remove();});}
   var t=0;new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){try{mark();}catch(e){}},60);}).observe(document.body,{childList:true,subtree:true});
 }catch(e){console.warn("fitness label",e);}})();
 
@@ -5497,6 +5506,22 @@ function czSetStage(id,stage){
   if(stage==="follow_up"&&prev!=="follow_up"&&typeof getLeadSeq==="function"&&!getLeadSeq(id)&&typeof initLeadSeq==="function"){initLeadSeq(id);}
   czCurrentRender();if(typeof renderTasks==="function")renderTasks();
 }
+/* No show (2026-12-02): lead missed the appointment -> Follow Up stage, due today, appointment cleared */
+function czNoShow(id){
+  var arr=getLeads();var c=arr.filter(function(x){return x.id===id;})[0];if(!c)return false;
+  var was=c.apptDate||"",prev=c.stage;
+  c.stage="follow_up";c.status=czStageToStatus("follow_up");c.followUpDue=todayStr();c.fuCleared=false;
+  c.noShow=(Number(c.noShow)||0)+1;c.noShowAt=Date.now();c.updated=Date.now();
+  czStampNote(c,"No show"+(was?" for appointment "+czPrettyDT(was):"")+" · moved to Follow Up, call back today");
+  saveLeads(arr);
+  if(was&&typeof czSetApptDate==="function"){try{czSetApptDate(id,"");}catch(e){}}
+  if(typeof addLeadActivity==="function")addLeadActivity(id,"followup","No show"+(was?" ("+czPrettyDT(was)+")":"")+" · moved to follow-ups");
+  if(prev!=="follow_up"&&typeof getLeadSeq==="function"&&!getLeadSeq(id)&&typeof initLeadSeq==="function"){try{initLeadSeq(id);}catch(e){}}
+  czCurrentRender();if(typeof renderTasks==="function")renderTasks();
+  try{if(typeof czBadges==="function")czBadges();}catch(e){}
+  return true;
+}
+window.vsNoShow=czNoShow;
 /* Prepend a timestamped, double-spaced line to a lead's Call notes (same format as the Add-note button) */
 function czStampNote(c,txt){
   if(!c||!txt)return;
@@ -6003,7 +6028,7 @@ function czFuResults(){
   function row(o){var c=o.c,fu=o.fu;
     var ph=c.phone?escapeHtml(c.phone):'<span class="cz-faint">no phone</span>';
     return '<div class="cz-listitem fu2-row" data-fud-open="'+c.id+'">'
-      +'<div class="fu2-who"><span class="cz-nm">'+escapeHtml(czName(c))+'</span><span class="cz-chip" style="'+czChipStyle(c.stage)+'">'+escapeHtml(czMETA[c.stage]?czMETA[c.stage].label:"")+'</span></div>'
+      +'<div class="fu2-who"><span class="cz-nm">'+escapeHtml(czName(c))+'</span><span class="cz-chip" style="'+czChipStyle(c.stage)+'">'+escapeHtml(czMETA[c.stage]?czMETA[c.stage].label:"")+'</span>'+(c.noShow&&c.stage==="follow_up"?'<span class="ns-chip">No show</span>':'')+'</div>'
       +'<div class="fu2-ph">'+ph+'</div>'
       +'<div class="fu2-last"><span class="fu2-k">Last contact</span>'+(c.lastContact?czPretty(c.lastContact):"never")+'</div>'
       +'<div class="fu2-due"><span class="cz-pill" style="'+czFUSTYLE[fu.key]+'">'+fu.label+'</span></div>'
@@ -13630,7 +13655,7 @@ try{(function(){
       +'</div></div>'
       +(ipb?'<details class="pvx-origin"><summary>Submission origin (IP, location, device)</summary><div class="pv-ip">'+ipb+'</div></details>':'')
       +'<div class="pv-ft"><div class="pv-acts">'+(tel?'<a class="pv-b" href="tel:'+esc(tel)+'">'+I.phone+'Call</a><a class="pv-b" href="sms:'+esc(tel)+'">'+I.msg+'Text</a>':'')+(r.email?'<a class="pv-b" href="mailto:'+esc(r.email)+'">'+I.mail+'Email</a>':'')
-      +noteBtnHtml(kind,id,notes.length,"pv-b")+'<button type="button" class="pv-b pv-del" data-pvx-del title="Delete this card">'+I.x+'Delete</button></div>'
+      +noteBtnHtml(kind,id,notes.length,"pv-b")+(!biz&&r.stage==="appointment_scheduled"?'<button type="button" class="pv-b pv-noshow" data-pvx-noshow title="They missed the appointment: move to Follow-ups, due today">'+I.x+'No show</button>':'')+'<button type="button" class="pv-b pv-del" data-pvx-del title="Delete this card">'+I.x+'Delete</button></div>'
       +'<label class="pv-stsel"><span>Stage</span><select data-pv-stage>'+opts+'</select></label></div></div>';
     document.body.appendChild(ov);
     ov.addEventListener("click",function(e){if(e.target===ov||e.target.closest("[data-pv-close]"))closeAll();});
@@ -13654,6 +13679,8 @@ try{(function(){
       refresh(kind);openView(kind,id,false);
     }
     var sv=ov.querySelector("[data-pvx-save]");if(sv)sv.addEventListener("click",saveEdit);
+    var nsb=ov.querySelector("[data-pvx-noshow]");if(nsb)nsb.addEventListener("click",function(){
+      if(window.vsNoShow&&window.vsNoShow(id)){try{refresh(kind);}catch(e){}openView(kind,id,false);if(typeof toast==="function")toast("Marked no show. They're in your follow-ups for today.");}});
     var dl=ov.querySelector("[data-pvx-del]");if(dl)dl.addEventListener("click",function(){
       if(!confirm("Delete "+(name||"this card")+"?\n\nIt moves to Trash, where you can restore it."))return;
       if(biz)saveBizLeads(getBizLeads().filter(function(x){return x.id!==id;}));else saveLeads(getLeads().filter(function(x){return x.id!==id;}));
