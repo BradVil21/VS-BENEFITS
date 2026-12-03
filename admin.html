@@ -14343,6 +14343,12 @@ try{(function(){
         +'<p class="af-hint2" style="margin:2px 0 0">One link for everything. Anyone who opens it is credited to them for 90 days on every page of the site, including the quote form.</p>'
         +'<details class="af-msg"><summary>Approval message to send them</summary><textarea readonly rows="9">'+esc(msg)+'</textarea><button type="button" data-copy="'+esc(msg)+'">Copy message</button></details></div>':'<p class="af-hint2">Pick a short code (their name or handle). Their link will be <b>vshealthbenefits.com/code</b>. Creating it moves them to Approved and texts + emails them their link automatically (GHL). They can sign in at <b>vshealthbenefits.com/creator</b> with their email to see their stats.</p>')
       +'</div>'
+      /* password reset link (2026-12-02) */
+      +(code&&["approved","active","paused"].indexOf(c.stage)>=0?'<div class="af-sec af-reset"><div class="af-sech"><b>Forgot password?</b></div>'
+        +'<p class="af-hint2" style="margin:0 0 8px">Get a link that lets them pick a new password. It works once, for 24 hours, and replaces any reset link you made before.</p>'
+        +'<button type="button" class="af-save" id="afc-rst">Get password reset link</button><p class="af-err" id="afc-rsterr" hidden></p>'
+        +'<div id="afc-rstout" hidden><div class="af-lrow" style="margin-top:8px"><input readonly id="afc-rsturl"><button type="button" id="afc-rstcopy">Copy</button></div>'
+        +'<div class="af-rstacts">'+(tel?'<a class="pv-b" id="afc-rstsms" href="#">Text it</a>':'')+(c.email?'<a class="pv-b" id="afc-rstmail" href="#">Email it</a>':'')+'</div></div></div>':'')
       /* referred leads + payouts */
       +'<div class="af-sec"><div class="af-sech"><b>Leads they sent</b><span class="af-sum">'+s.leads+' lead'+(s.leads===1?"":"s")+' · '+s.q+' qualified · <b>'+money2(s.owed)+'</b> owed</span></div>'
       +(leadRows||'<p class="af-hint2">'+(code?"No leads through their link yet.":"Create their link first.")+'</p>')
@@ -14382,6 +14388,25 @@ try{(function(){
       var go=function(){upd(id,function(x){var was=x.code;x.code=v;x.reward=rw;if(!was){if(x.stage==="applied"||x.stage==="reviewing")x.stage="approved";stamp(x,"Link created: /"+v);}else if(was!==v)stamp(x,"Link code changed from /"+was+" to /"+v+" (old link stops crediting)");});re();affApproved(id);};err.hidden=true;fetch("/"+v,{cache:"no-store"}).then(function(r){if(r.status!==200)return go();return r.text().then(function(t){if(t.indexOf("vs-creator-go")<0){err.textContent="vshealthbenefits.com/"+v+" is already a page on your site. Pick another code.";err.hidden=false;return;}go();});}).catch(go);
     };
     $("afc-stage").onchange=function(){setStage(id,this.value);re();};
+    var rb=$("afc-rst");if(rb)rb.onclick=async function(){
+      var er=$("afc-rsterr");er.hidden=true;rb.disabled=true;rb.textContent="Making link...";
+      try{
+        var n=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
+        var a=load();a.forEach(function(x){if(x.id===id){x.resetReq={n:n,at:Date.now()};x.updated=Date.now();stamp(x,"Password reset link created");}});
+        var pushed=await save(a);
+        if(pushed===false)throw new Error("sync");
+        var j=null;for(var i=0;i<3;i++){var r=await fetch("/api/creator",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"adminlink",id:id,n:n})});j=await r.json().catch(function(){return {};});if(j&&j.ok)break;if(j&&j.error!=="not_requested")break;await new Promise(function(ok){setTimeout(ok,1200);});}
+        if(!j||!j.ok)throw new Error(j&&j.error||"server");
+        var first=String(c.firstName||"").split(" ")[0];
+        var txt="Hi"+(first?" "+first:"")+", here's your link to reset your VS Health Benefits creator password (works once, for 24 hours): "+j.url;
+        $("afc-rsturl").value=j.url;$("afc-rstout").hidden=false;
+        $("afc-rstcopy").onclick=function(){copy(j.url,this);};
+        var sm=$("afc-rstsms");if(sm)sm.href="sms:"+tel+"?&body="+encodeURIComponent(txt);
+        var ml=$("afc-rstmail");if(ml)ml.href="mailto:"+encodeURIComponent(c.email)+"?subject="+encodeURIComponent("Reset your creator password")+"&body="+encodeURIComponent(txt+"\n\nVS Health Benefits");
+        rb.textContent="Make a new link";
+      }catch(e){er.textContent=e.message==="sync"?"Couldn't save to the cloud. Check your connection and try again.":e.message==="no_access"?"Their status doesn't allow sign-in. Set them to Approved or Active first.":"Couldn't make the link ("+e.message+"). Try again.";er.hidden=false;rb.textContent="Get password reset link";}
+      rb.disabled=false;
+    };
     ov.querySelectorAll("[data-afc-f]").forEach(function(inp){inp.onchange=function(){var k=inp.getAttribute("data-afc-f"),v=inp.value.trim();upd(id,function(x){x[k]=(k==="platforms"||k==="audience")?v.split(/\s*,\s*/).filter(Boolean):(k==="state"?v.toUpperCase().slice(0,2):v);});render();};});
     ov.querySelectorAll("[data-afl-q]").forEach(function(b){b.onclick=function(){var key=b.getAttribute("data-afl-q");var nowQ=false;upd(id,function(x){x.refs=x.refs||{};var r=x.refs[key]||{};if(r.q&&!r.paid){delete r.q;if(r.rv)x.refs[key]=r;else delete x.refs[key];}else{if(!r.q)nowQ=true;r.q=Date.now();r.paid=r.paid||"";x.refs[key]=r;}});re();if(nowQ)affEvent(id,"qualified",key);};});
     ov.querySelectorAll("[data-afl-rv]").forEach(function(b){b.onclick=function(){var key=b.getAttribute("data-afl-rv");upd(id,function(x){x.refs=x.refs||{};var r=x.refs[key]||{};if(r.rv){delete r.rv;if(r.q||r.paid)x.refs[key]=r;else delete x.refs[key];}else{r.rv=Date.now();x.refs[key]=r;}});re();};});
@@ -14490,7 +14515,7 @@ try{(function(){
   ".af-codein{display:flex;align-items:center;border:1.5px solid #c4b5fd;border-radius:10px;background:#fff;overflow:hidden}.af-codein em{font-style:normal;color:#7c6bc4;font-weight:700;padding:0 4px 0 10px;font-size:13px;text-transform:none;letter-spacing:0}.af-codein input{border:0;outline:0;padding:8px 10px 8px 0;font-size:14px;font-family:inherit;color:#0b2346;width:150px}",
   ".af-save{border:0;background:#5b21b6;color:#fff;border-radius:10px;padding:9px 15px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}.af-save:hover{background:#4c1d95}",
   ".af-err{color:#b42318;font-size:12.5px;font-weight:700;margin:8px 0 0}.af-hint2{font-size:13px;color:#64748b;margin:8px 0 0}",
-  ".af-links{display:grid;gap:8px;margin-top:12px}.af-lrow{display:flex;gap:6px}.af-lrow input,.af-lrow select{border:1.5px solid #dfe6f0;border-radius:9px;padding:8px 10px;font-size:13px;font-family:inherit;color:#0b2346;background:#fff;min-width:0}.af-lrow input{flex:1}.af-lrow select{flex:none;max-width:200px}",
+  ".af-rstacts{display:flex;gap:8px;margin-top:8px}#afc-rstout .af-lrow input{flex:1;min-width:0}.af-links{display:grid;gap:8px;margin-top:12px}.af-lrow{display:flex;gap:6px}.af-lrow input,.af-lrow select{border:1.5px solid #dfe6f0;border-radius:9px;padding:8px 10px;font-size:13px;font-family:inherit;color:#0b2346;background:#fff;min-width:0}.af-lrow input{flex:1}.af-lrow select{flex:none;max-width:200px}",
   ".af-lrow button,.af-msg button{border:0;background:#16447f;color:#fff;border-radius:9px;padding:0 14px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;min-height:36px}.af-lrow button.done,.af-msg button.done{background:#16a34a}",
   ".af-msg summary{cursor:pointer;font-size:13px;font-weight:700;color:#5b21b6}.af-msg textarea{width:100%;box-sizing:border-box;margin:8px 0;border:1.5px solid #dfe6f0;border-radius:10px;padding:10px;font-size:13px;font-family:inherit;color:#1e293b}",
   ".afl-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border:1px solid #eef2f7;border-radius:10px;margin-bottom:6px}.afl-row.q{border-color:#bbf7d0;background:#f0fdf4}",

@@ -11,6 +11,13 @@
 //   { op:"setpw", s, username, password } -> creates / changes the creator's
 //                                    username + password (needs a session).
 //   { op:"pwlogin", user, password } -> username OR email + password -> session.
+//   { op:"adminlink", id, n }    -> password reset link for the admin portal
+//                                    (2026-12-02). Only answers when the portal
+//                                    has just written resetReq {n, at} on that
+//                                    creator's record (same check-the-record
+//                                    model as /api/affiliate-event). The link
+//                                    works 24 hours, once, and only the newest
+//                                    one works.
 //
 // Passwords (2026-11-15) live in vs_state/creator_auth as scrypt hashes with a
 // per-account salt, never in plain text, and never in the portal's affiliates
@@ -35,6 +42,8 @@ const F = require("./_fs");
 const LINK_TTL = 30 * 60 * 1000;
 const INVITE_TTL = 48 * 3600 * 1000; // first-time setup link sent with the approval (2026-11-15)
 const SESSION_TTL = 30 * 24 * 3600 * 1000;
+const RESET_TTL = 24 * 3600 * 1000;      // admin-made password reset link (2026-12-02)
+const RESET_REQ_TTL = 10 * 60 * 1000;    // portal's resetReq must be this fresh
 const OK_STAGES = { approved: 1, active: 1, paused: 1 };
 
 function key() {
@@ -229,14 +238,37 @@ async function login(d, req, res) {
   return json(res, 200, out);
 }
 
+async function adminlink(d, req, res) {
+  const id = String(d.id || ""), n = String(d.n || "");
+  if (!id || n.length < 16) return json(res, 400, { ok: false, error: "bad_request" });
+  const list = await creators();
+  if (!list) return json(res, 503, { ok: false, error: "try_again" });
+  const c = list.filter(function (x) { return x && x.id === id; })[0];
+  if (!c) return json(res, 404, { ok: false, error: "not_found" });
+  const r = c.resetReq || {};
+  if (r.n !== n || !(Date.now() - Number(r.at || 0) < RESET_REQ_TTL)) return json(res, 403, { ok: false, error: "not_requested" });
+  if (!OK_STAGES[c.stage]) return json(res, 200, { ok: false, error: "no_access" });
+  const t = sign({ k: "reset", i: c.id, n: n, t: Date.now(), e: Date.now() + RESET_TTL });
+  if (!t) return json(res, 503, { ok: false, error: "not_configured" });
+  return json(res, 200, { ok: true, url: L.CFG.site.replace(/\/$/, "") + "/creator#t=" + t, hours: 24 });
+}
+
 async function verify(d, req, res) {
-  // Either a 30-minute email sign-in link, or the 48-hour setup link from the approval message.
+  // A 30-minute email sign-in link, the 48-hour setup link from the approval message,
+  // or a 24-hour password reset link made in the admin portal.
   const inv = check(d.t, "invite");
-  const o = inv || check(d.t, "link");
-  if (!o) return json(res, 401, { ok: false, error: "expired", invite: tokenKind(d.t) === "invite" });
+  const rst = inv ? null : check(d.t, "reset");
+  const o = inv || rst || check(d.t, "link");
+  if (!o) return json(res, 401, { ok: false, error: "expired", invite: tokenKind(d.t) === "invite", reset: tokenKind(d.t) === "reset" });
   const list = await creators();
   const c = (list || []).filter(function (x) { return x && x.id === o.i; })[0];
   if (!c || !OK_STAGES[c.stage]) return json(res, 401, { ok: false, error: "no_access" });
+  if (rst) {
+    // Only the newest reset link for this creator works, and only until a password is saved with it.
+    if (!c.resetReq || c.resetReq.n !== rst.n) return json(res, 401, { ok: false, error: "reset_replaced", reset: true });
+    const A = await auths();
+    if (A && A.some(function (a) { return a && a.id === c.id && a.hash && Number(a.updated || 0) > Number(rst.t || 0); })) return json(res, 401, { ok: false, error: "reset_used", reset: true });
+  }
   if (inv) {
     // The setup link is for the first visit only: once a password exists, it stops working.
     const A = await auths();
@@ -244,7 +276,7 @@ async function verify(d, req, res) {
   }
   await touch(c, true);
   await promote(c);
-  return json(res, 200, { ok: true, invite: !!inv, s: sign({ k: "sess", i: c.id, e: Date.now() + SESSION_TTL }) });
+  return json(res, 200, { ok: true, invite: !!inv, reset: !!rst, s: sign({ k: "sess", i: c.id, e: Date.now() + SESSION_TTL }) });
 }
 
 async function stats(d, req, res) {
@@ -329,6 +361,7 @@ module.exports = async function (req, res) {
     if (op === "click") return await click(d, req, res);
     if (op === "setpw") return await setpw(d, req, res);
     if (op === "pwlogin") return await pwlogin(d, req, res);
+    if (op === "adminlink") return await adminlink(d, req, res);
   } catch (e) { if (!res.headersSent) return json(res, 500, { ok: false, error: "server" }); return; }
   return json(res, 400, { ok: false, error: "bad_op" });
 };

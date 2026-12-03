@@ -349,17 +349,19 @@ tr:last-child td{border-bottom:0}
     if(full)$("h-example").textContent='Example: "'+tag+': question about my payout."';
     show("v-dash");
     ACCT={username:(j.account&&j.account.username)||"",code:c.code||""};
+    if(RESET){RESET=false;openAcct("reset",true);return;}
     if(j.account&&j.account.ok&&!j.account.hasPassword){var skip="";try{skip=sessionStorage.getItem("vs_creator_pwlater")||"";}catch(e){}if(FIRST||!skip)openAcct(false,FIRST);}
   }
   /* ---- username + password (2026-11-15) ---- */
-  var ACCT={username:"",code:""},FIRST=false;
+  var ACCT={username:"",code:""},FIRST=false,RESET=false;
   function openAcct(change,required){
     $("acct-t").textContent=change?"Change your login":"Create your login";
     $("acct-sub").textContent=change?"Pick a new username and/or password.":"Pick a username and password so you can sign in right away next time, no email needed.";
     $("ac-user").value=ACCT.username||String(ACCT.code||"").replace(/[^a-z0-9._-]/gi,"").toLowerCase();
     $("ac-pass").value="";$("ac-pass2").value="";acErr("");
     $("ac-later").textContent=change?"Cancel":"Maybe later";$("ac-later").hidden=!!required;
-    if(required){$("acct-t").textContent="Welcome! Create your login";$("acct-sub").textContent="You're approved. Pick a username and password; you'll use them to sign in from now on.";}
+    if(required&&change!=="reset"){$("acct-t").textContent="Welcome! Create your login";$("acct-sub").textContent="You're approved. Pick a username and password; you'll use them to sign in from now on.";}
+    if(change==="reset"){$("acct-t").textContent="Reset your password";$("acct-sub").textContent=ACCT.username?"Pick a new password. You can keep your username ("+ACCT.username+") or change it.":"Pick a username and a new password. You'll use them to sign in from now on.";}
     $("acct-modal").hidden=false;setTimeout(function(){$(ACCT.username?"ac-pass":"ac-user").focus();},50);
   }
   function closeAcct(){$("acct-modal").hidden=true;}
@@ -403,9 +405,12 @@ tr:last-child td{border-bottom:0}
   var m=/[#&]t=([A-Za-z0-9_\-.]+)/.exec(location.hash||"");
   if(m){try{history.replaceState(null,"",location.pathname);}catch(e){}show("v-load");
     api({op:"verify",t:m[1]}).then(function(j){
-      if(j.ok&&j.s){setS(j.s);if(j.invite){FIRST=true;try{sessionStorage.removeItem("vs_creator_pwlater");}catch(e){}}load();return;}
+      if(j.ok&&j.s){setS(j.s);if(j.reset)RESET=true;if(j.invite){FIRST=true;try{sessionStorage.removeItem("vs_creator_pwlater");}catch(e){}}load();return;}
       show("v-login");
-      if(j.error==="invite_used"){tab(true);pwErr("You've already set up your login. Sign in with your username and password.");}
+      if(j.error==="reset_used"){tab(true);pwErr("That reset link was already used. Sign in with your new password, or text us at (954) 866-6872 for a new link.");}
+      else if(j.error==="reset_replaced"){tab(false);err("A newer reset link was sent to you. Use the newest one, or text us at (954) 866-6872.");}
+      else if(j.reset){tab(false);err("That reset link has expired (they last 24 hours). Text us at (954) 866-6872 for a new one, or enter your email for a sign-in link.");}
+      else if(j.error==="invite_used"){tab(true);pwErr("You've already set up your login. Sign in with your username and password.");}
       else if(j.invite){tab(false);err("Your setup link has expired (they last 48 hours). Enter the email you applied with and we'll send you a new sign-in link.");}
       else{tab(false);err("That sign-in link has expired. Enter your email for a new one.");}
     }).catch(function(){show("v-login");err("Couldn't sign you in. Try again.");});}
