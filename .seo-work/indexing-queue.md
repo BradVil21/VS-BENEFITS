@@ -124,3 +124,15 @@ Redirect error validation restarted (7 pending, 0 failed). Live tests OK.
 Requested: /blog/does-health-insurance-cover-dental-and-vision
 Already indexed (checked): /health-insurance-for-new-trucking-authority, /affiliate-program, /blog/vs-health-benefits-creator-program-launch
 Every other "Crawled/Discovered - not indexed" URL was already requested 11/22-11/28 (waiting on Google) or is a thin state page / retired dental page.
+
+## 2026-12-03 CTR pass (request AFTER push is live)
+Titles/descriptions rewritten + body edits. Request indexing:
+- /health-insurance-uber-drivers
+- /health-insurance-for-doordash-drivers
+- /dot-physical-requirements (now hreflang-paired with /examen-medico-dot)
+- /truck-driver-health-insurance
+- /best-health-insurance-owner-operators (new 2027 cost section)
+- /1099-health-insurance
+- /self-employed-health-insurance
+- /blog/husband-and-wife-business-health-insurance
+- /examen-medico-dot (recrawl so Google sees the pair)
