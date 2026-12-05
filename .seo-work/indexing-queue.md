@@ -136,3 +136,10 @@ Titles/descriptions rewritten + body edits. Request indexing:
 - /self-employed-health-insurance
 - /blog/husband-and-wife-business-health-insurance
 - /examen-medico-dot (recrawl so Google sees the pair)
+
+## 2026-12-03 done (Pages report: 107 not indexed / 305 indexed; crawled-not-indexed 29, redirect errors 4)
+Requested (9, after f3455cad went live): uber, doordash, dot-physical-requirements, truck-driver-health-insurance,
+best-health-insurance-owner-operators, 1099-health-insurance, self-employed-health-insurance,
+blog/husband-and-wife-business-health-insurance, examen-medico-dot.
+Already indexed (report lag): /truckers/fitness, /blog/truck-driver-health-insurance-by-state.
+Remaining crawled-not-indexed = already requested 11/22-11/28, or thin state pages / retired dental pages.

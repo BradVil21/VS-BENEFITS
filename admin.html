@@ -7010,9 +7010,26 @@ function renderUsers(){
    Fed by the Google Ads Script (google-ads/vs-ads-sync-script.js) -> /api/ads-sync
    -> Firestore vs_state/ads_perf -> onSnapshot in initCloud. Re-renders live. */
 var ADS_RANGE_KEY="vs_ads_range";
+// Campaigns Bradley switched off and wants gone from the portal (Dec 5 2026).
+// They stay paused in Google Ads; the hourly sync still sends them, so they are
+// filtered out here, everywhere the Ad Performance views read the snapshot.
+var ADS_HIDDEN_CAMPAIGNS=["No Subsidy - Private PPO - Exact"];
+function adsScrub(snap){
+  if(!snap||!ADS_HIDDEN_CAMPAIGNS.length)return snap;
+  var hide={};ADS_HIDDEN_CAMPAIGNS.forEach(function(n){hide[n]=1;});
+  var keep=function(x){return !(x&&(hide[x.c]||hide[x.name]||hide[x.campaign]));};
+  var out={};
+  Object.keys(snap).forEach(function(k){
+    var v=snap[k];
+    if(Array.isArray(v))out[k]=v.filter(keep);
+    else if(k==="ads"&&v&&typeof v==="object"){var o={};Object.keys(v).forEach(function(id){if(keep(v[id]))o[id]=v[id];});out[k]=o;}
+    else out[k]=v;
+  });
+  return out;
+}
 function adsSnap(){
-  if(window.__vsAdsPerf)return window.__vsAdsPerf;
-  try{var s=JSON.parse(localStorage.getItem("vs_ads_perf")||"null");return s;}catch(e){return null;}
+  if(window.__vsAdsPerf)return adsScrub(window.__vsAdsPerf);
+  try{var s=JSON.parse(localStorage.getItem("vs_ads_perf")||"null");return adsScrub(s);}catch(e){return null;}
 }
 function adsMoney(n){n=+n||0;return "$"+(n>=1000?Math.round(n).toLocaleString():n.toFixed(2));}
 function adsPct(n){return isFinite(n)?(Math.round(n*1000)/10)+"%":"–";}
