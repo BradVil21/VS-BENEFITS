@@ -143,3 +143,7 @@ best-health-insurance-owner-operators, 1099-health-insurance, self-employed-heal
 blog/husband-and-wife-business-health-insurance, examen-medico-dot.
 Already indexed (report lag): /truckers/fitness, /blog/truck-driver-health-insurance-by-state.
 Remaining crawled-not-indexed = already requested 11/22-11/28, or thin state pages / retired dental pages.
+
+## 2026-12-05 new post (request AFTER push)
+- /blog/health-insurance-by-january-1 (new, Dec 15 deadline -> quote)
+- /blog/aca-open-enrollment-2027-guide, /open-enrollment, /blog/what-happens-if-you-miss-open-enrollment (now link to it)
