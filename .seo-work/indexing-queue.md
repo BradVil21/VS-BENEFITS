@@ -154,3 +154,13 @@ Remaining crawled-not-indexed = already requested 11/22-11/28, or thin state pag
 - /qualifying-life-events-health-insurance
 - /health-insurance-between-jobs
 - /truck-driver-health-insurance (hub, gets new links)
+
+## 2026-12-05 done (after d6655e1f + 4d5263cb live)
+Requested (10): blog/health-insurance-by-january-1 (was unknown to Google), qualifying-life-events-health-insurance,
+health-insurance-between-jobs, truck-driver-health-insurance-cost, blog/company-truck-driver-health-insurance (x2),
+blog/aca-open-enrollment-2027-guide, open-enrollment (was NOT on Google), blog/what-happens-if-you-miss-open-enrollment,
+truck-driver-health-insurance-cost-calculator.
+Still to request (next day): best-health-insurance-owner-operators, aca-vs-private-health-insurance-truck-drivers,
+occupational-accident-vs-health-insurance, health-insurance-for-self-employed-truck-drivers, can-truckers-deduct-health-insurance,
+blog/best-health-insurance-for-truckers-2027, blog/occupational-accident-insurance-vs-health-insurance,
+blog/truck-driver-health-insurance-pre-existing-conditions.
