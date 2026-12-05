@@ -147,3 +147,10 @@ Remaining crawled-not-indexed = already requested 11/22-11/28, or thin state pag
 ## 2026-12-05 new post (request AFTER push)
 - /blog/health-insurance-by-january-1 (new, Dec 15 deadline -> quote)
 - /blog/aca-open-enrollment-2027-guide, /open-enrollment, /blog/what-happens-if-you-miss-open-enrollment (now link to it)
+
+## Dec 5 (trucker hub + Jan 16 prep) — request AFTER push
+- /truck-driver-health-insurance-cost
+- /blog/company-truck-driver-health-insurance
+- /qualifying-life-events-health-insurance
+- /health-insurance-between-jobs
+- /truck-driver-health-insurance (hub, gets new links)
