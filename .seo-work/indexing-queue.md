@@ -164,3 +164,12 @@ Still to request (next day): best-health-insurance-owner-operators, aca-vs-priva
 occupational-accident-vs-health-insurance, health-insurance-for-self-employed-truck-drivers, can-truckers-deduct-health-insurance,
 blog/best-health-insurance-for-truckers-2027, blog/occupational-accident-insurance-vs-health-insurance,
 blog/truck-driver-health-insurance-pre-existing-conditions.
+
+## 2026-12-07 done (3 new posts live)
+Requested (10): blog/health-insurance-for-leased-owner-operators, blog/small-business-dental-and-vision-insurance,
+blog/truck-driver-health-insurance-after-open-enrollment (all 3 were unknown to Google), best-health-insurance-owner-operators*,
+health-insurance-for-trucking-companies*, truck-driver-health-insurance, health-insurance-for-self-employed-truck-drivers (was NOT indexed),
+aca-vs-private-health-insurance-truck-drivers, can-truckers-deduct-health-insurance (was NOT indexed), blog/best-health-insurance-for-truckers-2027.
+(* batch timed out on screen; hub after them confirmed, so likely went through)
+Still to request: occupational-accident-vs-health-insurance, blog/occupational-accident-insurance-vs-health-insurance,
+blog/truck-driver-health-insurance-pre-existing-conditions, dental-vision-insurance, small-business-health-insurance.
