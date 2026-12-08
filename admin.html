@@ -5786,7 +5786,7 @@ function czFollowups(){
   var ss=$("fu2-stage");if(ss)ss.addEventListener("change",function(){czFuStage=ss.value;czFuResults();});
   czFuResults();
 }
-var czFuView="all",czFuStage="",czFuMoreUp=false;
+var czFuView="priority",czFuStage="",czFuMoreUp=false,czFuMoreWarm=false;
 /* ── Follow-ups list: Call / Text right on the row, then disposition inline (Oct 2026) ── */
 var czFuDispOpen="";
 var FUQ_PHONE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
@@ -5999,6 +5999,55 @@ function czFudBind(box){
 "@media(max-width:620px){.fud-outs{grid-template-columns:1fr 1fr}.fud-row{grid-template-columns:1fr}.fud>*:not(.fud-h){margin-left:14px;margin-right:14px}.fud-h{padding:16px 14px}}"
 ].join("");document.head.appendChild(st);}catch(e){}})();
 
+/* ── Follow-ups priority view (2026-12-08): score every due lead so the list reads
+   "call these first" instead of one long overdue pile. Hot = best chance to close,
+   Warm = worth a call this week, Long shots = many unanswered calls: one last text, then close out. ── */
+function czFuCreatedMs(c){var n=Number(c.created);if(n>0)return n;var t=Date.parse(c.createdAt||"");return isNaN(t)?0:t;}
+function czFuScore(c){
+  var s=0,why=[],act=c.activity||[],notes=String(c.notes||"");
+  var na=act.filter(function(a){return /no answer/i.test(a.text||"");}).length;
+  var worked=act.some(function(a){return a.type==="call"||(a.type==="followup"&&!/no answer|snooz|removed/i.test(a.text||""));});
+  var info=notes.split("\n").map(function(l){return l.replace(/^\s*\[[^\]]*\]\s*/,"").trim();}).filter(function(l){
+    return l&&!/^(GHL|Source:|Landed on|Referrer|Came from|Referred by|Auto-captured|Est\. subsidy|DOB:|Household income|Situation:|No answer|Snoozed|Removed from|Follow-up|Restored|Marked dead|Called from|Texted from|No show|Updated|Appointment set|Talked, follow up|Logged contact|Imported from|New inbound|contacted and left)/i.test(l);
+  }).join(" ");
+  var talked=/talked|follow-up completed|logged contact/i.test(act.map(function(a){return a.text||"";}).join(" "))||info.length>25;
+  var ageD=czFuCreatedMs(c)?Math.floor((Date.now()-czFuCreatedMs(c))/864e5):999;
+  var val=czVal(c);
+  if(c.stage==="quoted"){s+=35;why.push("Quoted");}
+  if(val>0){s+=Math.min(25,Math.round(val/60));why.push("Quote "+money(val));}
+  if(talked){s+=20;why.push("You have real notes");}
+  if(/jan(uary)?\.? ?(1|2|1st|2nd)\b|january|jan 1/i.test(info)){s+=20;why.push("Wants a Jan 1 start: enroll by Dec 15");}
+  if(ageD<=7){s+=30;why.push(ageD===0?"Came in today":"Came in "+ageD+"d ago");}
+  else if(ageD<=14){s+=22;why.push("Came in "+ageD+"d ago");}
+  else if(ageD<=30){s+=8;}
+  if(!na&&!worked&&ageD<=30){s+=10;why.push("Never called");}
+  if(c.niche==="trucker"||/truck/i.test((c.source||"")+" "+info)){s+=10;why.push("Trucker");}
+  if(c.company){s+=8;why.push("Business");}
+  if(/no subsidy|over the income limit|too high income/i.test(notes)){s+=15;why.push("No subsidy: private PPO fit");}
+  if(c.noShow){s+=8;why.push("Missed appointment");}
+  if(/no name given yet|has not pressed calculate/i.test(notes)&&!talked){s-=12;why.push("Only started the calculator");}
+  if(na){s-=Math.min(45,na*5);why.push(na+" no answer"+(na>1?"s":""));}
+  if(ageD>90&&/bought/i.test(c.source||"")){s-=10;why.push("Bought lead, "+ageD+"d old");}
+  var tier=(na>=5||s<0)?"long":(s>=40?"hot":"warm");
+  return {score:s,tier:tier,why:why.slice(0,4),na:na};
+}
+function czFuCloseOut(id){
+  var arr=getLeads();var c=arr.filter(function(x){return x.id===id;})[0];if(!c)return;
+  c.deadFrom=(c.stage&&c.stage!=="dead")?c.stage:(c.deadFrom||"new_lead");
+  c.stage="dead";c.status="dead";c.deadReason="No response";c.deadAt=Date.now();c.updated=Date.now();
+  c.followUpDue="";c.fuCleared=true;
+  czStampNote(c,"Closed out from Follow-ups: no response after last-try text");
+  saveLeads(arr);
+  try{addLeadActivity(id,"note","Marked dead lead: No response");}catch(e){}
+  czCurrentRender();if(typeof renderTasks==="function")renderTasks();
+  try{toast("Moved to Dead leads. You can bring them back from the Pipeline.");}catch(e){}
+}
+var CZ_LASTTRY="Hi, it's Bradley with VS Health Benefits. I've tried to reach you about your health insurance quote. If you still want coverage, reply YES and I'll send options. Otherwise I'll close your file. No hard feelings!";
+function czFuWorkedToday(){
+  var d0=new Date();d0.setHours(0,0,0,0);var t0=d0.getTime(),n=0;
+  getLeads().forEach(function(c){if((c.activity||[]).some(function(a){return (a.type==="followup"||a.type==="call")&&(a.ts||0)>=t0;}))n++;});
+  return n;
+}
 function czFuResults(){
   var box=$("cz-fu-results");if(!box)return;
   var all=[];
@@ -6017,10 +6066,13 @@ function czFuResults(){
   g.today.sort(function(a,b){return czName(a.c).localeCompare(czName(b.c));});
   g.upcoming.sort(function(a,b){return a.fu.days-b.fu.days;});
   var wk=g.upcoming.filter(function(o){return o.fu.days<=7;}).length;
+  var czFuPri={hot:[],warm:[],long:[]};
+  g.overdue.concat(g.today).forEach(function(o){o.p=czFuScore(o.c);czFuPri[o.p.tier].push(o);});
+  ["hot","warm","long"].forEach(function(k){czFuPri[k].sort(function(a,b){return b.p.score-a.p.score;});});
   /* summary tiles double as filters */
   var tiles=$("fu2-tiles");
   if(tiles){
-    var T=[["all","All open",list.length,"#16447f",""],["overdue","Overdue",g.overdue.length,"#e11d48",g.overdue.length?"oldest "+g.overdue[g.overdue.length-1].fu.days+"d":"nothing late"],["today","Due today",g.today.length,"#b45309",g.today.length?"call these today":"all clear"],["upcoming","Coming up",g.upcoming.length,"#0284c7",wk+" in the next 7 days"]];
+    var T=[["priority","Call first",czFuPri.hot.length,"#ea580c",czFuPri.hot.length?"best chances to close":"nothing hot"],["all","All open",list.length,"#16447f",""],["overdue","Overdue",g.overdue.length,"#e11d48",g.overdue.length?"oldest "+g.overdue[g.overdue.length-1].fu.days+"d":"nothing late"],["today","Due today",g.today.length,"#b45309",g.today.length?"call these today":"all clear"],["upcoming","Coming up",g.upcoming.length,"#0284c7",wk+" in the next 7 days"]];
     tiles.innerHTML=T.map(function(t){return '<button type="button" class="fu2-tile'+(czFuView===t[0]?' on':'')+'" data-fu2-view="'+t[0]+'" style="--fc:'+t[3]+'"><span class="fu2-tl">'+t[1]+'</span><span class="fu2-tn">'+t[2]+'</span><span class="fu2-ts">'+t[4]+'</span></button>';}).join("");
     tiles.querySelectorAll("[data-fu2-view]").forEach(function(b){b.addEventListener("click",function(){czFuView=b.getAttribute("data-fu2-view");czFuResults();});});
   }
@@ -6038,7 +6090,7 @@ function czFuResults(){
   function section(key,title,ico,accent,rows,extra){
     if(!rows.length)return "";
     return '<div class="cz-panel fu2-sec" style="--fc:'+accent+'"><div class="cz-sec-head"><h2><span style="color:'+accent+'">'+ico+'</span> '+title+' <span class="fu2-count">'+rows.length+'</span></h2>'
-      +(key!=="upcoming"?'<button class="cz-resetbtn vsfu-done" data-cz-clearall="'+key+'" title="Mark every follow-up in this section as completed">✓ Clear all '+rows.length+'</button>':'')+'</div>'
+      +((key==="overdue"||key==="today")?'<button class="cz-resetbtn vsfu-done" data-cz-clearall="'+key+'" title="Mark every follow-up in this section as completed">✓ Clear all '+rows.length+'</button>':'')+'</div>'
       +'<div class="fu2-cols"><span>Lead</span><span>Phone</span><span>Last contact</span><span>Due</span><span></span></div>'
       +(extra||rows.map(row).join(""))+'</div>';
   }
@@ -6051,6 +6103,33 @@ function czFuResults(){
   var up=g.upcoming,upShown=czFuMoreUp?up:up.filter(function(o){return o.fu.days<=14;});
   var upHtml=upShown.map(row).join("")+(up.length>upShown.length?'<button type="button" class="fu2-more" data-fu2-more="1">Show '+(up.length-upShown.length)+' more (15+ days out)</button>':'')+(czFuMoreUp&&up.some(function(o){return o.fu.days>14;})?'<button type="button" class="fu2-more" data-fu2-more="0">Show less</button>':'');
   var html="";
+  if(czFuView==="priority"){
+    function prow(o,long){var c=o.c,tel=c.phone?String(c.phone).replace(/[^0-9+]/g,""):"";
+      var acts=long?(tel?'<span class="fuq-acts"><a class="fuq-b" href="sms:'+escapeHtml(tel)+'?&amp;body='+encodeURIComponent(CZ_LASTTRY)+'" data-fuq="'+c.id+'">'+FUQ_TEXT+'Last-try text</a></span>':'')
+          +'<button type="button" class="fu2-close" data-fu2-close="'+c.id+'" title="Move to Dead leads (no response)">Close out</button>'
+        :czFuQuick(c)+'<button type="button" class="fu2-done" data-fu2-done="'+c.id+'" title="Reached them: clear this follow-up">✓ Done</button>';
+      return '<div class="cz-listitem fu2-row" data-fud-open="'+c.id+'">'
+        +'<div class="fu2-who"><span class="cz-nm">'+escapeHtml(czName(c))+'</span><span class="cz-chip" style="'+czChipStyle(c.stage)+'">'+escapeHtml(czMETA[c.stage]?czMETA[c.stage].label:"")+'</span>'
+        +(o.p.why.length?'<span class="fu2-why">'+escapeHtml(o.p.why.join(" · "))+'</span>':'')+'</div>'
+        +'<div class="fu2-ph">'+(c.phone?escapeHtml(c.phone):'<span class="cz-faint">no phone</span>')+'</div>'
+        +'<div class="fu2-last"><span class="fu2-k">Last contact</span>'+(c.lastContact?czPretty(c.lastContact):"never")+'</div>'
+        +'<div class="fu2-due"><span class="cz-pill" style="'+czFUSTYLE[o.fu.key]+'">'+o.fu.label+'</span></div>'
+        +'<div class="fu2-acts">'+acts+'</div></div>';}
+    var dueN=czFuPri.hot.length+czFuPri.warm.length+czFuPri.long.length,worked=czFuWorkedToday();
+    html+='<div class="fu2-plan"><b>Today\u2019s plan:</b> call the <b>'+czFuPri.hot.length+'</b> in Call first, then work Warm as time allows. '
+      +'Long shots get one last text, then close them out so they stop piling up.'
+      +'<span class="fu2-prog">Worked today: <b>'+worked+'</b></span></div>';
+    var I_FIRE="<span aria-hidden='true'>\ud83d\udd25</span>",I_SUN="<span aria-hidden='true'>\u2600\ufe0f</span>",I_ZZ="<span aria-hidden='true'>\ud83d\udcac</span>";
+    html+=section("hot","Call first",I_FIRE,"#ea580c",czFuPri.hot,czFuPri.hot.map(function(o){return prow(o);}).join("")||'<div class="fu2-sub"><span>Nothing hot right now</span></div>');
+    var wShown=czFuMoreWarm?czFuPri.warm:czFuPri.warm.slice(0,12);
+    html+=section("warm","Warm: this week",I_SUN,"#0d9488",czFuPri.warm,wShown.map(function(o){return prow(o);}).join("")
+      +(czFuPri.warm.length>wShown.length?'<button type="button" class="fu2-more" data-fu2-warm="1">Show '+(czFuPri.warm.length-wShown.length)+' more</button>':'')
+      +(czFuMoreWarm&&czFuPri.warm.length>12?'<button type="button" class="fu2-more" data-fu2-warm="0">Show less</button>':''));
+    if(czFuPri.long.length)html+='<details class="cz-panel fu2-sec fu2-long" style="--fc:#64748b"><summary class="cz-sec-head"><h2><span style="color:#64748b">'+I_ZZ+'</span> Long shots: one last text, then close out <span class="fu2-count">'+czFuPri.long.length+'</span></h2><span class="fu2-open">Show</span></summary>'
+      +'<div class="fu2-sub" style="text-transform:none;letter-spacing:0;font-weight:600">Lots of unanswered calls. Tap <b>Last-try text</b>, and if they don\u2019t reply in a few days, tap <b>Close out</b>. It moves them to Dead leads, and you can bring them back anytime.</div>'
+      +czFuPri.long.map(function(o){return prow(o,true);}).join("")+'</details>';
+    if(!dueN)html='<div class="cz-panel fu2-empty">Nothing due. Nice work.</div>';
+  }
   if(czFuView==="all"||czFuView==="today")html+=section("today","Due today",I_CLOCK,"#b45309",g.today);
   if(czFuView==="all"||czFuView==="overdue")html+=section("overdue","Overdue",I_WARN,"#e11d48",g.overdue,odHtml);
   if(czFuView==="all"||czFuView==="upcoming")html+=section("upcoming","Coming up",I_CAL,"#0284c7",up,upHtml||'<div class="fu2-sub"><span>Nothing in the next 14 days</span></div>');
@@ -6061,6 +6140,10 @@ function czFuResults(){
   box.querySelectorAll("[data-cz-clearall]").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();czFuClearAll(b.getAttribute("data-cz-clearall"));});});
   box.querySelectorAll("[data-fu2-done]").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();czFuComplete(b.getAttribute("data-fu2-done"));});});
   box.querySelectorAll("[data-fu2-more]").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();czFuMoreUp=b.getAttribute("data-fu2-more")==="1";czFuResults();});});
+  box.querySelectorAll("[data-fu2-warm]").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();czFuMoreWarm=b.getAttribute("data-fu2-warm")==="1";czFuResults();});});
+  box.querySelectorAll("[data-fu2-close]").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();
+    if(b.getAttribute("data-sure")!=="1"){b.setAttribute("data-sure","1");b.textContent="Tap again to confirm";setTimeout(function(){if(b.isConnected){b.removeAttribute("data-sure");b.textContent="Close out";}},4000);return;}
+    czFuCloseOut(b.getAttribute("data-fu2-close"));});});
 }
 (function(){try{var st=document.createElement("style");st.setAttribute("data-fu2","1");st.textContent=[
   ".fu2-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}",
@@ -6069,7 +6152,14 @@ function czFuResults(){
   ".fu2-how summary::-webkit-details-marker{display:none}",
   ".fu2-how[open] summary{margin-bottom:8px}",
   ".fu2-how div{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;line-height:1.55}",
-  ".fu2-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}",
+  ".fu2-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}",
+  ".fu2-why{flex-basis:100%;font-size:12px;font-weight:600;color:#64748b;line-height:1.35}",
+  ".fu2-plan{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;background:#fff7ed;border:1px solid #fed7aa;border-left:4px solid #ea580c;border-radius:12px;padding:11px 14px;margin-bottom:14px;font-size:13.5px;color:#7c2d12}",
+  ".fu2-prog{margin-left:auto;background:#fff;border:1px solid #fed7aa;border-radius:999px;padding:3px 11px;font-size:12.5px;color:#9a3412}",
+  ".fu2-close{font:inherit;font-size:12.5px;font-weight:700;border:1.5px solid #fecdd3;border-radius:999px;background:#fff;color:#be123c;padding:6px 12px;cursor:pointer}.fu2-close:hover{background:#fff1f2}.fu2-close[data-sure]{background:#be123c;color:#fff;border-color:#be123c}",
+  ".fu2-long>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center}.fu2-long>summary::-webkit-details-marker{display:none}",
+  ".fu2-open{font-size:12.5px;font-weight:700;color:#16447f;border:1px solid #d8e0ee;border-radius:999px;padding:4px 12px}.fu2-long[open] .fu2-open{font-size:0}.fu2-long[open] .fu2-open::after{content:'Hide';font-size:12.5px}",
+  "html.dark .fu2-plan{background:#2a1a0e;border-color:#7c2d12;color:#fed7aa}html.dark .fu2-prog,html.dark .fu2-close,html.dark .fu2-open{background:#111d2b;border-color:#253a54}",
   ".fu2-tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#fff;border:1px solid #e2e8f0;border-top:4px solid var(--fc);border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;transition:box-shadow .15s,transform .15s}",
   ".fu2-tile:hover{box-shadow:0 6px 18px rgba(13,27,42,.08);transform:translateY(-1px)}",
   ".fu2-tile.on{background:color-mix(in srgb,var(--fc) 7%,#fff);border-color:var(--fc);box-shadow:0 0 0 1px var(--fc) inset}",
@@ -6105,7 +6195,7 @@ function czFuResults(){
   "html.dark .fu2-who .cz-nm{color:#f0f4fa}html.dark .fu2-ph{color:#c9d6e6}",
   "html.dark #cz-fu-results .fu2-row:hover{background:#13202f}",
   "@media(max-width:1100px){.fu2-cols{display:none!important}#cz-fu-results .fu2-row{grid-template-columns:1fr auto!important;row-gap:6px}.fu2-ph,.fu2-last{grid-column:1}.fu2-due{grid-column:2;grid-row:1;justify-self:end}.fu2-acts{grid-column:1/-1;justify-content:flex-start}.fu2-k{display:inline;margin-right:4px;color:#94a3b8}}",
-  "@media(max-width:760px){.fu2-tiles{grid-template-columns:1fr 1fr}.fu2-bar{flex-wrap:wrap}.fu2-sel{max-width:none;width:100%}.fu2-tn{font-size:24px}}"
+  "@media(max-width:1100px){.fu2-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:760px){.fu2-tiles{grid-template-columns:1fr 1fr}.fu2-bar{flex-wrap:wrap}.fu2-sel{max-width:none;width:100%}.fu2-tn{font-size:24px}}"
 ].join("");document.head.appendChild(st);}catch(e){}})();
 function czF(label,id,val,ph){return '<label class="cz-fld"><span>'+label+'</span><input class="cz-inp" id="'+id+'" value="'+escapeHtml(val||"")+'" placeholder="'+ph+'"/></label>';}
 
