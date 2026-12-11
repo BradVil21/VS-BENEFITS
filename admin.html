@@ -15141,6 +15141,8 @@ try{(function(){
 /* VSAPI (2026-12-11): a small door for the add-on screens at the end of the file
    (Analytics, pipeline filters, follow-up outcomes). Reads and writes go through
    the same getLeads/saveLeads the portal uses, so the Firebase sync is unchanged. */
+/* Marketing spend you type in (2026-12-11): synced like everything else */
+try{if(!LOCAL_TO_REMOTE["vs_mkt_spend"]){LOCAL_TO_REMOTE["vs_mkt_spend"]="mkt_spend";REMOTE_KEYS.push("mkt_spend");REMOTE_TO_LOCAL.mkt_spend="vs_mkt_spend";}}catch(e){}
 try{window.VSAPI={
   getLeads:function(){return getLeads();},
   saveLeads:function(v){return saveLeads(v);},
@@ -15150,6 +15152,9 @@ try{window.VSAPI={
   src:function(s){try{return czSourceLabel(s);}catch(e){return s||"";}},
   kind:function(c){try{return window.vsLeadKind?window.vsLeadKind(c):"own";}catch(e){return "own";}},
   fu:function(c){try{return czFU(c);}catch(e){return null;}},
+  ads:function(){try{return typeof adsSnap==="function"?adsSnap():null;}catch(e){return null;}},
+  isGoogle:function(x){try{return typeof adsIsGoogle==="function"?adsIsGoogle(x):false;}catch(e){return false;}},
+  spend:{get:function(){return asArr("vs_mkt_spend");},set:function(v){return setArr("vs_mkt_spend",v,true);}},
   biz:{get:function(){return getBizLeads();},stages:function(){return BIZ_STAGES;},setStage:function(id,st){bizSetStage(id,st);},open:function(id){var b=getBizLeads().filter(function(x){return x.id===id;})[0];if(b)openBizLeadForm(b);}},
   refresh:function(){try{czBadges();}catch(e){}try{czFollowups();}catch(e){}try{czPipeline();}catch(e){}try{czDashboard();}catch(e){}}
 };}catch(e){}
@@ -15644,10 +15649,10 @@ html body #sidebar-nav > .sidebar-nav-item.vsg-hide{display:none!important}
   /* Groups, in the order they appear. Tabs not listed here land in "More" so nothing ever disappears. */
   var GROUPS=[
     {id:"today",  label:null,          tabs:["dashboard","insights","mytasks"]},
-    {id:"sell",   label:"Sell",        tabs:["followups","pipeline","closing","leads","bizleads"]},
+    {id:"sell",   label:"Leads",       tabs:["followups","pipeline","bizleads","leads","closing"]},
     {id:"clients",label:"Clients",     tabs:["accounts","assist","support","applist"]},
-    {id:"grow",   label:"Grow",        tabs:["ads","affiliates","partners"]},
-    {id:"results",label:"Results",     tabs:["apps","milestones","bonus","winback"]},
+    {id:"grow",   label:"Marketing",   tabs:["marketing","ads","affiliates","partners"]},
+    {id:"results",label:"Results",     tabs:["apps","milestones","bonus","winback"], closedByDefault:true},
     {id:"more",   label:"More",        tabs:[]},
     {id:"admin",  label:"Admin",       tabs:["trash","blocked","settings"], closedByDefault:true}
   ];
@@ -15952,8 +15957,8 @@ html:not(.dark) body main#main-content .cz-col-head{background:transparent!impor
 <script id="vs-theme-2026-12-js">
 (function(){
   "use strict";
-  var GROUP_OF={dashboard:"Today",insights:"Today",mytasks:"Today",followups:"Sell",pipeline:"Sell",closing:"Sell",leads:"Sell",bizleads:"Sell",
-    accounts:"Clients",assist:"Clients",support:"Clients",applist:"Clients",ads:"Grow",affiliates:"Grow",partners:"Grow",
+  var GROUP_OF={dashboard:"Today",insights:"Today",mytasks:"Today",followups:"Leads",pipeline:"Leads",closing:"Leads",leads:"Leads",bizleads:"Leads",
+    accounts:"Clients",assist:"Clients",support:"Clients",applist:"Clients",marketing:"Marketing",ads:"Marketing",affiliates:"Marketing",partners:"Marketing",
     apps:"Results",milestones:"Results",bonus:"Results",winback:"Results",trash:"Admin",blocked:"Admin",settings:"Admin"};
   var isMac=/Mac|iPhone|iPad/.test(navigator.platform);
   function $(id){return document.getElementById(id);}
@@ -16926,5 +16931,263 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 <!-- ═══════════════ /VS LEAD WINDOW + MOTION 2026-12-11 ═══════════════ -->
+
+<!-- ═══════════════ VS SIMPLE + MARKETING 2026-12-11 ═══════════════
+     1) Marketing tab: ad spend vs leads vs sales by channel and campaign. Google Ads spend comes from
+        the hourly Google Ads sync (read-only); other channels' spend is typed in and synced
+        (vs_state/mkt_spend through VSAPI.spend).
+     2) Calmer pages: page descriptions hidden, quiet sidebar counts, CSV/import buttons tucked into a
+        "More" menu, pipeline filters behind one Filters button, All Leads newest first with dead
+        leads hidden by default.
+     Remove this block to revert. -->
+<style id="vs-simple-2026-12">
+/* quieter pages: hide the long descriptions under page titles */
+html body main#main-content .panel p.cz-lede,html body main#main-content .panel > p.lede,html body main#main-content .panel > div > p.lede,#p-insights .vg-h p{display:none!important}
+/* quiet sidebar counts: grey numbers; red only where something needs you */
+html body aside.sidebar#sidebar .sni-badge{background:transparent!important;color:#98a2b3!important;font-weight:600!important;box-shadow:none!important;min-width:0!important;padding:0 2px!important}
+html body aside.sidebar#sidebar #b-followups,html body aside.sidebar#sidebar #b-assist,html body aside.sidebar#sidebar #b-sup,html body aside.sidebar#sidebar #b-mytasks{background:#fef3f2!important;color:#b42318!important;padding:0 7px!important;border-radius:999px!important}
+html body aside.sidebar#sidebar #b-leads,html body aside.sidebar#sidebar #b-acct,html body aside.sidebar#sidebar #b-biz,html body aside.sidebar#sidebar #b-users,html body aside.sidebar#sidebar #b-ref{display:none!important}
+.vsg-head .vsg-chev{opacity:0!important;transition:opacity .15s}
+.vsg-head:hover .vsg-chev,.vsg-head.closed .vsg-chev{opacity:.7!important}
+/* "More" menus */
+.vgm{position:relative;display:inline-flex}
+.vgm-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1px solid #e4e7ec;border-radius:9px;background:#fff;font:600 13px Inter,system-ui,sans-serif;color:#344054}
+.vgm-btn:hover{background:#f9fafb}
+.vgm-btn .n{font-size:11px;background:#0b2346;color:#fff;border-radius:999px;padding:0 6px}
+.vgm-pop{display:none;position:absolute;right:0;top:44px;z-index:60;min-width:210px;background:#fff;border:1px solid #e4e7ec;border-radius:10px;box-shadow:0 12px 30px rgba(16,24,40,.16);padding:6px;flex-direction:column;gap:2px}
+.vgm.open .vgm-pop{display:flex;animation:vgMenu .16s cubic-bezier(.2,.8,.2,1) both}
+html body main#main-content .vgm-pop > button,html body main#main-content .vgm-pop > a{all:unset;box-sizing:border-box;cursor:pointer;display:flex!important;align-items:center;gap:8px;width:100%;padding:9px 10px!important;border-radius:7px;font:600 13px Inter,system-ui,sans-serif!important;color:#344054!important;background:none!important;border:0!important;height:auto!important;margin:0!important;box-shadow:none!important}
+html body main#main-content .vgm-pop > button:hover{background:#f2f4f7!important}
+html body main#main-content .vgm-pop > button svg{width:15px;height:15px}
+/* pipeline: one tidy row */
+#p-pipeline .cz-toolbar{display:flex;gap:8px;align-items:center}
+#p-pipeline .cz-toolbar .cz-search{flex:1}
+#p-pipeline #czx-row.vgm-empty{display:none!important}
+#p-pipeline #vgf.vgf-closed{display:none!important}
+#p-pipeline .od-jump{display:none!important}
+.vgf-open-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border:1px solid #e4e7ec;border-radius:9px;background:#fff;font:600 13px Inter,system-ui,sans-serif;color:#344054}
+#p-pipeline .ps-lab{display:none!important}
+.vgf-open-btn:hover{background:#f9fafb}
+.vgf-open-btn.on{border-color:#1e5ab0;background:#eef3fb;color:#0b2346}
+.vgf-open-btn .n{font-size:11px;background:#1e5ab0;color:#fff;border-radius:999px;padding:0 6px}
+#p-pipeline #ps-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+/* all leads */
+#p-leads .cz-toolbar{display:flex;gap:8px;align-items:center}
+#p-leads tr.vgl-dead{display:none}
+#p-leads.vgl-showdead tr.vgl-dead{display:table-row}
+#p-leads .vgl-noname{color:#98a2b3;font-weight:600;font-style:italic}
+.vgl-chip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border:1px dashed #d0d5dd;border-radius:999px;font:600 12.5px Inter,system-ui,sans-serif;color:#475467;margin-left:auto}
+.vgl-chip.on{border-style:solid;border-color:#98a2b3;background:#f2f4f7;color:#101828}
+
+/* ── Marketing tab ── */
+.mk-grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin:0 0 14px}
+.mk-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px}
+.mk-add label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#667085}
+.mk-add input,.mk-add select{height:36px;border:1px solid #e4e7ec;border-radius:8px;padding:0 10px;font:500 13.5px Inter,system-ui,sans-serif;color:#101828;background:#fff}
+.mk-add input[type=number]{width:120px}
+.mk-add button{all:unset;cursor:pointer;height:36px;padding:0 14px;border-radius:8px;background:#0b2346;color:#fff;font:600 13px Inter,system-ui,sans-serif;display:inline-flex;align-items:center}
+.mk-x{all:unset;cursor:pointer;color:#98a2b3;font-size:14px;padding:2px 6px;border-radius:6px}.mk-x:hover{background:#fef3f2;color:#b42318}
+.mk-paid{font-size:11px;font-weight:700;color:#175cd3;background:#eff8ff;border-radius:6px;padding:1px 6px;margin-left:6px}
+.mk-free{font-size:11px;font-weight:700;color:#067647;background:#ecfdf3;border-radius:6px;padding:1px 6px;margin-left:6px}
+.mk-sync{font-size:12.5px;color:#067647;font-weight:600}.mk-sync.off{color:#b54708}
+.vg-tbl tr.mk-sub td{background:#f9fafb;font-weight:700;color:#101828}
+@media(max-width:1100px){.mk-grid2{grid-template-columns:1fr}}
+</style>
+<script id="vs-simple-2026-12-js">
+(function(){
+"use strict";
+var D=864e5;
+function A(){return window.VSAPI;}
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var tm={};function later(k,fn,ms){clearTimeout(tm[k]);tm[k]=setTimeout(fn,ms||80);}
+var DOTS='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+var FILT='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M6 12h12M10 19h4"/></svg>';
+
+/* ══════════ "More" menu: tuck secondary buttons away (moved, listeners intact) ══════════ */
+function tuck(host,anchor,buttons,id){
+  if(!host||!buttons.length)return null;
+  var m=host.querySelector('.vgm[data-id="'+id+'"]');
+  if(!m){m=document.createElement("div");m.className="vgm";m.setAttribute("data-id",id);
+    m.innerHTML='<button type="button" class="vgm-btn" aria-haspopup="menu" aria-expanded="false">'+DOTS+'<span>More</span></button><div class="vgm-pop" role="menu"></div>';
+    var b=m.querySelector(".vgm-btn");b.addEventListener("click",function(e){e.stopPropagation();var on=!m.classList.contains("open");closeMenus();m.classList.toggle("open",on);b.setAttribute("aria-expanded",on?"true":"false");});
+    m.querySelector(".vgm-pop").addEventListener("click",function(e){if(e.target.closest("button,a"))setTimeout(closeMenus,0);});
+    if(anchor)anchor.appendChild(m);else host.appendChild(m);}
+  var pop=m.querySelector(".vgm-pop");
+  buttons.forEach(function(x){if(x&&x.parentNode!==pop){x.setAttribute("role","menuitem");pop.appendChild(x);}});
+  return m;
+}
+function closeMenus(){document.querySelectorAll(".vgm.open").forEach(function(m){m.classList.remove("open");var b=m.querySelector(".vgm-btn");if(b)b.setAttribute("aria-expanded","false");});}
+document.addEventListener("click",function(e){if(!e.target.closest||!e.target.closest(".vgm"))closeMenus();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMenus();});
+
+/* ══════════ PIPELINE ══════════ */
+var pfOpen=lsGet("vg_pf_open",false);
+function tidyPipeline(){
+  var p=$("p-pipeline");if(!p)return;
+  var tb=p.querySelector(".cz-toolbar"),row=p.querySelector("#czx-row");
+  if(tb&&row){var btns=Array.prototype.slice.call(row.querySelectorAll(":scope > button"));if(btns.length){tuck(p,tb,btns,"pipe");}row.classList.add("vgm-empty");}
+  var bar=tb,vgf=$("vgf");
+  if(bar&&vgf){
+    var b=p.querySelector(".vgf-open-btn");
+    if(!b){b=document.createElement("button");b.type="button";b.className="vgf-open-btn";b.addEventListener("click",function(){pfOpen=!pfOpen;lsSet("vg_pf_open",pfOpen);tidyPipeline();});}
+    var mm=bar.querySelector('.vgm[data-id="pipe"]');if(mm){if(mm.previousElementSibling!==b)mm.insertAdjacentElement("beforebegin",b);}else if(b.parentNode!==bar)bar.appendChild(b);
+    var pf=lsGet("vg_pf",{}),n=(pf.src&&pf.src!=="all"?1:0)+(pf.came&&pf.came!=="any"?1:0)+(pf.fu&&pf.fu!=="any"?1:0)+(pf.quote?1:0)+(pf.stale?1:0);
+    var html=FILT+'<span>Filters</span>'+(n?'<span class="n">'+n+'</span>':'');if(b.innerHTML!==html)b.innerHTML=html;
+    b.classList.toggle("on",pfOpen||n>0);b.setAttribute("aria-expanded",pfOpen?"true":"false");
+    vgf.classList.toggle("vgf-closed",!pfOpen);
+  }
+}
+
+/* ══════════ ALL LEADS ══════════ */
+var showDead=lsGet("vg_leads_dead",false);
+function tidyLeads(){
+  var p=$("p-leads");if(!p||!A())return;
+  var tb=p.querySelector(".cz-toolbar");
+  if(tb){var soft=Array.prototype.slice.call(tb.querySelectorAll(":scope > .cz-btn-soft"));if(soft.length)tuck(p,tb,soft,"leads");
+    var go=tb.querySelector(":scope > .cz-btn-go");var m=tb.querySelector('.vgm[data-id="leads"]');if(go&&m&&m.nextElementSibling!==go)tb.appendChild(go);
+    var sel=tb.querySelector("select.sortsel");if(sel&&!lsGet("vg_leads_sorted",false)){lsSet("vg_leads_sorted",true);if(sel.value!=="new"){sel.value="new";sel.dispatchEvent(new Event("change",{bubbles:true}));}}}
+  var f=p.querySelector("#od2-filters");
+  if(f){var chip=f.querySelector(".vgl-chip");if(!chip){chip=document.createElement("button");chip.type="button";chip.className="vgl-chip";chip.addEventListener("click",function(){showDead=!showDead;lsSet("vg_leads_dead",showDead);tidyLeads();});f.appendChild(chip);}
+    var map={};(A().getLeads()||[]).forEach(function(c){map[c.id]=c;});var dead=0;
+    p.querySelectorAll("tr[data-cz-open]").forEach(function(tr){var c=map[tr.getAttribute("data-cz-open")];var isD=!!c&&(c.stage==="dead");if(isD)dead++;if(tr.classList.contains("vgl-dead")!==isD)tr.classList.toggle("vgl-dead",isD);
+      var nm=tr.querySelector(".cz-nm");if(nm&&nm.textContent.trim()==="(no name)"&&!nm.querySelector(".vgl-noname"))nm.innerHTML='<span class="vgl-noname">No name given</span>';});
+    var t=showDead?"Hide dead leads":"Show dead leads ("+dead+")";if(chip.textContent!==t)chip.textContent=t;chip.classList.toggle("on",showDead);chip.style.display=dead||showDead?"":"none";
+    p.classList.toggle("vgl-showdead",showDead);}
+}
+
+/* ══════════ BUSINESS LEADS: tuck CSV / import ══════════ */
+function tidyBiz(){
+  var p=$("p-bizleads");if(!p)return;
+  var add=Array.prototype.filter.call(p.querySelectorAll("button"),function(b){return /^\s*\+\s*Add business lead/i.test(b.textContent);})[0];
+  if(!add)return;var host=add.parentElement;
+  var soft=Array.prototype.filter.call(host.querySelectorAll(":scope > button"),function(b){return /download csv|import/i.test(b.textContent);});
+  if(soft.length){var m=tuck(p,host,soft,"biz");if(m&&add.nextElementSibling!==m)add.insertAdjacentElement("afterend",m);}
+}
+
+/* ══════════ MARKETING TAB ══════════ */
+var CH=[{k:"google",l:"Google Ads",paid:1},{k:"meta",l:"Facebook & Instagram",paid:1},{k:"tiktok",l:"TikTok",paid:1},{k:"bought",l:"Bought & agency leads",paid:1},{k:"otherpaid",l:"Other paid",paid:1},
+  {k:"organic",l:"Website & search",paid:0},{k:"referral",l:"Referrals & partners",paid:0},{k:"phone",l:"Phone calls",paid:0},{k:"other",l:"Other / no source",paid:0}];
+var CHM={};CH.forEach(function(c){CHM[c.k]=c;});
+function created(c){return Number(c.created)||(c.createdAt?Date.parse(c.createdAt):0)||0;}
+function isSold(c){return c.stage==="sold"||c.stage==="won"||!!c.soldAt||!!c.wonAt;}
+function soldAt(c){return Number(c.soldAt)||Number(c.wonAt)||(isSold(c)?(Number(c.stageAt)||Number(c.updated)||created(c)):0);}
+function val(c){return Number(c.quoteValue)||Number(c.dealValue)||0;}
+function chanOf(c){
+  try{if(A().isGoogle(c))return "google";}catch(e){}
+  var a=c.attribution||{},s=[c.source,c.sourceDetail,Array.isArray(c.tags)?c.tags.join(" "):c.tags,a.utm_source,a.utm_medium,a.source].join(" ").toLowerCase();
+  if(/gclid|google ads|google_ads|adwords|\bcpc\b|ppc/.test(s))return "google";
+  if(/facebook|instagram|\bmeta\b|\bfb\b|\big\b/.test(s))return "meta";
+  if(/tiktok/.test(s))return "tiktok";
+  if(/bought|agency|dialer|transfer|aged lead/.test(s))return "bought";
+  if(/referral|partner|creator|affiliate|repeat client/.test(s))return "referral";
+  if(/phone|call|voice|walk-in/.test(s))return "phone";
+  if(/organic|website|seo|google|bing|duckduckgo|quote|calculator|blog|subsidy|gohighlevel|web/.test(s))return "organic";
+  return "other";
+}
+function campOf(c){var a=c.attribution||{};return String(a.utm_campaign||a.campaign||c.campaign||"").trim();}
+var MR=lsGet("vg_mk_r","month");
+function rng(r){var now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  if(r==="month")return{from:new Date(y,m,1).getTime(),to:Date.now(),label:now.toLocaleDateString("en-US",{month:"long"})};
+  if(r==="last")return{from:new Date(y,m-1,1).getTime(),to:new Date(y,m,1).getTime(),label:new Date(y,m-1,1).toLocaleDateString("en-US",{month:"long"})};
+  var n=r==="90"?90:30,d=new Date();d.setHours(0,0,0,0);return{from:d.getTime()-(n-1)*D,to:Date.now(),label:"last "+n+" days"};}
+function monthKey(ms){var d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function spendFor(entries,from,to){
+  /* each entry is a whole month; count the part of that month inside the range */
+  var out={};entries.forEach(function(e){var p=String(e.month||"").split("-");if(p.length<2)return;var ms=new Date(+p[0],+p[1]-1,1).getTime(),me=new Date(+p[0],+p[1],1).getTime();
+    var ov=Math.max(0,Math.min(me,to)-Math.max(ms,from));if(!ov)return;var share=ov/(me-ms);out[e.channel]=(out[e.channel]||0)+(Number(e.amount)||0)*share;});return out;}
+function f$(n){n=Number(n)||0;if(!n)return "$0";return "$"+(Math.abs(n)>=100?Math.round(n).toLocaleString("en-US"):n.toFixed(2));}
+function pct(a,b){return b?Math.round(a/b*100)+"%":"–";}
+var MKICON='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.14em" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+function mountMk(){
+  var nav=$("sidebar-nav"),main=$("main-content");if(!nav||!main||!A()||!A().addTab)return false;
+  if(!nav.querySelector('[data-tab="marketing"]')){
+    var b=document.createElement("button");b.className="sidebar-nav-item";b.type="button";b.setAttribute("data-tab","marketing");
+    b.innerHTML='<span class="sni-icon">'+MKICON+'</span><span class="sni-label">Marketing</span>';
+    var after=nav.querySelector('.sidebar-nav-item[data-tab="ads"]');if(after)after.insertAdjacentElement("beforebegin",b);else nav.appendChild(b);
+    b.addEventListener("click",function(e){e.preventDefault();e.stopImmediatePropagation();A().go("marketing");},true);}
+  var ads=nav.querySelector('.sidebar-nav-item[data-tab="ads"] .sni-label');if(ads&&ads.textContent!=="Google Ads")ads.textContent="Google Ads";
+  if(!$("p-marketing")){var p=document.createElement("div");p.className="panel";p.id="p-marketing";main.appendChild(p);
+    new MutationObserver(function(){if(p.classList.contains("active"))renderMk();}).observe(p,{attributes:true,attributeFilter:["class"]});}
+  A().addTab("marketing","Marketing");
+  return true;
+}
+function renderMk(){
+  var p=$("p-marketing");if(!p||!A())return;
+  var R=rng(MR),S=null;try{S=A().ads();}catch(e){}
+  var hasG=!!(S&&S.daily&&S.daily.length);
+  var dayMs=function(d){var x=String(d||"").split("-");return new Date(+x[0],(+x[1]||1)-1,+x[2]||1).getTime();};
+  var gRows=hasG?S.daily.filter(function(r){var t=dayMs(r.d);return t>=R.from&&t<R.to;}):[];
+  var gSpend=gRows.reduce(function(s,r){return s+(+r.cost||0);},0);
+  var entries=[];try{entries=A().spend.get()||[];}catch(e){}
+  var ents=entries.filter(function(e){return !(hasG&&e.channel==="google");});
+  var manual;
+  if(MR==="month"||MR==="last"){var mk=monthKey(R.from);manual={};ents.forEach(function(e){if(e.month===mk)manual[e.channel]=(manual[e.channel]||0)+(Number(e.amount)||0);});}
+  else manual=spendFor(ents,R.from,R.to);
+  var spend={};CH.forEach(function(c){spend[c.k]=(manual[c.k]||0)+(c.k==="google"?gSpend:0);});
+  var all=(A().getLeads()||[]).concat(A().biz&&A().biz.get?A().biz.get().map(function(b){var x=Object.assign({},b);x.__biz=1;return x;}):[]);
+  var row={};CH.forEach(function(c){row[c.k]={leads:0,sales:0,cohortSold:0,value:0};});
+  all.forEach(function(c){var k=chanOf(c),t=created(c);if(t>=R.from&&t<R.to){row[k].leads++;if(isSold(c))row[k].cohortSold++;}var s=soldAt(c);if(isSold(c)&&s>=R.from&&s<R.to){row[k].sales++;row[k].value+=val(c);}});
+  var paid={spend:0,leads:0,sales:0,value:0};CH.forEach(function(c){if(!c.paid)return;paid.spend+=spend[c.k];paid.leads+=row[c.k].leads;paid.sales+=row[c.k].sales;paid.value+=row[c.k].value;});
+  var age=hasG?Date.now()-(S.syncedAt||0):0;
+  var h='<div class="vg"><div class="vg-h"><div><h2>Marketing</h2></div><div class="vg-ctl">'+
+    (hasG?'<span class="mk-sync'+(age>3*36e5?" off":"")+'">● Google Ads synced '+(age<36e5?Math.max(1,Math.round(age/6e4))+" min ago":Math.round(age/36e5)+" h ago")+'</span>':'<span class="mk-sync off">Google Ads not connected yet</span>')+
+    '<div class="vg-seg" role="group" aria-label="Date range">'+[["month","This month"],["last","Last month"],["30","30 days"],["90","90 days"]].map(function(r){return '<button type="button" data-mr="'+r[0]+'" class="'+(MR===r[0]?"on":"")+'">'+r[1]+'</button>';}).join("")+'</div></div></div>';
+  h+='<div class="vg-kpis">'+k("Ad spend",f$(paid.spend),R.label)+k("Leads from ads",paid.leads.toLocaleString(),"paid channels")+k("Cost per lead",paid.leads&&paid.spend?f$(paid.spend/paid.leads):"–","spend ÷ leads")+
+    k("Sales from ads",paid.sales.toLocaleString(),"closed in this period")+k("Cost per sale",paid.sales&&paid.spend?f$(paid.spend/paid.sales):"–","spend ÷ sales")+k("Premium sold",paid.value?f$(paid.value)+"/mo":"–","from paid sales")+'</div>';
+  /* channels */
+  h+='<div class="vg-c" style="margin:0 0 14px"><h3>By channel</h3><p class="sub">What each channel cost and what it brought in, '+esc(R.label)+'.</p><div style="overflow-x:auto"><table class="vg-tbl"><thead><tr><th>Channel</th><th class="n">Spend</th><th class="n">Leads</th><th class="n">Cost / lead</th><th class="n">Sales</th><th class="n">Cost / sale</th><th class="n">Close rate</th></tr></thead><tbody>';
+  [1,0].forEach(function(isPaid){
+    var list=CH.filter(function(c){return c.paid===isPaid&&(row[c.k].leads||row[c.k].sales||spend[c.k]);});
+    if(!list.length)return;
+    h+='<tr class="mk-sub"><td colspan="7">'+(isPaid?"Paid":"Free")+'</td></tr>';
+    list.forEach(function(c){var r=row[c.k],sp=spend[c.k];
+      h+='<tr><td>'+esc(c.l)+'</td><td class="n">'+(isPaid?(sp?f$(sp):'<span style="color:#98a2b3">add spend ↓</span>'):"–")+'</td><td class="n">'+r.leads+'</td><td class="n">'+(isPaid&&sp&&r.leads?f$(sp/r.leads):"–")+'</td><td class="n">'+r.sales+'</td><td class="n">'+(isPaid&&sp&&r.sales?f$(sp/r.sales):"–")+'</td><td class="n">'+pct(r.cohortSold,r.leads)+'</td></tr>';});
+  });
+  h+='</tbody></table></div><p class="vg-note">Leads = people who came in during the period. Sales = deals closed during the period. Close rate = leads from the period that are now sold.</p></div>';
+  /* google campaigns + campaigns from lead tracking */
+  var camps={};gRows.forEach(function(r){var c=r.c||"(no campaign)";var o=camps[c]||(camps[c]={cost:0,clk:0,conv:0});o.cost+=+r.cost||0;o.clk+=+r.clk||0;o.conv+=+r.conv||0;});
+  var cl=Object.keys(camps).sort(function(a,b){return camps[b].cost-camps[a].cost;});
+  var lc={};all.forEach(function(c){var n=campOf(c);if(!n)return;var t=created(c);if(t<R.from||t>=R.to)return;var o=lc[n]||(lc[n]={leads:0,sold:0});o.leads++;if(isSold(c))o.sold++;});
+  var lcl=Object.keys(lc).sort(function(a,b){return lc[b].leads-lc[a].leads;}).slice(0,10);
+  h+='<div class="mk-grid2"><div class="vg-c"><h3>Google Ads campaigns</h3><p class="sub">Spend and Google-counted leads per campaign. <button type="button" class="vg-link" data-go="ads">Full Google Ads report →</button></p>'+
+    (cl.length?'<div style="overflow-x:auto"><table class="vg-tbl"><thead><tr><th>Campaign</th><th class="n">Spend</th><th class="n">Clicks</th><th class="n">Leads</th><th class="n">Cost / lead</th></tr></thead><tbody>'+
+      cl.map(function(n){var o=camps[n];return '<tr><td>'+esc(n)+'</td><td class="n">'+f$(o.cost)+'</td><td class="n">'+o.clk.toLocaleString()+'</td><td class="n">'+(Math.round(o.conv*10)/10)+'</td><td class="n">'+(o.conv?f$(o.cost/o.conv):"–")+'</td></tr>';}).join("")+'</tbody></table></div>'
+      :'<div class="vg-empty">'+(hasG?"No Google Ads spend in this period.":"Google Ads isn't syncing yet. The Google Ads page has the 5-minute setup.")+'</div>')+'</div>'+
+    '<div class="vg-c"><h3>Campaigns your leads came from</h3><p class="sub">From the tracking tag on each lead (utm_campaign), any channel.</p>'+
+    (lcl.length?'<table class="vg-tbl"><thead><tr><th>Campaign</th><th class="n">Leads</th><th class="n">Sold</th></tr></thead><tbody>'+lcl.map(function(n){return '<tr><td>'+esc(n)+'</td><td class="n">'+lc[n].leads+'</td><td class="n">'+lc[n].sold+'</td></tr>';}).join("")+'</tbody></table>':'<div class="vg-empty">No tagged leads in this period.</div>')+'</div></div>';
+  /* spend you track */
+  var mine=entries.slice().sort(function(a,b){return String(b.month).localeCompare(String(a.month));});
+  var opts=CH.filter(function(c){return c.paid&&!(hasG&&c.k==="google");}).map(function(c){return '<option value="'+c.k+'">'+esc(c.l)+'</option>';}).join("");
+  h+='<div class="vg-c"><h3>Ad spend you track</h3><p class="sub">Add what you spend each month on channels that don\'t sync by themselves'+(hasG?" (Google Ads already does)":"")+'. It shows up in the numbers above.</p>'+
+    '<form class="mk-add" data-mk-add><label>Month<input type="month" name="m" value="'+monthKey(Date.now())+'" required></label><label>Channel<select name="c">'+opts+'</select></label><label>Amount ($)<input type="number" name="a" min="0" step="1" placeholder="500" required></label><button type="submit">Add spend</button></form>'+
+    (mine.length?'<table class="vg-tbl"><thead><tr><th>Month</th><th>Channel</th><th class="n">Amount</th><th></th></tr></thead><tbody>'+mine.map(function(e){var mm=String(e.month||"").split("-");var lbl=mm.length>1?new Date(+mm[0],+mm[1]-1,1).toLocaleDateString("en-US",{month:"short",year:"numeric"}):e.month;
+      return '<tr><td>'+esc(lbl)+'</td><td>'+esc((CHM[e.channel]||{l:e.channel}).l)+'</td><td class="n">'+f$(e.amount)+'</td><td class="n"><button type="button" class="mk-x" data-mk-del="'+esc(e.id)+'" aria-label="Remove">✕</button></td></tr>';}).join("")+'</tbody></table>':'<div class="vg-empty" style="padding:12px">Nothing added yet.</div>')+'</div>';
+  h+='</div>';
+  p.innerHTML=h;
+  p.querySelectorAll("[data-mr]").forEach(function(b){b.onclick=function(){MR=b.getAttribute("data-mr");lsSet("vg_mk_r",MR);renderMk();};});
+  p.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){A().go(b.getAttribute("data-go"));};});
+  var fm=p.querySelector("[data-mk-add]");if(fm)fm.addEventListener("submit",function(e){e.preventDefault();var m=fm.elements.m.value,c=fm.elements.c.value,a=Number(fm.elements.a.value);if(!m||!c||!(a>=0))return;
+    var arr=(A().spend.get()||[]).slice();arr.push({id:"sp"+Date.now().toString(36),month:m,channel:c,amount:a,added:Date.now()});A().spend.set(arr);renderMk();});
+  p.querySelectorAll("[data-mk-del]").forEach(function(b){b.onclick=function(){var id=b.getAttribute("data-mk-del");A().spend.set((A().spend.get()||[]).filter(function(x){return x.id!==id;}));renderMk();};});
+  function k(l,v,d){return '<div class="vg-k"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="d">'+(d||"&nbsp;")+'</div></div>';}
+}
+
+/* ══════════ WIRING ══════════ */
+function start(){
+  if(!A()||!$("main-content")||!$("sidebar-nav")){setTimeout(start,300);return;}
+  mountMk();
+  [["p-pipeline",tidyPipeline],["p-leads",tidyLeads],["p-bizleads",tidyBiz]].forEach(function(x){var el=$(x[0]);if(!el)return;var busy=false;
+    new MutationObserver(function(){if(busy)return;later(x[0],function(){busy=true;try{x[1]();}catch(e){}setTimeout(function(){busy=false;},0);},60);}).observe(el,{childList:true,subtree:true});});
+  tidyPipeline();tidyLeads();tidyBiz();
+  var k=0,iv=setInterval(function(){mountMk();tidyPipeline();tidyLeads();tidyBiz();if(++k>12)clearInterval(iv);},600);
+  window.vsMarketing={render:renderMk};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+<!-- ═══════════════ /VS SIMPLE + MARKETING 2026-12-11 ═══════════════ -->
 </body>
 </html>
