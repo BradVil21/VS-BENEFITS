@@ -95,6 +95,21 @@ module.exports = async (req, res) => {
   if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = {}; } }
   d = d || {};
 
+  // 2026-12-11: partial (not-submitted) form captures are OFF. Bradley only wants a
+  // lead once the visitor finishes the form: phone-only abandons were mostly not
+  // real people. Finished forms still arrive through /api/lead-sync, and phone
+  // calls (missed calls via the GHL webhook, the Voice AI via /api/voice-lead)
+  // are untouched. The only thing still accepted here is a deliberate signup that
+  // uses this endpoint as its submit (the open-enrollment reminder box).
+  // To turn partial capture back on, set CAPTURE_PARTIAL_LEADS=1 in Vercel.
+  {
+    const completedSignup = d.capture === "oe-reminder";
+    if (!completedSignup && process.env.CAPTURE_PARTIAL_LEADS !== "1") {
+      res.status(200).json({ ok: true, skipped: "partial_capture_off" });
+      return;
+    }
+  }
+
   // Blocked people (api/_lib.js guardBanned): checked here on the server, so a
   // ban holds even when the edge lets a request through or they change network.
   if (await L.guardBanned(req, res, d)) return;

@@ -15137,6 +15137,21 @@ try{(function(){
 
 
 
+
+/* VSAPI (2026-12-11): a small door for the add-on screens at the end of the file
+   (Analytics, pipeline filters, follow-up outcomes). Reads and writes go through
+   the same getLeads/saveLeads the portal uses, so the Firebase sync is unchanged. */
+try{window.VSAPI={
+  getLeads:function(){return getLeads();},
+  saveLeads:function(v){return saveLeads(v);},
+  openLead:function(id){var c=getLeads().filter(function(x){return x.id===id;})[0];if(c)czOpenModal(c);},
+  go:function(t){switchTab(t);},
+  addTab:function(name,title){if(ALL_TABS.indexOf(name)<0)ALL_TABS.push(name);TAB_TITLES[name]=title;},
+  src:function(s){try{return czSourceLabel(s);}catch(e){return s||"";}},
+  kind:function(c){try{return window.vsLeadKind?window.vsLeadKind(c):"own";}catch(e){return "own";}},
+  fu:function(c){try{return czFU(c);}catch(e){return null;}},
+  refresh:function(){try{czBadges();}catch(e){}try{czFollowups();}catch(e){}try{czPipeline();}catch(e){}try{czDashboard();}catch(e){}}
+};}catch(e){}
 })();
 
 
@@ -15627,7 +15642,7 @@ html body #sidebar-nav > .sidebar-nav-item.vsg-hide{display:none!important}
   "use strict";
   /* Groups, in the order they appear. Tabs not listed here land in "More" so nothing ever disappears. */
   var GROUPS=[
-    {id:"today",  label:null,          tabs:["dashboard","mytasks"]},
+    {id:"today",  label:null,          tabs:["dashboard","insights","mytasks"]},
     {id:"sell",   label:"Sell",        tabs:["followups","pipeline","closing","leads","bizleads"]},
     {id:"clients",label:"Clients",     tabs:["accounts","assist","support","applist"]},
     {id:"grow",   label:"Grow",        tabs:["ads","affiliates","partners"]},
@@ -15936,7 +15951,7 @@ html:not(.dark) body main#main-content .cz-col-head{background:transparent!impor
 <script id="vs-theme-2026-12-js">
 (function(){
   "use strict";
-  var GROUP_OF={dashboard:"Today",mytasks:"Today",followups:"Sell",pipeline:"Sell",closing:"Sell",leads:"Sell",bizleads:"Sell",
+  var GROUP_OF={dashboard:"Today",insights:"Today",mytasks:"Today",followups:"Sell",pipeline:"Sell",closing:"Sell",leads:"Sell",bizleads:"Sell",
     accounts:"Clients",assist:"Clients",support:"Clients",applist:"Clients",ads:"Grow",affiliates:"Grow",partners:"Grow",
     apps:"Results",milestones:"Results",bonus:"Results",winback:"Results",trash:"Admin",blocked:"Admin",settings:"Admin"};
   var isMac=/Mac|iPhone|iPad/.test(navigator.platform);
@@ -15979,5 +15994,433 @@ html:not(.dark) body main#main-content .cz-col-head{background:transparent!impor
 })();
 </script>
 <!-- ═══════════════ /VS THEME 2026-12-11 ═══════════════ -->
+
+<!-- ═══════════════ VS GROWTH 2026-12-11 — Analytics tab, dashboard snapshot, pipeline filters, follow-up outcomes ═══════════════
+     Reads/writes leads only through window.VSAPI (same getLeads/saveLeads + Firebase sync as the rest of the portal).
+     Remove this block (and the VSAPI line in the main script) to revert. -->
+<style id="vs-growth-2026-12">
+.vg{font-family:Inter,system-ui,sans-serif;color:#101828}
+.vg *{box-sizing:border-box}
+.vg-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:0 0 18px}
+.vg-h h2{font-size:26px;font-weight:750;letter-spacing:-.02em;margin:0 0 4px;color:#101828}
+.vg-h p{margin:0;color:#667085;font-size:14px}
+.vg-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vg-seg{display:inline-flex;background:#fff;border:1px solid #e4e7ec;border-radius:9px;padding:3px;gap:2px}
+.vg-seg button{all:unset;cursor:pointer;white-space:nowrap;padding:6px 11px;border-radius:6px;font-size:13px;font-weight:600;color:#475467}
+.vg-seg button:hover{background:#f2f4f7}
+.vg-seg button.on{background:#0b2346;color:#fff}
+.vg select{height:36px;border:1px solid #e4e7ec;border-radius:8px;background:#fff;padding:0 30px 0 10px;font:600 13px Inter,system-ui,sans-serif;color:#344054}
+.vg-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.vg-k{background:#fff;border:1px solid #e4e7ec;border-radius:12px;padding:14px 16px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.vg-k .l{font-size:12px;font-weight:600;color:#667085;margin:0 0 6px}
+.vg-k .v{font-size:26px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.vg-k .d{margin-top:6px;font-size:12px;color:#667085;font-variant-numeric:tabular-nums}
+.vg-k .d b{font-weight:700}.vg-up{color:#067647}.vg-dn{color:#b42318}.vg-flat{color:#667085}
+.vg-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin:0 0 14px}
+.vg-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:0 0 14px}
+.vg-c{background:#fff;border:1px solid #e4e7ec;border-radius:12px;padding:16px 18px;box-shadow:0 1px 2px rgba(16,24,40,.05);min-width:0}
+.vg-c h3{font-size:15px;font-weight:700;margin:0 0 2px;color:#101828}
+.vg .vg-c .sub,#p-insights .vg-h p,.vg .vg-note{font-weight:400!important;color:#667085!important}
+.vg-c .sub{font-size:12.5px;color:#667085;margin:0 0 12px}
+.vg-leg{display:flex;gap:14px;font-size:12px;color:#475467;margin:0 0 8px}
+.vg-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.vg-chart svg{display:block;width:100%;height:auto}
+.vg-chart .bar{transition:opacity .1s}.vg-chart .grp:hover .bar{opacity:.8}
+.vg-fun{display:flex;flex-direction:column;gap:9px}
+.vg-fun .r{display:grid;grid-template-columns:110px 1fr 92px;gap:10px;align-items:center;font-size:13px}
+.vg-fun .t{height:26px;background:#f2f4f7;border-radius:6px;overflow:hidden}
+.vg-fun .t span{display:block;height:100%;background:#1e5ab0;border-radius:6px}
+.vg-fun .n{text-align:right;font-variant-numeric:tabular-nums;color:#344054}.vg-fun .n small{color:#667085;font-weight:500}
+.vg-tbl{width:100%;border-collapse:collapse;font-size:13px}
+.vg-tbl th{text-align:left;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#667085;padding:8px 10px;border-bottom:1px solid #e4e7ec;background:#f9fafb;white-space:nowrap}
+.vg-tbl td{padding:9px 10px;border-bottom:1px solid #f2f4f7;font-variant-numeric:tabular-nums;color:#344054;white-space:nowrap}
+.vg-tbl td:first-child{color:#101828;font-weight:600;white-space:normal}
+.vg-tbl th.n,.vg-tbl td.n{text-align:right}
+.vg-tbl tr.click{cursor:pointer}.vg-tbl tr.click:hover td{background:#f9fafb}
+.vg-rate{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
+.vg-rate .b{width:60px;height:6px;background:#f2f4f7;border-radius:3px;overflow:hidden}.vg-rate .b span{display:block;height:100%;background:#0e9f8f}
+.vg-list{display:flex;flex-direction:column;gap:8px;font-size:13px}
+.vg-list .r{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.vg-list .r .bar{flex:1;height:6px;background:#f2f4f7;border-radius:3px;overflow:hidden;margin:0 8px}.vg-list .r .bar span{display:block;height:100%;background:#98a2b3}
+.vg-list .r b{font-variant-numeric:tabular-nums}
+.vg-fh{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vg-fh button{all:unset;cursor:pointer;border:1px solid #e4e7ec;border-radius:10px;padding:10px 12px}
+.vg-fh button:hover{background:#f9fafb}
+.vg-fh .v{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums}.vg-fh .l{font-size:12px;color:#667085}
+.vg-note{font-size:12px;color:#667085;margin:4px 0 0}
+.vg-empty{padding:24px;text-align:center;color:#667085;font-size:13.5px}
+.vg-link{all:unset;cursor:pointer;color:#1e5ab0;font-weight:600;font-size:13px}
+.vg-link:hover{text-decoration:underline}
+/* dashboard snapshot */
+#vg-dash{margin:16px 0 4px}
+#vg-dash .vg-c{padding:16px 18px}
+#vg-dash .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}
+#vg-dash .mk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 12px}
+#vg-dash .mk .l{font-size:12px;color:#667085;font-weight:600}
+#vg-dash .mk .v{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums}
+#vg-dash .mk .d{font-size:12px}
+#vg-dash .two{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start}
+/* pipeline filter bar */
+#vgf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px;padding:10px 12px;background:#fff;border:1px solid #e4e7ec;border-radius:12px;font-family:Inter,system-ui,sans-serif}
+#vgf .lab{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#98a2b3;margin-right:2px}
+#vgf select{height:32px;border:1px solid #e4e7ec;border-radius:8px;background:#fff;padding:0 26px 0 9px;font:600 12.5px Inter,system-ui,sans-serif;color:#344054}
+#vgf select.on{border-color:#1e5ab0;background:#eef3fb;color:#0b2346}
+#vgf label.ck{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid #e4e7ec;border-radius:8px;font-size:12.5px;font-weight:600;color:#344054;cursor:pointer;user-select:none}
+#vgf label.ck.on{border-color:#1e5ab0;background:#eef3fb;color:#0b2346}
+#vgf label.ck input{margin:0;accent-color:#1e5ab0}
+#vgf .sp{flex:1}
+#vgf .cnt{font-size:12.5px;color:#667085;font-variant-numeric:tabular-nums}
+#vgf .clr{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:#1e5ab0;padding:0 4px}
+#p-pipeline .cz-card.vgf-hide{display:none!important}
+#p-pipeline .vgf-shown{white-space:nowrap;margin-left:6px;font-size:11px;font-weight:700;color:#1e5ab0;background:#eef3fb;border-radius:999px;padding:1px 7px}
+/* compact cards */
+#p-pipeline.vgf-compact .cz-card{padding-top:10px!important;padding-bottom:10px!important}
+#p-pipeline.vgf-compact .cz-card .pc-acts,#p-pipeline.vgf-compact .cz-card .czd-kill,#p-pipeline.vgf-compact .cz-card .czd-sold{display:none!important}
+#p-pipeline.vgf-compact .cz-card:hover .pc-acts{display:flex!important}
+html body main#main-content #p-pipeline .cz-card.vgf-late{border-left:3px solid #d92d20!important}
+html body main#main-content #p-pipeline .cz-card.vgf-today{border-left:3px solid #f79009!important}
+html body main#main-content #vgf select{width:auto!important;min-width:0!important;max-width:170px!important;flex:0 0 auto!important}
+/* follow-up outcome popover */
+#vgo{position:fixed;z-index:100001;width:340px;background:#fff;border:1px solid #e4e7ec;border-radius:12px;box-shadow:0 16px 40px rgba(16,24,40,.18);padding:12px;font-family:Inter,system-ui,sans-serif;display:none}
+#vgo.open{display:block}
+#vgo h4{margin:0 0 2px;font-size:14px;color:#101828}
+#vgo .vgo-s{font-size:12px;color:#667085;margin:0 0 10px}
+#vgo .vgo-g{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#98a2b3;margin:10px 0 6px}
+#vgo .vgo-r{display:flex;flex-wrap:wrap;gap:6px;border:0;padding:0;margin:0;background:none;box-shadow:none}
+#vgo button{all:unset;cursor:pointer;box-sizing:border-box;padding:7px 10px;border:1px solid #e4e7ec;border-radius:8px;font-size:12.5px;font-weight:600;color:#344054;background:#fff}
+#vgo button:hover{background:#f2f4f7}
+#vgo button.pri{background:#0b2346;border-color:#0b2346;color:#fff}
+#vgo button.pri:hover{background:#16447f}
+#vgo input[type=date]{height:32px;border:1px solid #e4e7ec;border-radius:8px;padding:0 8px;font:13px Inter,system-ui,sans-serif}
+#vgo .vgo-x{position:absolute;top:8px;right:10px;border:0;padding:2px 6px;color:#98a2b3}
+.vg-tries{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;color:#b54708;background:#fffaeb;border:1px solid #fedf89;border-radius:999px;padding:0 7px;vertical-align:1px}
+#vg-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100002;background:#101828;color:#fff;padding:10px 14px;border-radius:10px;font:600 13px Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25);display:none}
+@media(max-width:1200px){.vg-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.vg-grid,.vg-grid3{grid-template-columns:1fr}}
+@media(max-width:700px){.vg-seg button{padding:6px 7px;font-size:12px}.vg-kpis,#vg-dash .mk{grid-template-columns:repeat(2,minmax(0,1fr))}#vg-dash .two{grid-template-columns:1fr}.vg-fun .r{grid-template-columns:90px 1fr 70px}}
+html.dark .vg,html.dark .vg-h h2,html.dark .vg-c h3{color:#f0f4fa}
+html.dark .vg-k,html.dark .vg-c,html.dark #vgf,html.dark #vgo{background:#162030;border-color:#253a54;color:#f0f4fa}
+html.dark .vg-tbl th{background:#1a2738;border-color:#253a54}html.dark .vg-tbl td{border-color:#1e3048;color:#b8cce4}
+</style>
+<script id="vs-growth-2026-12-js">
+(function(){
+"use strict";
+var D=864e5;
+function A(){return window.VSAPI;}
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function ymd(ms){var d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function today(){return ymd(Date.now());}
+function addDays(n){return ymd(Date.now()+n*D);}
+function startOfDay(ms){var d=new Date(ms);d.setHours(0,0,0,0);return d.getTime();}
+function lsGet(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function fmtN(n){return Number(n||0).toLocaleString("en-US");}
+function fmt$(n){return "$"+Math.round(n||0).toLocaleString("en-US");}
+function pct(a,b){return b?Math.round(a/b*100):0;}
+function fmtDur(ms){if(ms==null||isNaN(ms))return "–";var m=ms/60e3;if(m<1)return "<1 min";if(m<60)return Math.round(m)+" min";var h=m/60;if(h<24)return (h<10?h.toFixed(1):Math.round(h))+" hrs";return (h/24).toFixed(1)+" days";}
+function median(a){if(!a.length)return null;a=a.slice().sort(function(x,y){return x-y;});var m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
+
+/* ── lead facts ── */
+var OPEN=["new_lead","follow_up","appointment_scheduled","quoted","pending_approval","sixty_plus","open_enrollment","affordable_care_act"];
+var LOST=["dead","no_longer_interested","disqualified","ghosted","declined"];
+var STAGE_NAME={new_lead:"New",follow_up:"Contacted",appointment_scheduled:"Appointment",quoted:"Quoted",pending_approval:"Pending approval",sixty_plus:"Nurture (60+ days)",open_enrollment:"Open enrollment",affordable_care_act:"ACA",sold:"Sold",dead:"Dead",no_longer_interested:"Not interested",disqualified:"Disqualified",ghosted:"Ghosted",declined:"Declined"};
+function created(c){return Number(c.created)||(c.createdAt?Date.parse(c.createdAt):0)||0;}
+function stage(c){return c.stage||"new_lead";}
+function isSold(c){return stage(c)==="sold"||!!c.soldAt;}
+function soldAt(c){return Number(c.soldAt)||(stage(c)==="sold"?(Number(c.updated)||created(c)):0);}
+function isLost(c){return LOST.indexOf(stage(c))>=0;}
+function isOpen(c){return OPEN.indexOf(stage(c))>=0;}
+function contacted(c){return !!c.firstDialAt||stage(c)!=="new_lead"||(Array.isArray(c.activity)&&c.activity.some(function(a){return /call|text|email|meeting/.test(a.type);}));}
+function apptOrBetter(c){return !!c.apptDate||["appointment_scheduled","quoted","pending_approval","sold"].indexOf(stage(c))>=0;}
+function quotedOrBetter(c){return Number(c.quoteValue)>0||["quoted","pending_approval","sold"].indexOf(stage(c))>=0;}
+function val(c){var v=Number(c.quoteValue);if(!v&&c.value!=null)v=parseFloat(String(c.value).replace(/[^0-9.]/g,""));return v||0;}
+function srcOf(c){var s=String(c.source||"").trim();return s?A().src(s):"No source";}
+function kind(c){return A().kind(c);}
+function fuState(c){
+  var f=null;try{f=A().fu?A().fu(c):null;}catch(e){}
+  if(f){if(f.key==="overdue")return "late";if(f.key==="today")return "today";if(f.key==="upcoming")return f.days<=7?"week":"later";return (isOpen(c)&&!c.followUpDue)?"none":null;}
+  if(!isOpen(c))return null;var d=c.followUpDue;if(!d)return "none";var t=today();return d<t?"late":d===t?"today":d<=addDays(7)?"week":"later";}
+function leads(){try{return (A().getLeads()||[]).filter(function(c){return c&&!c.deleted&&!c.trashed;});}catch(e){return [];}}
+
+/* ── range + filters ── */
+var RANGES=[["7","7 days"],["30","30 days"],["90","90 days"],["ytd","This year"],["all","All time"]];
+function rangeMs(r){var now=Date.now(),end=now;if(r==="all")return{from:0,to:end,prevFrom:null,prevTo:null,days:null};
+  if(r==="ytd"){var y=new Date(new Date().getFullYear(),0,1).getTime();return{from:y,to:end,prevFrom:null,prevTo:null,days:Math.ceil((end-y)/D)};}
+  var n=Number(r)||30,from=startOfDay(now)-(n-1)*D;return{from:from,to:end,prevFrom:from-n*D,prevTo:from,days:n};}
+function srcFilterFn(f){if(!f||f==="all")return function(){return true;};if(f==="own")return function(c){return kind(c)==="own";};if(f==="agency")return function(c){return kind(c)==="agency";};return function(c){return srcOf(c)===f;};}
+
+function stats(all,from,to){
+  var inR=all.filter(function(c){var t=created(c);return t>=from&&t<to;});
+  var soldR=all.filter(function(c){var t=soldAt(c);return isSold(c)&&t>=from&&t<to;});
+  var dials=inR.filter(function(c){return c.firstDialAt&&kind(c)==="own";}).map(function(c){return Math.max(0,c.firstDialAt-created(c));});
+  return{leads:inR.length,contacted:inR.filter(contacted).length,appt:inR.filter(apptOrBetter).length,quoted:inR.filter(quotedOrBetter).length,
+    cohortSold:inR.filter(isSold).length,sales:soldR.length,value:soldR.reduce(function(s,c){return s+val(c);},0),speed:median(dials),inR:inR,soldR:soldR};
+}
+function delta(cur,prev,better,fmt){
+  if(prev==null)return "";
+  if(!prev&&!cur)return '<span class="vg-flat">same as previous period</span>';
+  var diff=cur-prev,up=diff>0,good=better==="down"?!up:up,cls=diff===0?"vg-flat":(good?"vg-up":"vg-dn");
+  var txt=fmt?fmt(Math.abs(diff)):(prev?Math.round(Math.abs(diff)/prev*100)+"%":fmtN(Math.abs(diff)));
+  return '<span class="'+cls+'"><b>'+(diff===0?"–":(up?"▲ ":"▼ ")+txt)+'</b></span> vs previous';
+}
+
+/* ── chart (inline SVG, two series) ── */
+function buckets(r,from,to){
+  var days=(to-from)/D,unit=days<=31?"day":days<=200?"week":"month",out=[],t;
+  if(unit==="day"){for(t=startOfDay(from);t<to;t+=D)out.push({s:t,e:t+D,l:new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric"})});}
+  else if(unit==="week"){var d=new Date(startOfDay(from));d.setDate(d.getDate()-((d.getDay()+6)%7));for(t=d.getTime();t<to;t+=7*D)out.push({s:t,e:t+7*D,l:new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric"})});}
+  else{var m=new Date(from);m=new Date(m.getFullYear(),m.getMonth(),1);while(m.getTime()<to){var n=new Date(m.getFullYear(),m.getMonth()+1,1);out.push({s:m.getTime(),e:n.getTime(),l:m.toLocaleDateString("en-US",{month:"short",year:"2-digit"})});m=n;}}
+  return{unit:unit,list:out};
+}
+function chartSVG(all,from,to,h){
+  if(!from){var mn=Math.min.apply(null,all.map(created).filter(Boolean).concat([Date.now()]));from=mn;}
+  var b=buckets(null,from,to),L=b.list;if(!L.length)return '<div class="vg-empty">No data in this range.</div>';
+  L.forEach(function(x){x.a=0;x.b=0;});
+  all.forEach(function(c){var t=created(c),s=soldAt(c);for(var i=0;i<L.length;i++){if(t>=L[i].s&&t<L[i].e)L[i].a++;if(isSold(c)&&s>=L[i].s&&s<L[i].e)L[i].b++;}});
+  var W=720,H=h||200,pl=30,pb=22,pt=8,iw=W-pl-8,ih=H-pt-pb,max=Math.max(4,Math.max.apply(null,L.map(function(x){return x.a;})));
+  var step=Math.pow(10,Math.floor(Math.log10(max)));var nice=Math.ceil(max/step)*step;if(nice/step<=2)step/=2;max=nice;
+  var gw=iw/L.length,bw=Math.max(2,Math.min(18,gw*0.36)),s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Leads and sales over time">';
+  for(var v=0;v<=max;v+=step){var y=pt+ih-ih*v/max;s+='<line x1="'+pl+'" x2="'+(W-8)+'" y1="'+y+'" y2="'+y+'" stroke="#eef0f3"/><text x="'+(pl-6)+'" y="'+(y+3.5)+'" text-anchor="end" font-size="10" fill="#98a2b3">'+v+'</text>';}
+  var every=Math.ceil(L.length/8);
+  L.forEach(function(x,i){var cx=pl+gw*i+gw/2,ha=ih*x.a/max,hb=ih*x.b/max;
+    s+='<g class="grp"><title>'+esc(x.l)+': '+x.a+' leads, '+x.b+' sold</title><rect x="'+(cx-gw/2)+'" y="'+pt+'" width="'+gw+'" height="'+ih+'" fill="transparent"/>'+
+      '<rect class="bar" x="'+(cx-bw-1)+'" y="'+(pt+ih-ha)+'" width="'+bw+'" height="'+ha+'" rx="2" fill="#1e5ab0"/>'+
+      '<rect class="bar" x="'+(cx+1)+'" y="'+(pt+ih-hb)+'" width="'+bw+'" height="'+hb+'" rx="2" fill="#0e9f8f"/></g>';
+    if(i%every===0)s+='<text x="'+cx+'" y="'+(H-6)+'" text-anchor="middle" font-size="10" fill="#98a2b3">'+esc(x.l)+'</text>';});
+  return s+'</svg>';
+}
+
+/* ══════════ ANALYTICS TAB ══════════ */
+var AV=lsGet("vg_an",{r:"30",src:"all"});
+var ICON='<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;display:inline-block;vertical-align:-.14em" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 3 5-6"/><circle cx="18" cy="8" r="1"/></svg>';
+function mountTab(){
+  var nav=$("sidebar-nav"),main=$("main-content");if(!nav||!main||!A())return false;
+  if(!nav.querySelector('[data-tab="insights"]')){
+    var b=document.createElement("button");b.className="sidebar-nav-item";b.type="button";b.setAttribute("data-tab","insights");
+    b.innerHTML='<span class="sni-icon">'+ICON+'</span><span class="sni-label">Analytics</span>';
+    var after=nav.querySelector('.sidebar-nav-item[data-tab="dashboard"]');if(after)after.insertAdjacentElement("afterend",b);else nav.appendChild(b);
+    b.addEventListener("click",function(e){e.preventDefault();e.stopImmediatePropagation();A().go("insights");},true);
+  }
+  if(!$("p-insights")){var p=document.createElement("div");p.className="panel";p.id="p-insights";main.appendChild(p);
+    new MutationObserver(function(){if(p.classList.contains("active"))renderAnalytics();}).observe(p,{attributes:true,attributeFilter:["class"]});}
+  A().addTab("insights","Analytics");
+  return true;
+}
+function renderAnalytics(){
+  var p=$("p-insights");if(!p)return;
+  var all=leads(),f=srcFilterFn(AV.src),L=all.filter(f),R=rangeMs(AV.r);
+  var cur=stats(L,R.from,R.to),prev=R.prevFrom!=null?stats(L,R.prevFrom,R.prevTo):null;
+  var srcs={};all.forEach(function(c){var s=srcOf(c);srcs[s]=(srcs[s]||0)+1;});
+  var srcOpts=Object.keys(srcs).sort(function(a,b){return srcs[b]-srcs[a];});
+  var h='<div class="vg"><div class="vg-h"><div><h2>Analytics</h2><p>How leads come in, how fast you reach them, and what turns into sales.</p></div><div class="vg-ctl">'+
+    '<div class="vg-seg" role="group" aria-label="Date range">'+RANGES.map(function(r){return '<button type="button" data-r="'+r[0]+'" class="'+(AV.r===r[0]?"on":"")+'">'+r[1]+'</button>';}).join("")+'</div>'+
+    '<select aria-label="Lead source" data-src><option value="all">All sources</option><option value="own"'+(AV.src==="own"?" selected":"")+'>Own leads only</option><option value="agency"'+(AV.src==="agency"?" selected":"")+'>Agency leads only</option><optgroup label="Source">'+
+    srcOpts.map(function(s){return '<option value="'+esc(s)+'"'+(AV.src===s?" selected":"")+'>'+esc(s)+' ('+srcs[s]+')</option>';}).join("")+'</optgroup></select></div></div>';
+  var cr=pct(cur.cohortSold,cur.leads),pcr=prev?pct(prev.cohortSold,prev.leads):null;
+  h+='<div class="vg-kpis">'+
+    k("New leads",fmtN(cur.leads),prev&&delta(cur.leads,prev.leads))+
+    k("Reached",pct(cur.contacted,cur.leads)+"%",fmtN(cur.contacted)+" of "+fmtN(cur.leads)+" contacted")+
+    k("Appointments",fmtN(cur.appt),prev&&delta(cur.appt,prev.appt))+
+    k("Sales",fmtN(cur.sales),prev?delta(cur.sales,prev.sales):"closed in this period")+
+    k("Close rate",cr+"%",prev?delta(cr,pcr,"up",function(x){return x+" pts";}):"of leads that came in")+
+    k("Speed to first call",fmtDur(cur.speed),prev&&prev.speed!=null&&cur.speed!=null?delta(Math.round(cur.speed/60e3),Math.round(prev.speed/60e3),"down",function(x){return x+" min";}):"median, own leads")+
+    '</div>';
+  h+='<div class="vg-grid"><div class="vg-c vg-chart"><h3>Leads and sales over time</h3><p class="sub">Bars show leads that came in and sales closed, per '+buckets(null,R.from||Date.now()-90*D,R.to).unit+'.</p>'+
+    '<div class="vg-leg"><span><i style="background:#1e5ab0"></i>Leads</span><span><i style="background:#0e9f8f"></i>Sales</span></div>'+chartSVG(L,R.from,R.to,220)+'</div>'+
+    '<div class="vg-c"><h3>Funnel</h3><p class="sub">Leads that came in during this period, and how far they got.</p><div class="vg-fun">'+
+    fun("Came in",cur.leads,cur.leads)+fun("Reached",cur.contacted,cur.leads)+fun("Appointment",cur.appt,cur.leads)+fun("Quoted",cur.quoted,cur.leads)+fun("Sold",cur.cohortSold,cur.leads)+
+    '</div><p class="vg-note">Sold value in period: <b>'+fmt$(cur.value)+'</b> across '+fmtN(cur.sales)+' sale'+(cur.sales===1?"":"s")+'.</p></div></div>';
+  /* by source */
+  var rows={};cur.inR.forEach(function(c){var s=srcOf(c);var r=rows[s]||(rows[s]={s:s,n:0,c:0,so:0,v:0,d:[]});r.n++;if(contacted(c))r.c++;if(isSold(c)){r.so++;r.v+=val(c);}if(c.firstDialAt)r.d.push(Math.max(0,c.firstDialAt-created(c)));});
+  var rl=Object.keys(rows).map(function(k){return rows[k];}).sort(function(a,b){return b.n-a.n;});
+  h+='<div class="vg-c" style="margin:0 0 14px"><h3>Where your sales come from</h3><p class="sub">Each source, for leads that came in during this period. Click a row to filter.</p>';
+  if(!rl.length)h+='<div class="vg-empty">No leads in this range.</div>';
+  else h+='<div style="overflow-x:auto"><table class="vg-tbl"><thead><tr><th>Source</th><th class="n">Leads</th><th class="n">Reached</th><th class="n">Sold</th><th class="n">Close rate</th><th class="n">Speed to call</th><th class="n">Sold value</th></tr></thead><tbody>'+
+    rl.map(function(r){var c=pct(r.so,r.n);return '<tr class="click" data-pick="'+esc(r.s)+'"><td>'+esc(r.s)+'</td><td class="n">'+r.n+'</td><td class="n">'+pct(r.c,r.n)+'%</td><td class="n">'+r.so+'</td><td class="n"><span class="vg-rate">'+c+'%<span class="b"><span style="width:'+Math.min(100,c*2)+'%"></span></span></span></td><td class="n">'+fmtDur(median(r.d))+'</td><td class="n">'+(r.v?fmt$(r.v):"–")+'</td></tr>';}).join("")+'</tbody></table></div>';
+  h+='</div>';
+  /* lost reasons + pipeline now + follow-up health */
+  var lost={};L.forEach(function(c){if(!isLost(c))return;var t=Number(c.deadAt)||Number(c.updated)||created(c);if(t<R.from||t>=R.to)return;var why=stage(c)==="dead"?(c.deadReason||"Other"):STAGE_NAME[stage(c)]||stage(c);lost[why]=(lost[why]||0)+1;});
+  var ll=Object.keys(lost).sort(function(a,b){return lost[b]-lost[a];}),lmax=ll.length?lost[ll[0]]:1;
+  var pipe={};L.forEach(function(c){if(!isOpen(c))return;var s=stage(c);var r=pipe[s]||(pipe[s]={n:0,v:0});r.n++;r.v+=val(c);});
+  var fh={late:0,today:0,week:0,none:0};L.forEach(function(c){var s=fuState(c);if(s&&fh[s]!=null)fh[s]++;});
+  h+='<div class="vg-grid3"><div class="vg-c"><h3>Why leads were lost</h3><p class="sub">Marked dead or lost during this period.</p>'+
+    (ll.length?'<div class="vg-list">'+ll.slice(0,7).map(function(w){return '<div class="r"><span>'+esc(w)+'</span><span class="bar"><span style="width:'+Math.round(lost[w]/lmax*100)+'%"></span></span><b>'+lost[w]+'</b></div>';}).join("")+'</div>':'<div class="vg-empty">Nothing lost in this range.</div>')+'</div>'+
+    '<div class="vg-c"><h3>Open pipeline right now</h3><p class="sub">Every open lead, by stage.</p><div class="vg-list">'+
+    OPEN.filter(function(s){return pipe[s];}).map(function(s){return '<div class="r"><span>'+esc(STAGE_NAME[s])+'</span><span style="color:#667085;font-size:12px">'+(pipe[s].v?fmt$(pipe[s].v):"")+'</span><b>'+pipe[s].n+'</b></div>';}).join("")+
+    '</div><p class="vg-note"><button type="button" class="vg-link" data-go="pipeline">Open the pipeline →</button></p></div>'+
+    '<div class="vg-c"><h3>Follow-up health</h3><p class="sub">Open leads and their next step, right now.</p><div class="vg-fh">'+
+    '<button type="button" data-go="followups"><div class="v" style="color:#b42318">'+fh.late+'</div><div class="l">Overdue</div></button>'+
+    '<button type="button" data-go="followups"><div class="v" style="color:#b54708">'+fh.today+'</div><div class="l">Due today</div></button>'+
+    '<button type="button" data-go="followups"><div class="v">'+fh.week+'</div><div class="l">Next 7 days</div></button>'+
+    '<button type="button" data-fu-none><div class="v">'+fh.none+'</div><div class="l">No follow-up date</div></button></div></div></div>';
+  h+='<p class="vg-note">Close rate = leads that came in during the period and are now sold. Sales = deals closed during the period, whenever the lead came in. Speed to first call uses your own leads only.</p></div>';
+  p.innerHTML=h;
+  p.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){AV.r=b.getAttribute("data-r");lsSet("vg_an",AV);renderAnalytics();};});
+  var sel=p.querySelector("[data-src]");if(sel)sel.onchange=function(){AV.src=sel.value;lsSet("vg_an",AV);renderAnalytics();};
+  p.querySelectorAll("[data-pick]").forEach(function(tr){tr.onclick=function(){AV.src=tr.getAttribute("data-pick");lsSet("vg_an",AV);renderAnalytics();window.scrollTo(0,0);};});
+  p.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){A().go(b.getAttribute("data-go"));};});
+  var nf=p.querySelector("[data-fu-none]");if(nf)nf.onclick=function(){PF.fu="none";lsSet("vg_pf",PF);A().go("pipeline");};
+  function k(l,v,d){return '<div class="vg-k"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="d">'+(d||"&nbsp;")+'</div></div>';}
+  function fun(l,n,base){var w=base?Math.max(n?2:0,Math.round(n/base*100)):0;return '<div class="r"><span>'+l+'</span><span class="t"><span style="width:'+w+'%"></span></span><span class="n">'+fmtN(n)+' <small>'+(base?pct(n,base)+"%":"")+'</small></span></div>';}
+}
+
+/* ══════════ DASHBOARD SNAPSHOT ══════════ */
+function renderDash(){
+  var wrap=$("d3-wrap")||$("p-dashboard");if(!wrap||!A())return;
+  var box=$("vg-dash");
+  if(!box){box=document.createElement("div");box.id="vg-dash";box.className="vg";}
+  var tiles=wrap.querySelector(".od-tiles");
+  if(tiles){if(tiles.nextElementSibling!==box)tiles.insertAdjacentElement("afterend",box);}
+  else if(box.parentNode!==wrap)wrap.insertBefore(box,wrap.firstChild);
+  var all=leads(),R=rangeMs("30"),cur=stats(all,R.from,R.to),prev=stats(all,R.prevFrom,R.prevTo);
+  var cr=pct(cur.cohortSold,cur.leads),pcr=pct(prev.cohortSold,prev.leads);
+  var rows={};cur.inR.forEach(function(c){var s=srcOf(c);var r=rows[s]||(rows[s]={s:s,n:0,so:0});r.n++;if(isSold(c))r.so++;});
+  var rl=Object.keys(rows).map(function(k){return rows[k];}).sort(function(a,b){return b.so-a.so||b.n-a.n;}).slice(0,5),mx=rl.length?Math.max.apply(null,rl.map(function(r){return r.n;})):1;
+  var html='<div class="vg-c"><div class="top"><div><h3 style="margin:0">Last 30 days</h3><div style="font-size:12.5px;color:#667085">Compared with the 30 days before</div></div><button type="button" class="vg-link" data-go="insights">Full analytics →</button></div>'+
+    '<div class="mk">'+mk("New leads",fmtN(cur.leads),delta(cur.leads,prev.leads))+mk("Sales",fmtN(cur.sales),delta(cur.sales,prev.sales))+
+    mk("Close rate",cr+"%",delta(cr,pcr,"up",function(x){return x+" pts";}))+mk("Speed to first call",fmtDur(cur.speed),(cur.speed!=null&&prev.speed!=null)?delta(Math.round(cur.speed/60e3),Math.round(prev.speed/60e3),"down",function(x){return x+" min";}):"median, own leads")+'</div>'+
+    '<div class="two"><div class="vg-chart"><div class="vg-leg"><span><i style="background:#1e5ab0"></i>Leads</span><span><i style="background:#0e9f8f"></i>Sales</span><span style="color:#98a2b3">per week, last 12 weeks</span></div>'+chartSVG(all,startOfDay(Date.now())-83*D,Date.now(),170)+'</div>'+
+    '<div><div style="font-size:13px;font-weight:700;margin:0 0 8px">Top sources (30 days)</div><div class="vg-list">'+
+    (rl.length?rl.map(function(r){return '<div class="r"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46%">'+esc(r.s)+'</span><span class="bar"><span style="width:'+Math.round(r.n/mx*100)+'%;background:#1e5ab0"></span></span><b>'+r.n+'</b><span style="color:#0e9f8f;font-weight:700;width:58px;text-align:right">'+r.so+' sold</span></div>';}).join(""):'<div class="vg-empty">No leads yet.</div>')+
+    '</div></div></div></div>';
+  if(box.getAttribute("data-h")!==String(html.length)+cur.leads+cur.sales){box.innerHTML=html;box.setAttribute("data-h",String(html.length)+cur.leads+cur.sales);
+    box.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){A().go(b.getAttribute("data-go"));};});}
+  function mk(l,v,d){return '<div><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="d">'+d+'</div></div>';}
+}
+
+/* ══════════ PIPELINE FILTERS ══════════ */
+var PF=lsGet("vg_pf",{src:"all",came:"any",fu:"any",quote:false,stale:false,compact:false});
+function pfActive(){return PF.src!=="all"||PF.came!=="any"||PF.fu!=="any"||PF.quote||PF.stale;}
+function pfPass(c){
+  if(PF.src!=="all"&&!srcFilterFn(PF.src)(c))return false;
+  if(PF.came!=="any"){var n={today:1,"7":7,"30":30,"90":90}[PF.came]||0;if(created(c)<startOfDay(Date.now())-(n-1)*D)return false;}
+  if(PF.fu!=="any"){var s=fuState(c);if(PF.fu==="week"){if(["late","today","week"].indexOf(s)<0)return false;}else if(s!==PF.fu)return false;}
+  if(PF.quote&&!(val(c)>0))return false;
+  if(PF.stale){var lc=c.lastContact?Date.parse(c.lastContact+"T12:00:00"):created(c);if(Date.now()-lc<7*D)return false;}
+  return true;
+}
+var pfBusy=false;
+function applyPipeline(){
+  var p=$("p-pipeline");if(!p||pfBusy||!A())return;pfBusy=true;
+  try{
+    var cards=p.querySelectorAll(".cz-card[data-cz-card]");if(!cards.length){pfBusy=false;return;}
+    var bar=$("vgf");
+    if(!bar||!p.contains(bar)){bar=buildBar();var board=cards[0].closest(".cz-col");board=board&&board.parentElement;
+      var anchor=board;while(anchor&&anchor.parentElement&&anchor.parentElement!==p&&anchor.parentElement.children.length===1)anchor=anchor.parentElement;
+      if(anchor&&anchor.parentElement)anchor.parentElement.insertBefore(bar,anchor);else p.insertBefore(bar,p.firstChild);}
+    p.classList.toggle("vgf-compact",!!PF.compact);
+    var map={};leads().forEach(function(c){map[c.id]=c;});
+    var shown=0,total=0,act=pfActive();
+    cards.forEach(function(el){var c=map[el.getAttribute("data-cz-card")];if(!c)return;
+      var vis=window.getComputedStyle(el).display!=="none"||el.classList.contains("vgf-hide");if(!vis)return;total++;
+      var ok=!act||pfPass(c);if(ok)shown++;
+      if(el.classList.contains("vgf-hide")!==!ok)el.classList.toggle("vgf-hide",!ok);
+      var s=fuState(c);el.classList.toggle("vgf-late",s==="late");el.classList.toggle("vgf-today",s==="today");});
+    p.querySelectorAll(".cz-col").forEach(function(col){var hd=col.querySelector(".cz-col-head");if(!hd)return;var tag=hd.querySelector(".vgf-shown");
+      if(!act){if(tag)tag.remove();return;}
+      var n=Array.prototype.filter.call(col.querySelectorAll(".cz-card[data-cz-card]"),function(x){return !x.classList.contains("vgf-hide");}).length;
+      if(!tag){tag=document.createElement("span");tag.className="vgf-shown";var t=hd.querySelector(".cz-row")||hd;t.appendChild(tag);}
+      var txt=n+" match";if(tag.textContent!==txt)tag.textContent=txt;});
+    var cnt=bar.querySelector(".cnt"),ct=act?("Showing "+shown+" of "+total):(total+" leads");if(cnt.textContent!==ct)cnt.textContent=ct;
+    bar.querySelector(".clr").style.display=act?"":"none";
+  }catch(e){}
+  pfBusy=false;
+}
+function buildBar(){
+  var srcs={};leads().forEach(function(c){var s=srcOf(c);srcs[s]=(srcs[s]||0)+1;});
+  var b=document.createElement("div");b.id="vgf";
+  b.innerHTML='<span class="lab">Filter</span>'+
+    '<select data-k="src" aria-label="Source"><option value="all">All sources</option><option value="own">Own leads</option><option value="agency">Agency leads</option><optgroup label="Source">'+
+      Object.keys(srcs).sort(function(a,c){return srcs[c]-srcs[a];}).map(function(s){return '<option value="'+esc(s)+'">'+esc(s)+'</option>';}).join("")+'</optgroup></select>'+
+    '<select data-k="came" aria-label="Came in"><option value="any">Came in: any time</option><option value="today">Came in today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>'+
+    '<select data-k="fu" aria-label="Follow-up"><option value="any">Follow-up: any</option><option value="late">Overdue</option><option value="today">Due today</option><option value="week">Due this week</option><option value="none">No follow-up date</option></select>'+
+    '<label class="ck"><input type="checkbox" data-k="quote"> Has a quote</label>'+
+    '<label class="ck"><input type="checkbox" data-k="stale"> Untouched 7+ days</label>'+
+    '<button type="button" class="clr">Clear filters</button><span class="sp"></span><span class="cnt"></span>'+
+    '<label class="ck" title="Hide the action buttons until you hover a card"><input type="checkbox" data-k="compact"> Compact</label>';
+  function sync(){b.querySelectorAll("[data-k]").forEach(function(i){var k=i.getAttribute("data-k");if(i.type==="checkbox"){i.checked=!!PF[k];i.parentElement.classList.toggle("on",!!PF[k]&&k!=="compact");}else{if(k==="src"&&PF.src!=="all"&&!i.querySelector('option[value="'+CSS.escape(PF.src)+'"]'))PF.src="all";i.value=PF[k];i.classList.toggle("on",PF[k]!=="all"&&PF[k]!=="any");}});}
+  b.addEventListener("change",function(e){var i=e.target,k=i.getAttribute&&i.getAttribute("data-k");if(!k)return;PF[k]=i.type==="checkbox"?i.checked:i.value;lsSet("vg_pf",PF);sync();applyPipeline();});
+  b.querySelector(".clr").onclick=function(){PF.src="all";PF.came="any";PF.fu="any";PF.quote=false;PF.stale=false;lsSet("vg_pf",PF);sync();applyPipeline();};
+  sync();return b;
+}
+
+/* ══════════ FOLLOW-UP OUTCOMES ══════════ */
+var pop=null,popId=null,toastT=null;
+function toast(t){var el=$("vg-toast");if(!el){el=document.createElement("div");el.id="vg-toast";el.setAttribute("role","status");document.body.appendChild(el);}el.textContent=t;el.style.display="block";clearTimeout(toastT);toastT=setTimeout(function(){el.style.display="none";},2600);}
+function writeLead(id,fn){var arr=A().getLeads()||[];var i=-1;for(var j=0;j<arr.length;j++)if(arr[j].id===id){i=j;break;}if(i<0)return null;fn(arr[i]);arr[i].updated=Date.now();A().saveLeads(arr);setTimeout(function(){A().refresh();},30);return arr[i];}
+function logCall(c,text){if(!Array.isArray(c.activity))c.activity=[];c.activity.unshift({id:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:"call",text:text,ts:Date.now()});}
+function prettyDay(d){var x=new Date(d+"T12:00:00");return x.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});}
+function outcome(kind,days,date,btn){
+  var id=popId;closePop();if(!id)return;
+  if(kind==="talked"){
+    /* run the portal's own Done first (logs the call, "worked today", 14-day clock), then set the date picked here */
+    if(btn){btn.__vgPass=true;btn.click();}
+    var nx=addDays(days);
+    if(days!==14)writeLead(id,function(c){c.followUpDue=nx;c.fuCleared=false;c.fuAttempts=0;});else writeLead(id,function(c){c.fuAttempts=0;});
+    toast("Call logged · next follow-up "+prettyDay(nx));return;
+  }
+  var next=date||addDays(days);
+  var c=writeLead(id,function(c){
+    c.lastContact=today();c.fuCleared=false;c.followUpDue=next;
+    if(kind==="noanswer"){c.fuAttempts=(Number(c.fuAttempts)||0)+1;logCall(c,"No answer (try "+c.fuAttempts+"). Retry "+prettyDay(next)+".");}
+    else if(kind==="vm"){c.fuAttempts=(Number(c.fuAttempts)||0)+1;logCall(c,"Left voicemail / text (try "+c.fuAttempts+"). Retry "+prettyDay(next)+".");}
+    else{logCall(c,"Follow-up moved to "+prettyDay(next)+".");}
+    if(!c.firstDialAt&&kind!=="move")c.firstDialAt=Date.now();
+  });
+  if(c)toast((kind==="noanswer"?"No answer logged":kind==="vm"?"Voicemail logged":kind==="talked"?"Call logged":"Rescheduled")+" · next follow-up "+prettyDay(next));
+}
+function openPop(btn,id){
+  var c=leads().filter(function(x){return x.id===id;})[0];if(!c)return false;
+  if(!pop){pop=document.createElement("div");pop.id="vgo";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Log follow-up outcome");document.body.appendChild(pop);
+    document.addEventListener("mousedown",function(e){if(pop.classList.contains("open")&&!pop.contains(e.target))closePop();},true);
+    document.addEventListener("keydown",function(e){if(e.key==="Escape")closePop();});}
+  popId=id;var tries=Number(c.fuAttempts)||0,name=((c.firstName||"")+" "+(c.lastName||"")).trim()||c.name||"this lead";
+  pop.innerHTML='<button type="button" class="vgo-x" aria-label="Close">✕</button><h4>Log follow-up: '+esc(name)+'</h4><p class="vgo-s">'+(tries?tries+" earlier tr"+(tries===1?"y":"ies")+" with no answer. ":"")+'Logs the call and sets when they come back.</p>'+
+    '<div class="vgo-g">Talked to them · bring back</div><div class="vgo-r"><button type="button" class="pri" data-o="talked" data-d="1">Tomorrow</button><button type="button" class="pri" data-o="talked" data-d="3">In 3 days</button><button type="button" class="pri" data-o="talked" data-d="7">In 1 week</button><button type="button" class="pri" data-o="talked" data-d="14">In 2 weeks</button></div>'+
+    '<div class="vgo-g">Didn\'t reach them</div><div class="vgo-r"><button type="button" data-o="noanswer" data-d="1">No answer · retry tomorrow</button><button type="button" data-o="vm" data-d="2">Left voicemail / text · retry in 2 days</button></div>'+
+    '<div class="vgo-g">Pick a date</div><div class="vgo-r"><input type="date" aria-label="Pick a date" min="'+today()+'" value="'+addDays(3)+'"><button type="button" data-o="move">Move to this date</button><button type="button" data-o="open">Open lead</button></div>';
+  pop.querySelector(".vgo-x").onclick=closePop;
+  pop.querySelectorAll("[data-o]").forEach(function(b){b.onclick=function(){var o=b.getAttribute("data-o");
+    if(o==="open"){closePop();A().openLead(id);return;}
+    if(o==="move"){var d=pop.querySelector("input[type=date]").value;if(!d)return;outcome("move",0,d);return;}
+    outcome(o,Number(b.getAttribute("data-d"))||1,null,btn);};});
+  pop.classList.add("open");
+  var r=btn.getBoundingClientRect(),w=340,ph=pop.offsetHeight;
+  var left=Math.min(window.innerWidth-w-12,Math.max(12,r.right-w)),top=r.bottom+8;if(top+ph>window.innerHeight-12)top=Math.max(12,r.top-ph-8);
+  pop.style.left=left+"px";pop.style.top=top+"px";
+  var f=pop.querySelector("button.pri");if(f)f.focus();
+  return true;
+}
+function closePop(){if(pop)pop.classList.remove("open");popId=null;}
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("#p-followups [data-fu2-done]");if(!b)return;
+  if(b.__vgPass){b.__vgPass=false;return;}
+  e.preventDefault();e.stopImmediatePropagation();openPop(b,b.getAttribute("data-fu2-done"));
+},true);
+function decorateFollowups(){
+  var p=$("p-followups");if(!p)return;var map=null;
+  p.querySelectorAll(".fu2-row[data-fud-open]").forEach(function(row){
+    var d=row.querySelector("[data-fu2-done]");if(d&&d.textContent.indexOf("Log")<0){d.innerHTML="✓ Log call";d.title="Log how the call went and set the next follow-up";}
+    if(row.querySelector(".vg-tries"))return;map=map||(function(){var m={};leads().forEach(function(c){m[c.id]=c;});return m;})();
+    var c=map[row.getAttribute("data-fud-open")];var n=c&&Number(c.fuAttempts)||0;if(!n)return;
+    var nm=row.querySelector("b,strong,.cz-nm");if(!nm)return;var t=document.createElement("span");t.className="vg-tries";t.textContent=n+(n===1?" try":" tries");nm.insertAdjacentElement("afterend",t);});
+}
+
+/* ══════════ WIRING ══════════ */
+var tm={};function later(k,fn,ms){clearTimeout(tm[k]);tm[k]=setTimeout(fn,ms||80);}
+function start(){
+  if(!A()||!$("main-content")||!$("sidebar-nav")){setTimeout(start,300);return;}
+  mountTab();
+  var pp=$("p-pipeline");if(pp)new MutationObserver(function(ms){if(pfBusy)return;for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t.id==="vgf"||(t.closest&&t.closest("#vgf")))continue;if(ms[i].type==="childList"){later("pf",applyPipeline);return;}}}).observe(pp,{childList:true,subtree:true});
+  var pd=$("p-dashboard");if(pd)new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t.id==="vg-dash"||(t.closest&&t.closest("#vg-dash")))continue;later("dash",renderDash,120);return;}}).observe(pd,{childList:true,subtree:true});
+  var pf=$("p-followups");if(pf)new MutationObserver(function(){later("fu",decorateFollowups,60);}).observe(pf,{childList:true,subtree:true});
+  applyPipeline();renderDash();decorateFollowups();
+  var k=0,iv=setInterval(function(){mountTab();if(++k>20)clearInterval(iv);},500);
+  window.vsGrowth={analytics:renderAnalytics,dash:renderDash,pipeline:applyPipeline};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+<!-- ═══════════════ /VS GROWTH 2026-12-11 ═══════════════ -->
 </body>
 </html>
