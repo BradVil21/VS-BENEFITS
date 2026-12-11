@@ -173,3 +173,8 @@ aca-vs-private-health-insurance-truck-drivers, can-truckers-deduct-health-insura
 (* batch timed out on screen; hub after them confirmed, so likely went through)
 Still to request: occupational-accident-vs-health-insurance, blog/occupational-accident-insurance-vs-health-insurance,
 blog/truck-driver-health-insurance-pre-existing-conditions, dental-vision-insurance, small-business-health-insurance.
+
+## 2026-12-08 (HVAC + electrical updates live)
+Requested: health-insurance-for-hvac-companies. Then "Quota exceeded" (yesterday's 10 still counting).
+Still to request: health-insurance-for-electricians, blog/hvac-health-insurance-florida-texas, blog/hvac-employee-benefits,
+blog/skilled-trades-health-insurance, health-insurance-for-contractors, + the 5 left from Dec 7.
