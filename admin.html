@@ -15816,5 +15816,168 @@ html body #sidebar-nav > .sidebar-nav-item.vsg-hide{display:none!important}
 })();
 </script>
 <!-- ═══════════════ /VS NAV 2026-12-11 ═══════════════ -->
+
+<!-- ═══════════════ VS THEME 2026-12-11 — clean light theme + page header ═══════════════
+     Visual only. Light mode only (html.dark keeps its previous look). Remove this block to revert. -->
+<style id="vs-theme-2026-12">
+html:not(.dark){
+  --t-bg:#f5f6f8;--t-surface:#fff;--t-line:#e4e7ec;--t-line2:#eef0f3;
+  --t-ink:#101828;--t-ink2:#344054;--t-muted:#667085;--t-faint:#98a2b3;
+  --t-navy:#0b2346;--t-blue:#1e5ab0;--t-accent:#0e9f8f;--t-active:#eef3fb;
+  --t-shadow:0 1px 2px rgba(16,24,40,.05);
+  --t-shadow-hover:0 4px 12px rgba(16,24,40,.08);
+}
+/* ── Page background: flat and calm ── */
+html:not(.dark) body,
+html:not(.dark) body main#main-content > .panel,
+html:not(.dark) body main#main-content > .panel.active{background:var(--t-bg)!important;background-image:none!important}
+html:not(.dark) body{color:var(--t-ink)}
+
+/* ── Sidebar: white ── */
+html:not(.dark) body aside.sidebar#sidebar{background:var(--t-surface)!important;background-image:none!important;border-right:1px solid var(--t-line)!important;box-shadow:none!important;color:var(--t-ink2)!important}
+html:not(.dark) body aside.sidebar#sidebar .sidebar-brand{border-bottom:1px solid var(--t-line2)!important}
+html:not(.dark) body aside.sidebar#sidebar .sidebar-brand .brand-text,
+html:not(.dark) body aside.sidebar#sidebar .sidebar-brand .brand-text *{color:var(--t-navy)!important}
+html:not(.dark) body aside.sidebar#sidebar .sidebar-brand .b{box-shadow:none!important}
+html:not(.dark) body aside.sidebar#sidebar .sidebar-nav#sidebar-nav > .sidebar-nav-item.sidebar-nav-item{color:var(--t-ink2)!important;background:transparent!important;background-image:none!important;font-weight:550!important;box-shadow:none!important}
+html:not(.dark) body aside.sidebar#sidebar #sidebar-nav > .sidebar-nav-item .sni-icon,
+html:not(.dark) body aside.sidebar#sidebar #sidebar-nav > .sidebar-nav-item .sni-icon *{color:var(--t-faint)!important;opacity:1!important}
+html:not(.dark) body aside.sidebar#sidebar #sidebar-nav > .sidebar-nav-item:hover{background:#f2f4f7!important;color:var(--t-ink)!important}
+html:not(.dark) body aside.sidebar#sidebar .sidebar-nav#sidebar-nav > .sidebar-nav-item.sidebar-nav-item.active{background:var(--t-active)!important;color:var(--t-navy)!important;font-weight:650!important;box-shadow:inset 3px 0 0 var(--t-accent)!important}
+html:not(.dark) body aside.sidebar#sidebar #sidebar-nav > .sidebar-nav-item.active .sni-icon,
+html:not(.dark) body aside.sidebar#sidebar #sidebar-nav > .sidebar-nav-item.active .sni-icon *{color:var(--t-accent)!important}
+html:not(.dark) body aside.sidebar#sidebar .sni-label{color:inherit!important}
+html:not(.dark) body aside.sidebar#sidebar .sni-badge{background:#e5484d!important;color:#fff!important;box-shadow:none!important}
+html:not(.dark) .vsg-head{color:var(--t-faint)}
+html:not(.dark) .vsg-head:hover{color:var(--t-ink2);background:#f2f4f7}
+html:not(.dark) .sidebar.collapsed .vsg-head::before{background:var(--t-line)}
+html:not(.dark) #vs-jump-btn{background:#f9fafb;border-color:var(--t-line);color:var(--t-muted)}
+html:not(.dark) #vs-jump-btn:hover{background:#f2f4f7;color:var(--t-ink)}
+html:not(.dark) #vs-jump-btn kbd{background:#fff;border:1px solid var(--t-line);color:var(--t-muted)}
+html:not(.dark) #sidebar-nav{scrollbar-color:#d0d5dd transparent!important}
+html:not(.dark) #sidebar-nav::-webkit-scrollbar-thumb{background:#d0d5dd!important}
+html:not(.dark) body aside.sidebar#sidebar .vs-acct,
+html:not(.dark) body aside.sidebar#sidebar #bell-btn{background:#fff!important;border:1px solid var(--t-line)!important;color:var(--t-ink2)!important;box-shadow:var(--t-shadow)!important}
+html:not(.dark) body aside.sidebar#sidebar .vs-acct *{color:var(--t-ink2)!important}
+html:not(.dark) body aside.sidebar#sidebar .vs-acct .vs-av,
+html:not(.dark) body aside.sidebar#sidebar .vs-acct .vs-av *{color:#fff!important}
+html:not(.dark) body aside.sidebar#sidebar .vs-acct:hover,
+html:not(.dark) body aside.sidebar#sidebar #bell-btn:hover{background:#f9fafb!important}
+html:not(.dark) body aside.sidebar#sidebar #bell-btn svg{color:var(--t-ink2)!important;stroke:currentColor}
+html:not(.dark) body aside.sidebar#sidebar .vs-burger{background:#fff!important;border:1px solid var(--t-line)!important;color:var(--t-ink2)!important}
+
+/* ── Page header (injected) ── */
+#vs-phead{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;margin:-30px -34px 8px;padding:0 34px;height:56px;background:rgba(255,255,255,.88);backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--t-line,#e4e7ec);font-family:Inter,system-ui,sans-serif}
+#vs-phead .crumb{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--t-muted,#667085);min-width:0}
+#vs-phead .crumb b{color:var(--t-ink,#101828);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vs-phead .crumb .sep{color:#d0d5dd}
+#vs-phead .sp{flex:1}
+#vs-phead .srch{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:260px;height:36px;padding:0 10px;border:1px solid var(--t-line,#e4e7ec);border-radius:8px;background:#fff;color:var(--t-faint,#98a2b3);font-size:13.5px;cursor:text}
+#vs-phead .srch:hover{border-color:#d0d5dd}
+#vs-phead .srch kbd{margin-left:auto;font:600 10.5px/1 Inter,system-ui,sans-serif;padding:3px 5px;border-radius:5px;border:1px solid var(--t-line,#e4e7ec);color:var(--t-muted,#667085)}
+#vs-phead .newlead{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;background:var(--t-navy,#0b2346);color:#fff;font-weight:600;font-size:13.5px;cursor:pointer;box-shadow:var(--t-shadow)}
+#vs-phead .newlead:hover{background:#16447f}
+#vs-phead .srch:focus-visible,#vs-phead .newlead:focus-visible{outline:2px solid var(--t-accent,#0e9f8f);outline-offset:2px}
+html.dark #vs-phead{background:rgba(14,22,32,.88);border-color:#253a54}
+html.dark #vs-phead .crumb b{color:#f0f4fa}
+html.dark #vs-phead .srch{background:#162030;border-color:#253a54}
+@media(max-width:1080px){#vs-phead{display:none}}
+@media(min-width:1081px){#vs-jump-btn{display:none!important}}
+
+/* ── Headings ── */
+html:not(.dark) body main#main-content > .panel h1,
+html:not(.dark) body main#main-content > .panel .cz-h{color:var(--t-ink)!important;letter-spacing:-.02em!important}
+html:not(.dark) body main#main-content > .panel .cz-lede{color:var(--t-muted)!important}
+
+/* ── Cards: one consistent surface ── */
+html:not(.dark) body main#main-content .od-tile,
+html:not(.dark) body main#main-content .glass-3d,
+html:not(.dark) body main#main-content .od2-card,
+html:not(.dark) body main#main-content .od-card,
+html:not(.dark) body main#main-content .cz-card,
+html:not(.dark) body main#main-content .pc-card,
+html:not(.dark) body main#main-content .card,
+html:not(.dark) body main#main-content .vsc-card,
+html:not(.dark) body main#main-content .cz-table-wrap,
+html:not(.dark) body main#main-content .table-wrap{background:var(--t-surface)!important;background-image:none!important;border:1px solid var(--t-line)!important;border-radius:12px!important;box-shadow:var(--t-shadow)!important}
+html:not(.dark) body main#main-content .od-tile.click:hover,
+html:not(.dark) body main#main-content .pc-card:hover{box-shadow:var(--t-shadow-hover)!important;border-color:#d0d5dd!important}
+html:not(.dark) body main#main-content .glass-3d::before,
+html:not(.dark) body main#main-content .glass-3d::after,
+html:not(.dark) body main#main-content .neon-edge::before,
+html:not(.dark) body main#main-content .neon-edge::after{display:none!important}
+/* KPI tile numbers */
+html:not(.dark) body #d3-wrap .od-tile .v,
+html:not(.dark) body #d3-wrap .od-tile b{font-variant-numeric:tabular-nums;color:var(--t-ink)}
+
+/* ── Tables ── */
+html:not(.dark) body main#main-content table th{background:#f9fafb!important;color:var(--t-muted)!important;font-size:11.5px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--t-line)!important}
+html:not(.dark) body main#main-content table td{border-bottom:1px solid var(--t-line2)!important;color:var(--t-ink2)}
+html:not(.dark) body main#main-content table tbody tr:hover td{background:#f9fafb!important}
+html:not(.dark) body main#main-content table td:first-child{color:var(--t-ink)}
+
+/* ── Inputs ── */
+html:not(.dark) body main#main-content input[type=text],
+html:not(.dark) body main#main-content input[type=search],
+html:not(.dark) body main#main-content input[type=email],
+html:not(.dark) body main#main-content input[type=tel],
+html:not(.dark) body main#main-content input[type=number],
+html:not(.dark) body main#main-content input[type=date],
+html:not(.dark) body main#main-content select,
+html:not(.dark) body main#main-content textarea{border-color:var(--t-line)!important;border-radius:8px!important;box-shadow:none!important}
+html:not(.dark) body main#main-content input:focus,
+html:not(.dark) body main#main-content select:focus,
+html:not(.dark) body main#main-content textarea:focus{border-color:var(--t-blue)!important;box-shadow:0 0 0 3px rgba(30,90,176,.12)!important;outline:0!important}
+
+/* ── Pipeline columns ── */
+html:not(.dark) body main#main-content .cz-col{background:#eef0f3!important;background-image:none!important;border:1px solid var(--t-line)!important;border-radius:12px!important;box-shadow:none!important}
+html:not(.dark) body main#main-content .cz-col-head{background:transparent!important}
+</style>
+<script id="vs-theme-2026-12-js">
+(function(){
+  "use strict";
+  var GROUP_OF={dashboard:"Today",mytasks:"Today",followups:"Sell",pipeline:"Sell",closing:"Sell",leads:"Sell",bizleads:"Sell",
+    accounts:"Clients",assist:"Clients",support:"Clients",applist:"Clients",ads:"Grow",affiliates:"Grow",partners:"Grow",
+    apps:"Results",milestones:"Results",bonus:"Results",winback:"Results",trash:"Admin",blocked:"Admin",settings:"Admin"};
+  var isMac=/Mac|iPhone|iPad/.test(navigator.platform);
+  function $(id){return document.getElementById(id);}
+  function build(){
+    var m=$("main-content");if(!m)return null;
+    var h=$("vs-phead");
+    if(!h){
+      h=document.createElement("div");h.id="vs-phead";
+      h.innerHTML='<div class="crumb"><span class="g"></span><span class="sep">/</span><b class="t"></b></div><div class="sp"></div>'+
+        '<button type="button" class="srch" aria-label="Jump to a screen"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Jump to a screen…<kbd>'+(isMac?"⌘K":"Ctrl K")+'</kbd></button>'+
+        '<button type="button" class="newlead"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New lead</button>';
+      h.querySelector(".srch").addEventListener("click",function(){if(window.vsOpenJump)window.vsOpenJump();});
+      h.querySelector(".newlead").addEventListener("click",function(){
+        var b=document.querySelector('.sidebar-nav-item[data-tab="leads"]');if(b)b.click();
+        setTimeout(function(){var x=Array.prototype.filter.call(document.querySelectorAll("#p-leads button"),function(y){return /add new lead/i.test(y.textContent||"");})[0];if(x)x.click();},250);
+      });
+    }
+    if(m.firstElementChild!==h)m.insertBefore(h,m.firstChild);
+    return h;
+  }
+  function update(){
+    var h=build();if(!h)return;
+    var a=document.querySelector("#sidebar-nav > .sidebar-nav-item.active")||document.querySelector(".sidebar-nav-item.active[data-tab]");
+    var p=document.querySelector("#main-content > .panel.active");
+    var tab=a?a.getAttribute("data-tab"):(p?p.id.replace(/^p-/,""):"dashboard");
+    var lab=a&&a.querySelector(".sni-label");var t=(lab&&lab.textContent.trim())||tab;
+    var g=GROUP_OF[tab]||"More";
+    var ge=h.querySelector(".g"),te=h.querySelector(".t");
+    if(ge.textContent!==g)ge.textContent=g;if(te.textContent!==t)te.textContent=t;
+  }
+  function start(){
+    if(!$("main-content")){setTimeout(start,250);return;}
+    update();
+    var n=$("sidebar-nav");
+    if(n)new MutationObserver(function(){update();}).observe(n,{subtree:true,attributes:true,attributeFilter:["class"]});
+    document.addEventListener("click",function(){setTimeout(update,50);},true);
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+<!-- ═══════════════ /VS THEME 2026-12-11 ═══════════════ -->
 </body>
 </html>
