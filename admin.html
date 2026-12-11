@@ -7103,7 +7103,7 @@ var ADS_RANGE_KEY="vs_ads_range";
 // Campaigns Bradley switched off and wants gone from the portal (Dec 5 2026).
 // They stay paused in Google Ads; the hourly sync still sends them, so they are
 // filtered out here, everywhere the Ad Performance views read the snapshot.
-var ADS_HIDDEN_CAMPAIGNS=["No Subsidy - Private PPO - Exact"];
+var ADS_HIDDEN_CAMPAIGNS=["No Subsidy - Private PPO - Exact","Trades - HVAC & Electrical - Exact"];
 function adsScrub(snap){
   if(!snap||!ADS_HIDDEN_CAMPAIGNS.length)return snap;
   var hide={};ADS_HIDDEN_CAMPAIGNS.forEach(function(n){hide[n]=1;});
