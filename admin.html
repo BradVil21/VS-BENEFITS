@@ -16123,6 +16123,11 @@ html body main#main-content #p-pipeline .vgc .vgc-menu .cz-noshow{color:#b42318!
 #p-pipeline .vgc > .cz-noshow{display:none!important}
 #p-pipeline.vgf-compact .vgc .vgc-btns{display:none}
 #p-pipeline.vgf-compact .vgc:hover .vgc-btns{display:grid}
+
+.vgc .vgc-nm .psi-wrap{margin-right:7px;vertical-align:-4px}
+.vgc > .crb-slot{margin:0 0 8px}
+.vgc > .fit-pill{display:inline-block;margin:0 0 8px}
+.vgc .vgc-tags .lk-chip{font-size:11.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:#f2f4f7;color:#475467}
 /* follow-up outcome popover */
 #vgo{position:fixed;z-index:100001;width:340px;background:#fff;border:1px solid #e4e7ec;border-radius:12px;box-shadow:0 16px 40px rgba(16,24,40,.18);padding:12px;font-family:Inter,system-ui,sans-serif;display:none}
 #vgo.open{display:block}
@@ -16367,11 +16372,13 @@ function restyleCard(el,c){
   if(el.classList.contains("vgc")&&el.getAttribute("data-vgc-u")===String(c.updated||c.created||""))return;
   /* keep the portal's own action buttons (listeners intact) and move them into the ⋮ menu */
   var keep=[];el.querySelectorAll(".pc-acts > button, :scope > .cz-noshow, .vgc-menu > button:not(.vgc-openlead)").forEach(function(b){keep.push(b);});
+  /* the portal's own badges on the card: source icons, creator, fitness, linked cards */
+  var psi=el.querySelector(".psi-wrap"),tops=Array.prototype.slice.call(el.querySelectorAll(":scope > .crb-slot, :scope > .fit-pill")),lk=el.querySelector(".lk-chip");
   var val=Number(c.quoteValue)||0,nm=((c.firstName||"")+" "+(c.lastName||"")).trim()||c.name||c.email||"(no name)";
   var src=srcOf(c),tc=tagColor(src),loc=locOf(c),f=fuState(c),fuTxt="";
   if(c.followUpDue&&f){var dd=Math.round((Date.parse(c.followUpDue+"T12:00:00")-Date.parse(today()+"T12:00:00"))/D);fuTxt=f==="late"?(-dd)+"d overdue":f==="today"?"Due today":"Follow-up in "+dd+"d";}
   var tel=c.phone?String(c.phone).replace(/[^0-9+]/g,""):"";
-  var h='<div class="vgc-top"><div class="vgc-nm">'+esc(nm)+'</div>'+(val?'<span class="vgc-val">'+fmt$(val)+'</span>':'')+'<button type="button" class="vgc-more" aria-label="More actions for '+esc(nm)+'" aria-haspopup="menu" aria-expanded="false">'+IC.dots+'</button></div>'+
+  var h='<div class="vgc-top"><div class="vgc-nm cz-nm">'+esc(nm)+'</div>'+(val?'<span class="vgc-val">'+fmt$(val)+'</span>':'')+'<button type="button" class="vgc-more" aria-label="More actions for '+esc(nm)+'" aria-haspopup="menu" aria-expanded="false">'+IC.dots+'</button></div>'+
     (loc?'<div class="vgc-loc">'+IC.pin+'<span>'+esc(loc)+'</span></div>':'')+
     '<div class="vgc-tags"><span class="vgc-tag" style="--tb:'+tc[0]+';--tc:'+tc[1]+(src==="No source"?';border:1px dashed #d0d5dd':'')+'">'+esc(src)+'</span>'+(fuTxt?'<span class="vgc-fu '+(f==="late"?"late":f==="today"?"today":"")+'">'+esc(fuTxt)+'</span>':'')+'</div>'+
     '<div class="vgc-ln mail'+(c.email?'':' none')+'">'+IC.mail+'<span>'+esc(c.email||"No email")+'</span></div>'+
@@ -16380,6 +16387,9 @@ function restyleCard(el,c){
     '<div class="vgc-btns"><a href="'+(tel?'tel:'+esc(tel):'#')+'" class="'+(tel?'':'off')+'" draggable="false">'+IC.phone+'Call</a><a href="'+(c.email?'mailto:'+esc(c.email):'#')+'" class="'+(c.email?'':'off')+'" draggable="false">'+IC.mail+'Mail</a></div>'+
     '<div class="vgc-menu" role="menu"></div>';
   el.innerHTML=h;el.classList.add("vgc");el.setAttribute("data-vgc-u",String(c.updated||c.created||""));
+  if(psi){var nmEl=el.querySelector(".vgc-nm");nmEl.insertBefore(psi,nmEl.firstChild);}
+  for(var ti=tops.length-1;ti>=0;ti--)el.insertBefore(tops[ti],el.firstChild);
+  if(lk){var tg=el.querySelector(".vgc-tags");if(tg)tg.appendChild(lk);}
   var menu=el.querySelector(".vgc-menu");
   var op=document.createElement("button");op.type="button";op.className="vgc-openlead";op.innerHTML=IC.open+"<span>Open lead</span>";op.addEventListener("click",function(e){e.stopPropagation();el.classList.remove("vgc-open");var t=el.querySelector(".vgc-nm")||el;t.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}));});menu.appendChild(op);
   keep.forEach(function(b){b.setAttribute("role","menuitem");b.setAttribute("draggable","false");menu.appendChild(b);});
