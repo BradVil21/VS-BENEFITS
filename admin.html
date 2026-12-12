@@ -15193,8 +15193,7 @@ try{window.VSAPI={
     if(mins>=60){var h=Math.round(mins/6)/10; return h+(h===1?" hour":" hours");}
     return Math.round(mins)+" min";
   };
-  /* Call-back reminders (2026-12-12): individual AND business leads, shows what the call is about,
-     plays the alert sound and sends a desktop notification when the portal is in a background tab. */
+  /* Call-back reminders (2026-12-12): saved on individual AND business leads. Shown in Follow-ups. */
   function cbEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
   /* This script runs outside the portal's main module, so it reads and saves through window.VSAPI
      (before 2026-12-12 it called getLeads directly, which isn't reachable here, so no reminder ever fired). */
@@ -15209,45 +15208,8 @@ try{window.VSAPI={
         try{window.dispatchEvent(new Event("vs-callbacks"));}catch(e){}}}catch(e){}
   }
   window.vsSetCallback=setCB;
-  function pop(l,biz){
-    var name=biz?(l.company||l.contact||"Business lead"):(l.name||((l.firstName||"")+" "+(l.lastName||"")).trim()||"Client");
-    var tel=l.phone?String(l.phone).replace(/[^0-9+]/g,""):"";
-    var when=l.callbackAt?new Date(l.callbackAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";
-    var ov=document.createElement("div");ov.className="vcb-pop";
-    ov.style.cssText="position:fixed;inset:0;background:rgba(11,35,70,.5);z-index:4000;display:flex;align-items:center;justify-content:center;padding:20px";
-    ov.innerHTML='<div role="alertdialog" aria-label="Call-back reminder" style="background:#fff;border-radius:18px;max-width:420px;width:100%;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.32);font-family:Inter,system-ui,sans-serif">'+
-      '<div style="background:linear-gradient(120deg,#0b2346,#16447f 60%,#0e9f8f);color:#fff;padding:20px 22px 16px"><div style="font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.8">⏰ Call-back due'+(when?' · '+cbEsc(when):'')+'</div>'+
-      '<div style="font-size:21px;font-weight:800;margin-top:6px">'+cbEsc(name)+'</div>'+(l.phone?'<div style="opacity:.85;margin-top:2px">'+cbEsc(l.phone)+'</div>':'')+'</div>'+
-      '<div style="padding:16px 22px 20px">'+(l.callbackNote?'<div style="background:#fffaeb;border:1px solid #fedf89;border-radius:10px;padding:10px 12px;color:#7a2e0e;font-size:14px;line-height:1.45;margin:0 0 14px"><b style="display:block;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#b54708;margin-bottom:2px">About</b>'+cbEsc(l.callbackNote)+'</div>':'')+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+(tel?'<a href="tel:'+cbEsc(tel)+'" data-call style="flex:1;text-align:center;background:#0e9f8f;color:#fff;padding:11px 16px;border-radius:10px;font-weight:700;text-decoration:none">☎ Call now</a>':'')+
-      '<button type="button" data-open style="flex:1;background:#eef3fb;color:#0b2346;border:0;padding:11px 14px;border-radius:10px;font-weight:700;cursor:pointer">Open lead</button></div>'+
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" data-snooze="15" style="flex:1;background:#fff;color:#344054;border:1px solid #e4e7ec;padding:9px 10px;border-radius:10px;font-weight:600;cursor:pointer">Snooze 15 min</button>'+
-      '<button type="button" data-snooze="60" style="flex:1;background:#fff;color:#344054;border:1px solid #e4e7ec;padding:9px 10px;border-radius:10px;font-weight:600;cursor:pointer">1 hour</button>'+
-      '<button type="button" data-done style="flex:1;background:#fff;color:#067647;border:1px solid #abefc6;padding:9px 10px;border-radius:10px;font-weight:700;cursor:pointer">✓ Done</button></div></div></div>';
-    document.body.appendChild(ov);
-    function close(){try{ov.remove();}catch(e){}}
-    ov.querySelector("[data-done]").onclick=function(){setCB(l.id,false,0,true,biz);close();};
-    ov.querySelectorAll("[data-snooze]").forEach(function(b){b.onclick=function(){setCB(l.id,true,Date.now()+(+b.getAttribute("data-snooze"))*60000,false,biz);close();};});
-    ov.querySelector("[data-open]").onclick=function(){close();try{if(window.vsOpenLeadView)window.vsOpenLeadView(biz?"biz":"ind",l.id);}catch(e){}};
-    ov.addEventListener("click",function(e){if(e.target===ov)close();});
-    try{if(window.vsPlaySound)window.vsPlaySound("task");}catch(e){}
-    try{if(document.hidden&&window.Notification&&Notification.permission==="granted"){var n=new Notification("Call back "+name,{body:l.callbackNote||l.phone||"Call-back reminder",tag:"vcb-"+l.id});n.onclick=function(){window.focus();n.close();};}}catch(e){}
-  }
-  var shown={};
-  function check(){
-    if(!cbA())return;
-    var now=Date.now(),list=[];
-    cbLeads().forEach(function(l){list.push([l,false]);});
-    cbBiz().forEach(function(b){list.push([b,true]);});
-    for(var i=0;i<list.length;i++){var l=list[i][0];
-      if(l&&l.callbackPending&&l.callbackAt&&l.callbackAt<=now&&!shown[l.id]&&!document.querySelector(".vcb-pop")){
-        shown[l.id]=true;pop(l,list[i][1]);
-        (function(id){setTimeout(function(){delete shown[id];},120000);})(l.id);
-        break; // one at a time
-      }
-    }
-  }
-  setInterval(check,30000); setTimeout(check,2500);
+  /* No pop-up (Bradley, 2026-12-12): call-backs are worked from the Call-backs list at the top of
+     Follow-ups, where overdue ones turn red. Nothing interrupts the screen. */
 })();
 </script>
 
@@ -17652,9 +17614,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>
 <!-- ═══════════════ /VS TOP NAV 2026-12-11 ═══════════════ -->
 <!-- ═══════════════ VS CALLBACK 2026-12-12 ═══════════════
-     Call-back reminders you put on a card: what it's about + when. Shows on the card, in the lead
-     window and at the top of Follow-ups. When it's due, the portal's own call-back pop-up fires
-     (upgraded the same day to show the note, sound and a desktop notification).
+     Call-back reminders: what it's about + when. Added from Follow-ups (+ Add call-back), a card's ⋮
+     menu or the lead window. Listed at the top of Follow-ups (overdue in red) and shown on the card.
+     No pop-up alerts.
      Uses the existing callbackAt / callbackPending / callbackReminded fields plus callbackNote.
      Remove this block to revert. -->
 <style id="vs-callback-2026-12">
@@ -17693,6 +17655,16 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #vcb-dlg .ft .cancel{color:#475467;border:1px solid #e4e7ec}
 #vcb-dlg .ft .clear{color:#b42318;padding-left:4px;padding-right:4px;font-weight:600}
 #vcb-dlg .err{color:#b42318;font-size:12.5px;margin-top:6px;display:none}
+/* lead picker */
+#vcb-dlg .pick input{width:100%;box-sizing:border-box;height:42px;border:1px solid #d0d5dd;border-radius:10px;padding:0 12px;font:500 14.5px Inter,system-ui,sans-serif;color:#101828}
+#vcb-dlg .res{margin-top:8px;max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+#vcb-dlg .res button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;font:600 14px Inter,system-ui,sans-serif;color:#101828}
+#vcb-dlg .res button:hover,#vcb-dlg .res button.sel{background:#eef3fb}
+#vcb-dlg .res button span{font-weight:500;font-size:12.5px;color:#667085;margin-left:auto;white-space:nowrap}
+#vcb-dlg .res .none{padding:12px;color:#667085;font-size:13.5px}
+#vcb-list .addcb{all:unset;cursor:pointer;margin-left:auto;font:700 13px Inter,system-ui,sans-serif;color:#fff;background:#0e9f8f;padding:7px 12px;border-radius:9px}
+#vcb-list .addcb:hover{background:#0b8577}
+#vcb-list .empty{color:#667085;font-size:13.5px;padding:4px 0 2px}
 /* follow-ups list */
 #vcb-list{background:#fff;border:1px solid #e4e7ec;border-top:3px solid #f79009;border-radius:12px;padding:14px 16px;margin:0 0 16px;font-family:Inter,system-ui,sans-serif;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 #vcb-list h3{margin:0 0 10px;font-size:15px;font-weight:800;color:#101828;display:flex;align-items:center;gap:8px}
@@ -17756,7 +17728,6 @@ function openDlg(biz,id){
     if(!isFinite(t)){err.textContent="Pick when you want to be reminded.";err.style.display="block";return;}
     if(t<Date.now()-6e4){err.textContent="That time has already passed. Pick a time in the future.";err.style.display="block";return;}
     save(biz,id,t,note);closeDlg();
-    try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission();}catch(e){}
     toast("Call-back set · "+whenTxt(t).s);
   };
   dlg.classList.add("open");setTimeout(function(){dlg.querySelector("#vcb-note").focus();},30);
@@ -17775,6 +17746,29 @@ function save(biz,id,t,note){
 }
 var toastT=null;function toast(t){var el=$("vg-toast");if(!el){el=document.createElement("div");el.id="vg-toast";el.setAttribute("role","status");document.body.appendChild(el);}el.textContent=t;el.style.display="block";clearTimeout(toastT);toastT=setTimeout(function(){el.style.display="none";},2800);}
 window.vsCallbackDialog=openDlg;
+/* pick the lead first when adding from Follow-ups */
+function openPicker(){
+  if(!dlg){dlg=document.createElement("div");dlg.id="vcb-dlg";document.body.appendChild(dlg);
+    dlg.addEventListener("mousedown",function(e){if(e.target===dlg)closeDlg();});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&dlg.classList.contains("open"))closeDlg();});}
+  var all=[];list(false).forEach(function(x){if(x&&!x.deleted&&x.stage!=="dead")all.push([x,false]);});list(true).forEach(function(x){if(x&&!x.deleted&&x.stage!=="dead")all.push([x,true]);});
+  dlg.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-labelledby="vcb-pt"><div class="hd"><h3 id="vcb-pt">⏰ Add a call-back</h3><p>Who do you need to call back?</p></div><div class="bd pick">'+
+    '<input type="search" placeholder="Search name, company or phone" aria-label="Search leads" autocomplete="off"><div class="res" role="listbox"></div>'+
+    '<div class="ft"><span class="sp"></span><button type="button" class="cancel">Cancel</button></div></div></div>';
+  var inp=dlg.querySelector("input"),res=dlg.querySelector(".res"),sel=0,rows=[];
+  function draw(){var q=inp.value.trim().toLowerCase(),d=q.replace(/\D/g,"");
+    rows=all.filter(function(it){var r=it[0];if(!q)return true;var hay=[nameOf(r,it[1]),r.contact,r.email,r.company].join(" ").toLowerCase();return hay.indexOf(q)>=0||(d.length>=3&&String(r.phone||"").replace(/\D/g,"").indexOf(d)>=0);});
+    if(!q)rows.sort(function(a,b){return (Number(b[0].updated)||0)-(Number(a[0].updated)||0);});
+    rows=rows.slice(0,8);sel=0;
+    res.innerHTML=rows.length?rows.map(function(it,i){var r=it[0];return '<button type="button" role="option" data-i="'+i+'" class="'+(i===0?"sel":"")+'">'+esc(nameOf(r,it[1]))+'<span>'+esc((it[1]?"Business · ":"")+(r.phone||r.email||""))+'</span></button>';}).join(""):'<div class="none">No lead matches that.</div>';
+    res.querySelectorAll("button").forEach(function(b){b.onclick=function(){var it=rows[+b.getAttribute("data-i")];openDlg(it[1],it[0].id);};});}
+  inp.addEventListener("input",draw);
+  inp.addEventListener("keydown",function(e){if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=Math.max(0,Math.min(rows.length-1,sel+(e.key==="ArrowDown"?1:-1)));res.querySelectorAll("button").forEach(function(b,i){b.classList.toggle("sel",i===sel);});}
+    else if(e.key==="Enter"&&rows[sel]){e.preventDefault();openDlg(rows[sel][1],rows[sel][0].id);}});
+  dlg.querySelector(".cancel").onclick=closeDlg;
+  draw();dlg.classList.add("open");setTimeout(function(){inp.focus();},30);
+}
+window.vsAddCallback=openPicker;
 
 /* ══════════ ⋮ menu item ══════════ */
 document.addEventListener("click",function(e){
@@ -17832,14 +17826,16 @@ function renderList(){
   var items=[];list(false).forEach(function(x){if(x&&x.callbackPending&&x.callbackAt)items.push([x,false]);});list(true).forEach(function(x){if(x&&x.callbackPending&&x.callbackAt)items.push([x,true]);});
   items.sort(function(a,b){return a[0].callbackAt-b[0].callbackAt;});
   var box=$("vcb-list");
-  if(!items.length){if(box)box.remove();return;}
   if(!box){box=document.createElement("div");box.id="vcb-list";}
   var host=p.querySelector("#fu2-tiles")||p.firstElementChild;
   if(host&&host.parentNode&&box.nextElementSibling!==host&&host!==box)host.parentNode.insertBefore(box,host);else if(!box.parentNode)p.insertBefore(box,p.firstChild);
-  var h='<h3>⏰ Call-backs <span class="c">'+items.length+'</span></h3>'+items.map(function(it){var r=it[0],biz=it[1],w=whenTxt(r.callbackAt),tel=r.phone?String(r.phone).replace(/[^0-9+]/g,""):"";
+  var late=items.filter(function(it){return it[0].callbackAt<Date.now();}).length;
+  var h='<h3>⏰ Call-backs <span class="c">'+items.length+'</span>'+(late?'<span class="c" style="background:#fef3f2;color:#b42318">'+late+' overdue</span>':'')+'<button type="button" class="addcb">+ Add call-back</button></h3>'+
+    (items.length?'':'<div class="empty">No call-backs yet. Add one when someone asks you to call them back about something specific.</div>')+items.map(function(it){var r=it[0],biz=it[1],w=whenTxt(r.callbackAt),tel=r.phone?String(r.phone).replace(/[^0-9+]/g,""):"";
     return '<div class="vcb-r"><div class="t '+cls(w.k)+'">'+esc(w.s)+'</div><div class="who"><b>'+esc(nameOf(r,biz))+'</b>'+(biz?' <span style="display:inline;color:#98a2b3">· business</span>':'')+'<span>'+esc(r.callbackNote||"No note")+'</span></div>'+
       '<div class="a">'+(tel?'<a class="call" href="tel:'+esc(tel)+'">Call</a>':'')+'<button type="button" data-o="'+esc(r.id)+'" data-b="'+(biz?1:0)+'">Open</button><button type="button" data-e="'+esc(r.id)+'" data-b="'+(biz?1:0)+'">Edit</button><button type="button" data-d="'+esc(r.id)+'" data-b="'+(biz?1:0)+'">✓ Done</button></div></div>';}).join("");
   if(box.__h===h)return;box.__h=h;box.innerHTML=h;
+  box.querySelector(".addcb").onclick=openPicker;
   box.querySelectorAll("[data-o]").forEach(function(b){b.onclick=function(){try{window.vsOpenLeadView(b.getAttribute("data-b")==="1"?"biz":"ind",b.getAttribute("data-o"));}catch(e){}};});
   box.querySelectorAll("[data-e]").forEach(function(b){b.onclick=function(){openDlg(b.getAttribute("data-b")==="1",b.getAttribute("data-e"));};});
   box.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){window.vsSetCallback&&window.vsSetCallback(b.getAttribute("data-d"),false,0,true,b.getAttribute("data-b")==="1");toast("Call-back done");setTimeout(decorateAll,60);};});
