@@ -15156,7 +15156,7 @@ try{window.VSAPI={
   isGoogle:function(x){try{return typeof adsIsGoogle==="function"?adsIsGoogle(x):false;}catch(e){return false;}},
   spend:{get:function(){return asArr("vs_mkt_spend");},set:function(v){return setArr("vs_mkt_spend",v,true);}},
   ind:{stages:function(){return czSTAGES;},setStage:function(id,st){czSetStage(id,st);}},
-  biz:{get:function(){return getBizLeads();},stages:function(){return BIZ_STAGES;},setStage:function(id,st){bizSetStage(id,st);},open:function(id){var b=getBizLeads().filter(function(x){return x.id===id;})[0];if(b)openBizLeadForm(b);}},
+  biz:{get:function(){return getBizLeads();},save:function(v){saveBizLeads(v);},render:function(){try{renderBizLeads();}catch(e){}},stages:function(){return BIZ_STAGES;},setStage:function(id,st){bizSetStage(id,st);},open:function(id){var b=getBizLeads().filter(function(x){return x.id===id;})[0];if(b)openBizLeadForm(b);}},
   refresh:function(){try{czBadges();}catch(e){}try{czFollowups();}catch(e){}try{czPipeline();}catch(e){}try{czDashboard();}catch(e){}}
 };}catch(e){}
 })();
@@ -15193,29 +15193,55 @@ try{window.VSAPI={
     if(mins>=60){var h=Math.round(mins/6)/10; return h+(h===1?" hour":" hours");}
     return Math.round(mins)+" min";
   };
-  function setCB(id,pending,at,reminded){
-    try{var arr=getLeads();var i=arr.findIndex(function(x){return x.id===id;});
-      if(i>=0){arr[i].callbackPending=pending;if(at)arr[i].callbackAt=at;if(reminded!=null)arr[i].callbackReminded=reminded;saveLeads(arr);if(typeof czCurrentRender==="function")czCurrentRender();}}catch(e){}
+  /* Call-back reminders (2026-12-12): individual AND business leads, shows what the call is about,
+     plays the alert sound and sends a desktop notification when the portal is in a background tab. */
+  function cbEsc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+  /* This script runs outside the portal's main module, so it reads and saves through window.VSAPI
+     (before 2026-12-12 it called getLeads directly, which isn't reachable here, so no reminder ever fired). */
+  function cbA(){return window.VSAPI||null;}
+  function cbLeads(){var a=cbA();try{return a?a.getLeads()||[]:[];}catch(e){return [];}}
+  function cbBiz(){var a=cbA();try{return a&&a.biz?a.biz.get()||[]:[];}catch(e){return [];}}
+  function setCB(id,pending,at,reminded,biz){
+    try{var A=cbA();if(!A)return;var arr=biz?cbBiz():cbLeads();var i=arr.findIndex(function(x){return x.id===id;});
+      if(i>=0){arr[i].callbackPending=pending;if(at)arr[i].callbackAt=at;if(reminded!=null)arr[i].callbackReminded=reminded;arr[i].updated=Date.now();
+        if(biz)A.biz.save(arr);else A.saveLeads(arr);
+        try{A.refresh();}catch(e){}if(biz){try{A.biz.render();}catch(e){}}
+        try{window.dispatchEvent(new Event("vs-callbacks"));}catch(e){}}}catch(e){}
   }
-  function pop(l){
-    var name=l.name||((l.firstName||"")+" "+(l.lastName||"")).trim()||"Client";
+  window.vsSetCallback=setCB;
+  function pop(l,biz){
+    var name=biz?(l.company||l.contact||"Business lead"):(l.name||((l.firstName||"")+" "+(l.lastName||"")).trim()||"Client");
     var tel=l.phone?String(l.phone).replace(/[^0-9+]/g,""):"";
-    var ov=document.createElement("div");
-    ov.style.cssText="position:fixed;inset:0;background:rgba(13,27,42,.5);z-index:4000;display:flex;align-items:center;justify-content:center;padding:20px";
-    ov.innerHTML='<div style="background:#fff;border-radius:16px;max-width:390px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.32)"><div style="font-size:34px">⏰</div><h3 style="margin:8px 0 4px;font-size:19px;color:#0d1b2a;font-weight:700">Time to call back</h3><p style="margin:0 0 16px;color:#334155"><b>'+name+'</b>'+(l.phone?'<br>'+l.phone:'')+'</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'+(tel?'<a href="tel:'+tel+'" style="background:#0a8754;color:#fff;padding:11px 18px;border-radius:999px;font-weight:700;text-decoration:none">☎ Call now</a>':'')+'<button type="button" data-snooze style="background:#eef4fd;color:#16447f;border:0;padding:11px 16px;border-radius:999px;font-weight:700;cursor:pointer">Snooze 30 min</button><button type="button" data-done style="background:#f4f8fe;color:#0d1b2a;border:1px solid #e4e9f2;padding:11px 16px;border-radius:999px;font-weight:700;cursor:pointer">Done</button></div></div>';
+    var when=l.callbackAt?new Date(l.callbackAt).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):"";
+    var ov=document.createElement("div");ov.className="vcb-pop";
+    ov.style.cssText="position:fixed;inset:0;background:rgba(11,35,70,.5);z-index:4000;display:flex;align-items:center;justify-content:center;padding:20px";
+    ov.innerHTML='<div role="alertdialog" aria-label="Call-back reminder" style="background:#fff;border-radius:18px;max-width:420px;width:100%;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.32);font-family:Inter,system-ui,sans-serif">'+
+      '<div style="background:linear-gradient(120deg,#0b2346,#16447f 60%,#0e9f8f);color:#fff;padding:20px 22px 16px"><div style="font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.8">⏰ Call-back due'+(when?' · '+cbEsc(when):'')+'</div>'+
+      '<div style="font-size:21px;font-weight:800;margin-top:6px">'+cbEsc(name)+'</div>'+(l.phone?'<div style="opacity:.85;margin-top:2px">'+cbEsc(l.phone)+'</div>':'')+'</div>'+
+      '<div style="padding:16px 22px 20px">'+(l.callbackNote?'<div style="background:#fffaeb;border:1px solid #fedf89;border-radius:10px;padding:10px 12px;color:#7a2e0e;font-size:14px;line-height:1.45;margin:0 0 14px"><b style="display:block;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#b54708;margin-bottom:2px">About</b>'+cbEsc(l.callbackNote)+'</div>':'')+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+(tel?'<a href="tel:'+cbEsc(tel)+'" data-call style="flex:1;text-align:center;background:#0e9f8f;color:#fff;padding:11px 16px;border-radius:10px;font-weight:700;text-decoration:none">☎ Call now</a>':'')+
+      '<button type="button" data-open style="flex:1;background:#eef3fb;color:#0b2346;border:0;padding:11px 14px;border-radius:10px;font-weight:700;cursor:pointer">Open lead</button></div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" data-snooze="15" style="flex:1;background:#fff;color:#344054;border:1px solid #e4e7ec;padding:9px 10px;border-radius:10px;font-weight:600;cursor:pointer">Snooze 15 min</button>'+
+      '<button type="button" data-snooze="60" style="flex:1;background:#fff;color:#344054;border:1px solid #e4e7ec;padding:9px 10px;border-radius:10px;font-weight:600;cursor:pointer">1 hour</button>'+
+      '<button type="button" data-done style="flex:1;background:#fff;color:#067647;border:1px solid #abefc6;padding:9px 10px;border-radius:10px;font-weight:700;cursor:pointer">✓ Done</button></div></div></div>';
     document.body.appendChild(ov);
     function close(){try{ov.remove();}catch(e){}}
-    ov.querySelector("[data-done]").onclick=function(){setCB(l.id,false,0,true);close();};
-    ov.querySelector("[data-snooze]").onclick=function(){setCB(l.id,true,Date.now()+30*60000,false);close();};
+    ov.querySelector("[data-done]").onclick=function(){setCB(l.id,false,0,true,biz);close();};
+    ov.querySelectorAll("[data-snooze]").forEach(function(b){b.onclick=function(){setCB(l.id,true,Date.now()+(+b.getAttribute("data-snooze"))*60000,false,biz);close();};});
+    ov.querySelector("[data-open]").onclick=function(){close();try{if(window.vsOpenLeadView)window.vsOpenLeadView(biz?"biz":"ind",l.id);}catch(e){}};
     ov.addEventListener("click",function(e){if(e.target===ov)close();});
+    try{if(window.vsPlaySound)window.vsPlaySound("task");}catch(e){}
+    try{if(document.hidden&&window.Notification&&Notification.permission==="granted"){var n=new Notification("Call back "+name,{body:l.callbackNote||l.phone||"Call-back reminder",tag:"vcb-"+l.id});n.onclick=function(){window.focus();n.close();};}}catch(e){}
   }
   var shown={};
   function check(){
-    if(typeof getLeads!=="function")return;
-    var now=Date.now(), arr=getLeads();
-    for(var i=0;i<arr.length;i++){var l=arr[i];
-      if(l.callbackPending && l.callbackAt && l.callbackAt<=now && !shown[l.id]){
-        shown[l.id]=true; pop(l);
+    if(!cbA())return;
+    var now=Date.now(),list=[];
+    cbLeads().forEach(function(l){list.push([l,false]);});
+    cbBiz().forEach(function(b){list.push([b,true]);});
+    for(var i=0;i<list.length;i++){var l=list[i][0];
+      if(l&&l.callbackPending&&l.callbackAt&&l.callbackAt<=now&&!shown[l.id]&&!document.querySelector(".vcb-pop")){
+        shown[l.id]=true;pop(l,list[i][1]);
         (function(id){setTimeout(function(){delete shown[id];},120000);})(l.id);
         break; // one at a time
       }
@@ -17625,5 +17651,212 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 <!-- ═══════════════ /VS TOP NAV 2026-12-11 ═══════════════ -->
+<!-- ═══════════════ VS CALLBACK 2026-12-12 ═══════════════
+     Call-back reminders you put on a card: what it's about + when. Shows on the card, in the lead
+     window and at the top of Follow-ups. When it's due, the portal's own call-back pop-up fires
+     (upgraded the same day to show the note, sound and a desktop notification).
+     Uses the existing callbackAt / callbackPending / callbackReminded fields plus callbackNote.
+     Remove this block to revert. -->
+<style id="vs-callback-2026-12">
+.vcb-bar{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;padding:8px 10px;border-radius:9px;background:#fffaeb;border:1px solid #fedf89;color:#93370d;font:600 12.5px/1.35 Inter,system-ui,sans-serif;cursor:pointer;text-align:left;width:100%;box-sizing:border-box}
+.vcb-bar:hover{border-color:#fdb022}
+.vcb-bar.late{background:#fef3f2;border-color:#fecdca;color:#912018}
+.vcb-bar.soon{background:#eff8ff;border-color:#b2ddff;color:#194185}
+.vcb-bar .ic{flex:0 0 auto;font-size:14px;line-height:1.2}
+.vcb-bar .tx{min-width:0;flex:1}
+.vcb-bar .w{display:block;font-weight:700}
+.vcb-bar .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;opacity:.9;margin-top:1px}
+.pvx .vcb-bar{margin:0 22px 14px;width:auto;font-size:13.5px;padding:10px 14px}
+.pvx .vcb-bar .acts{display:flex;gap:6px;flex:0 0 auto}
+.pvx .vcb-bar .acts button{all:unset;cursor:pointer;font:600 12.5px Inter,system-ui,sans-serif;padding:5px 10px;border-radius:7px;background:#fff;border:1px solid currentColor;opacity:.9}
+.pvx .vcb-bar .acts button:hover{opacity:1}
+/* dialog */
+#vcb-dlg{position:fixed;inset:0;z-index:100003;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(11,35,70,.45)}
+#vcb-dlg.open{display:flex;animation:vgFade .15s ease both}
+#vcb-dlg .box{width:100%;max-width:440px;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(16,24,40,.3);font-family:Inter,system-ui,sans-serif;overflow:hidden;animation:vgPop .22s cubic-bezier(.2,.8,.2,1) both}
+#vcb-dlg .hd{background:linear-gradient(120deg,#0b2346,#16447f 60%,#0e9f8f);color:#fff;padding:16px 20px}
+#vcb-dlg .hd h3{margin:0;font-size:17px;font-weight:800;color:#fff!important}
+#vcb-dlg .hd p{margin:3px 0 0;font-size:13px;opacity:.85}
+#vcb-dlg .bd{padding:16px 20px 18px}
+#vcb-dlg label.l{display:block;font-size:12.5px;font-weight:700;color:#344054;margin:0 0 6px}
+#vcb-dlg textarea{width:100%;box-sizing:border-box;min-height:70px;border:1px solid #d0d5dd;border-radius:10px;padding:9px 11px;font:500 14px/1.45 Inter,system-ui,sans-serif;color:#101828;resize:vertical}
+#vcb-dlg textarea:focus,#vcb-dlg input:focus{outline:0;border-color:#1e5ab0;box-shadow:0 0 0 3px rgba(30,90,176,.15)}
+#vcb-dlg .chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 8px}
+#vcb-dlg .chips button{all:unset;cursor:pointer;font:600 12.5px Inter,system-ui,sans-serif;padding:7px 11px;border-radius:999px;border:1px solid #e4e7ec;color:#344054;background:#fff}
+#vcb-dlg .chips button:hover{background:#f2f4f7}
+#vcb-dlg .chips button.on{background:#0b2346;border-color:#0b2346;color:#fff}
+#vcb-dlg input[type=datetime-local]{width:100%;box-sizing:border-box;height:40px;border:1px solid #d0d5dd;border-radius:10px;padding:0 10px;font:500 14px Inter,system-ui,sans-serif;color:#101828}
+#vcb-dlg .ft{display:flex;gap:8px;align-items:center;margin-top:16px}
+#vcb-dlg .ft .sp{flex:1}
+#vcb-dlg .ft button{all:unset;cursor:pointer;font:700 13.5px Inter,system-ui,sans-serif;padding:10px 16px;border-radius:10px}
+#vcb-dlg .ft .save{background:#0e9f8f;color:#fff}#vcb-dlg .ft .save:hover{background:#0b8577}
+#vcb-dlg .ft .cancel{color:#475467;border:1px solid #e4e7ec}
+#vcb-dlg .ft .clear{color:#b42318;padding-left:4px;padding-right:4px;font-weight:600}
+#vcb-dlg .err{color:#b42318;font-size:12.5px;margin-top:6px;display:none}
+/* follow-ups list */
+#vcb-list{background:#fff;border:1px solid #e4e7ec;border-top:3px solid #f79009;border-radius:12px;padding:14px 16px;margin:0 0 16px;font-family:Inter,system-ui,sans-serif;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+#vcb-list h3{margin:0 0 10px;font-size:15px;font-weight:800;color:#101828;display:flex;align-items:center;gap:8px}
+#vcb-list h3 .c{font-size:12px;background:#fffaeb;color:#b54708;border-radius:999px;padding:1px 8px}
+#vcb-list .vcb-r{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid #f2f4f7}
+#vcb-list .vcb-r:first-of-type{border-top:0}
+#vcb-list .t{font-size:12.5px;font-weight:700;color:#b54708}
+#vcb-list .t.late{color:#b42318}#vcb-list .t.soon{color:#175cd3}
+#vcb-list .who b{font-size:14px;color:#101828}
+#vcb-list .who span{display:block;font-size:12.5px;color:#667085;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vcb-list .a{display:flex;gap:6px}
+#vcb-list .a a,#vcb-list .a button{all:unset;cursor:pointer;font:600 12.5px Inter,system-ui,sans-serif;padding:6px 10px;border-radius:8px;border:1px solid #e4e7ec;color:#344054;background:#fff}
+#vcb-list .a a:hover,#vcb-list .a button:hover{background:#f2f4f7}
+#vcb-list .a .call{background:#0e9f8f;border-color:#0e9f8f;color:#fff}
+@media(max-width:640px){#vcb-list .vcb-r{grid-template-columns:1fr}#vcb-list .a{flex-wrap:wrap}}
+</style>
+<script id="vs-callback-2026-12-js">
+(function(){
+"use strict";
+var D=864e5;
+function A(){return window.VSAPI;}
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function ymd(ms){var d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function sod(ms){var d=new Date(ms);d.setHours(0,0,0,0);return d.getTime();}
+function list(biz){try{return biz?A().biz.get():A().getLeads();}catch(e){return [];}}
+function rec(biz,id){var a=list(biz);for(var i=0;i<a.length;i++)if(a[i].id===id)return a[i];return null;}
+function nameOf(r,biz){return biz?(r.company||r.contact||"Business lead"):(((r.firstName||"")+" "+(r.lastName||"")).trim()||r.name||r.email||"this lead");}
+function whenTxt(at){var now=Date.now(),t=new Date(at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  if(at<now){var mins=Math.round((now-at)/6e4);return{k:"late",s:"Overdue · was "+(sod(at)===sod(now)?t:new Date(at).toLocaleDateString("en-US",{month:"short",day:"numeric"})+" "+t)};}
+  var d=sod(at)-sod(now);if(d===0)return{k:at-now<36e5?"late-soon":"today",s:"Today "+t};if(d===D)return{k:"soon",s:"Tomorrow "+t};
+  return{k:"soon",s:new Date(at).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})+" · "+t};}
+function cls(k){return k==="late"?"late":k==="soon"?"soon":"";}
+
+/* ══════════ dialog ══════════ */
+var dlg=null,ctx=null;
+function localInput(ms){var d=new Date(ms);d.setSeconds(0,0);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function at(h,m,addDays){var d=new Date();d.setDate(d.getDate()+(addDays||0));d.setHours(h,m||0,0,0);return d.getTime();}
+function nextMonday(){var d=new Date();var add=((8-d.getDay())%7)||7;d.setDate(d.getDate()+add);d.setHours(9,0,0,0);return d.getTime();}
+function presets(){var now=Date.now(),p=[["In 1 hour",now+36e5],["In 3 hours",now+3*36e5]];
+  if(new Date().getHours()<17)p.push(["This evening 6 PM",at(18,0,0)]);
+  p.push(["Tomorrow 9 AM",at(9,0,1)],["Tomorrow 2 PM",at(14,0,1)],["Monday 9 AM",nextMonday()]);return p;}
+function openDlg(biz,id){
+  var r=rec(biz,id);if(!r)return;ctx={biz:biz,id:id};
+  if(!dlg){dlg=document.createElement("div");dlg.id="vcb-dlg";document.body.appendChild(dlg);
+    dlg.addEventListener("mousedown",function(e){if(e.target===dlg)closeDlg();});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&dlg.classList.contains("open"))closeDlg();});}
+  var has=r.callbackPending&&r.callbackAt;var cur=has?r.callbackAt:at(9,0,1);
+  dlg.innerHTML='<div class="box" role="dialog" aria-modal="true" aria-labelledby="vcb-t"><div class="hd"><h3 id="vcb-t">⏰ Call-back reminder</h3><p>for '+esc(nameOf(r,biz))+(r.phone?" · "+esc(r.phone):"")+'</p></div><div class="bd">'+
+    '<label class="l" for="vcb-note">What\'s the call about?</label><textarea id="vcb-note" placeholder="e.g. Check if the Florida Blue letter came in and go over the renewal price">'+esc(has?(r.callbackNote||""):"")+'</textarea>'+
+    '<div class="chips" role="group" aria-label="When">'+presets().map(function(p){return '<button type="button" data-at="'+p[1]+'">'+esc(p[0])+'</button>';}).join("")+'</div>'+
+    '<label class="l" for="vcb-when">Remind me at</label><input type="datetime-local" id="vcb-when" value="'+localInput(cur)+'">'+
+    '<div class="err" role="alert"></div>'+
+    '<div class="ft">'+(has?'<button type="button" class="clear">Clear reminder</button>':'')+'<span class="sp"></span><button type="button" class="cancel">Cancel</button><button type="button" class="save">'+(has?"Update":"Set reminder")+'</button></div></div></div>';
+  var w=dlg.querySelector("#vcb-when");
+  dlg.querySelectorAll(".chips button").forEach(function(b){b.onclick=function(){dlg.querySelectorAll(".chips button").forEach(function(x){x.classList.remove("on");});b.classList.add("on");w.value=localInput(+b.getAttribute("data-at"));};});
+  dlg.querySelector(".cancel").onclick=closeDlg;
+  var cl=dlg.querySelector(".clear");if(cl)cl.onclick=function(){window.vsSetCallback&&window.vsSetCallback(id,false,0,true,biz);closeDlg();toast("Call-back reminder cleared");};
+  dlg.querySelector(".save").onclick=function(){
+    var note=dlg.querySelector("#vcb-note").value.trim(),t=w.value?new Date(w.value).getTime():NaN,err=dlg.querySelector(".err");
+    if(!isFinite(t)){err.textContent="Pick when you want to be reminded.";err.style.display="block";return;}
+    if(t<Date.now()-6e4){err.textContent="That time has already passed. Pick a time in the future.";err.style.display="block";return;}
+    save(biz,id,t,note);closeDlg();
+    try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission();}catch(e){}
+    toast("Call-back set · "+whenTxt(t).s);
+  };
+  dlg.classList.add("open");setTimeout(function(){dlg.querySelector("#vcb-note").focus();},30);
+}
+function closeDlg(){if(dlg)dlg.classList.remove("open");ctx=null;}
+function save(biz,id,t,note){
+  var arr=list(biz).slice?list(biz):[];var i=-1;for(var j=0;j<arr.length;j++)if(arr[j].id===id){i=j;break;}if(i<0)return;
+  var r=arr[i],stamp=new Date().toLocaleString(undefined,{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});
+  r.callbackNote=note;r.callbackSetAt=Date.now();
+  var line="["+stamp+"] ⏰ Call-back set for "+whenTxt(t).s+(note?": "+note:"");
+  r.notes=(line+"\n\n"+(r.notes||"")).replace(/\n+$/,"")+"\n";
+  if(biz){r.nextFollowUp=ymd(t);}else{r.followUpDue=ymd(t);r.fuCleared=false;}
+  if(biz)A().biz.save(arr);else A().saveLeads(arr);
+  if(window.vsSetCallback)window.vsSetCallback(id,true,t,false,biz);   /* sets the time, saves, redraws, fires the reminder later */
+  setTimeout(decorateAll,60);
+}
+var toastT=null;function toast(t){var el=$("vg-toast");if(!el){el=document.createElement("div");el.id="vg-toast";el.setAttribute("role","status");document.body.appendChild(el);}el.textContent=t;el.style.display="block";clearTimeout(toastT);toastT=setTimeout(function(){el.style.display="none";},2800);}
+window.vsCallbackDialog=openDlg;
+
+/* ══════════ ⋮ menu item ══════════ */
+document.addEventListener("click",function(e){
+  var m=e.target.closest&&e.target.closest(".vgc-more");if(!m)return;var c=m.closest(".vgc");if(!c)return;
+  var menu=c.querySelector(".vgc-menu");if(!menu||menu.querySelector(".vcb-mi"))return;
+  var biz=c.hasAttribute("data-bizcard"),id=biz?c.getAttribute("data-bizcard"):c.getAttribute("data-cz-card");if(!id)return;
+  var b=document.createElement("button");b.type="button";b.className="vcb-mi";b.setAttribute("role","menuitem");b.innerHTML='<span aria-hidden="true">⏰</span><span>Call-back reminder</span>';
+  b.addEventListener("click",function(ev){ev.stopPropagation();c.classList.remove("vgc-open");openDlg(biz,id);});
+  var first=menu.firstElementChild;if(first&&first.nextSibling)menu.insertBefore(b,first.nextSibling);else menu.appendChild(b);
+},true);
+
+/* ══════════ card banners ══════════ */
+function bar(r,biz,id,big){
+  var w=whenTxt(r.callbackAt);
+  return '<span class="ic" aria-hidden="true">⏰</span><span class="tx"><span class="w">Call back · '+esc(w.s)+'</span>'+(r.callbackNote?'<span class="n">'+esc(r.callbackNote)+'</span>':'')+'</span>'+
+    (big?'<span class="acts"><button type="button" data-vcb-edit>Edit</button><button type="button" data-vcb-done>✓ Done</button></span>':'');
+}
+function decorate(card,r,biz,id){
+  var cur=card.querySelector(":scope > .vcb-bar");
+  if(!r||!r.callbackPending||!r.callbackAt){if(cur)cur.remove();return;}
+  var h=bar(r,biz,id,false),w=whenTxt(r.callbackAt);
+  if(!cur){cur=document.createElement("button");cur.type="button";cur.className="vcb-bar";cur.title="Edit call-back reminder";
+    cur.addEventListener("click",function(e){e.stopPropagation();openDlg(biz,id);});
+    var after=card.querySelector(":scope > .crb-slot, :scope > .fit-pill");if(after){var last=card.querySelectorAll(":scope > .crb-slot, :scope > .fit-pill");last[last.length-1].insertAdjacentElement("afterend",cur);}else card.insertBefore(cur,card.firstChild);}
+  if(cur.__h!==h){cur.innerHTML=h;cur.__h=h;}
+  var c="vcb-bar "+cls(w.k);if(cur.className!==c)cur.className=c;
+}
+function decorateAll(){
+  if(!A())return;
+  var mi={},mb={};list(false).forEach(function(x){mi[x.id]=x;});list(true).forEach(function(x){mb[x.id]=x;});
+  document.querySelectorAll("#p-pipeline .vgc[data-cz-card]").forEach(function(c){decorate(c,mi[c.getAttribute("data-cz-card")],false,c.getAttribute("data-cz-card"));});
+  document.querySelectorAll("#vgb .vgc[data-bizcard]").forEach(function(c){decorate(c,mb[c.getAttribute("data-bizcard")],true,c.getAttribute("data-bizcard"));});
+  pvBar();renderList();
+}
+
+/* ══════════ lead window ══════════ */
+function pvBar(){
+  var pv=document.querySelector("#pv-ov .pv.pvx");if(!pv)return;
+  var biz=pv.getAttribute("data-pvk")==="biz",id=pv.getAttribute("data-pvid"),r=rec(biz,id);
+  var tb=pv.querySelector(".vgx-bar");
+  if(tb&&!tb.querySelector(".vcb-tb")){var b=document.createElement("button");b.type="button";b.className="pv-b vcb-tb";b.innerHTML="⏰ Call-back";b.onclick=function(){openDlg(biz,id);};var sp=tb.querySelector(".sp");if(sp)tb.insertBefore(b,sp);else tb.appendChild(b);}
+  var cur=pv.querySelector(":scope > .vcb-bar");
+  if(!r||!r.callbackPending||!r.callbackAt){if(cur)cur.remove();return;}
+  var h=bar(r,biz,id,true),w=whenTxt(r.callbackAt);
+  if(!cur){cur=document.createElement("div");cur.className="vcb-bar";if(tb)tb.insertAdjacentElement("afterend",cur);else pv.insertBefore(cur,pv.firstChild.nextSibling);}
+  if(cur.__h!==h){cur.innerHTML=h;cur.__h=h;
+    cur.querySelector("[data-vcb-edit]").onclick=function(e){e.stopPropagation();openDlg(biz,id);};
+    cur.querySelector("[data-vcb-done]").onclick=function(e){e.stopPropagation();window.vsSetCallback&&window.vsSetCallback(id,false,0,true,biz);toast("Call-back done");setTimeout(decorateAll,60);};}
+  cur.className="vcb-bar "+cls(w.k);
+}
+
+/* ══════════ Follow-ups: call-backs list ══════════ */
+function renderList(){
+  var p=$("p-followups");if(!p||!A())return;
+  var items=[];list(false).forEach(function(x){if(x&&x.callbackPending&&x.callbackAt)items.push([x,false]);});list(true).forEach(function(x){if(x&&x.callbackPending&&x.callbackAt)items.push([x,true]);});
+  items.sort(function(a,b){return a[0].callbackAt-b[0].callbackAt;});
+  var box=$("vcb-list");
+  if(!items.length){if(box)box.remove();return;}
+  if(!box){box=document.createElement("div");box.id="vcb-list";}
+  var host=p.querySelector("#fu2-tiles")||p.firstElementChild;
+  if(host&&host.parentNode&&box.nextElementSibling!==host&&host!==box)host.parentNode.insertBefore(box,host);else if(!box.parentNode)p.insertBefore(box,p.firstChild);
+  var h='<h3>⏰ Call-backs <span class="c">'+items.length+'</span></h3>'+items.map(function(it){var r=it[0],biz=it[1],w=whenTxt(r.callbackAt),tel=r.phone?String(r.phone).replace(/[^0-9+]/g,""):"";
+    return '<div class="vcb-r"><div class="t '+cls(w.k)+'">'+esc(w.s)+'</div><div class="who"><b>'+esc(nameOf(r,biz))+'</b>'+(biz?' <span style="display:inline;color:#98a2b3">· business</span>':'')+'<span>'+esc(r.callbackNote||"No note")+'</span></div>'+
+      '<div class="a">'+(tel?'<a class="call" href="tel:'+esc(tel)+'">Call</a>':'')+'<button type="button" data-o="'+esc(r.id)+'" data-b="'+(biz?1:0)+'">Open</button><button type="button" data-e="'+esc(r.id)+'" data-b="'+(biz?1:0)+'">Edit</button><button type="button" data-d="'+esc(r.id)+'" data-b="'+(biz?1:0)+'">✓ Done</button></div></div>';}).join("");
+  if(box.__h===h)return;box.__h=h;box.innerHTML=h;
+  box.querySelectorAll("[data-o]").forEach(function(b){b.onclick=function(){try{window.vsOpenLeadView(b.getAttribute("data-b")==="1"?"biz":"ind",b.getAttribute("data-o"));}catch(e){}};});
+  box.querySelectorAll("[data-e]").forEach(function(b){b.onclick=function(){openDlg(b.getAttribute("data-b")==="1",b.getAttribute("data-e"));};});
+  box.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){window.vsSetCallback&&window.vsSetCallback(b.getAttribute("data-d"),false,0,true,b.getAttribute("data-b")==="1");toast("Call-back done");setTimeout(decorateAll,60);};});
+}
+
+/* ══════════ wiring ══════════ */
+var tm=null;function soon(){clearTimeout(tm);tm=setTimeout(decorateAll,120);}
+function start(){
+  if(!A()||!$("main-content")){setTimeout(start,300);return;}
+  ["p-pipeline","p-bizleads","p-followups"].forEach(function(id){var el=$(id);if(!el)return;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t.closest&&(t.closest(".vcb-bar")||t.closest("#vcb-list")))continue;soon();return;}}).observe(el,{childList:true,subtree:true});});
+  new MutationObserver(function(ms){for(var i=0;i<ms.length;i++)if(ms[i].addedNodes.length){setTimeout(pvBar,120);setTimeout(pvBar,400);return;}}).observe(document.body,{childList:true});
+  window.addEventListener("vs-callbacks",soon);
+  decorateAll();setInterval(decorateAll,60000);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+<!-- ═══════════════ /VS CALLBACK 2026-12-12 ═══════════════ -->
 </body>
 </html>
