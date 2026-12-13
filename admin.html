@@ -16606,6 +16606,7 @@ function fuOf(b){var d=b.nextFollowUp?String(b.nextFollowUp).slice(0,10):"";if(!
   if(d<t){var n=Math.round((Date.parse(t)-Date.parse(d))/D);return{k:"late",l:n+"d late",d:d};}
   if(d===t)return{k:"today",l:"Due today",d:d};
   var x=new Date(d+"T12:00:00");return{k:"soon",l:x.toLocaleDateString("en-US",{month:"short",day:"numeric"}),d:d};}
+function cin(b){return Number(b.created)||(b.createdAt?Date.parse(b.createdAt):0)||0;}
 function emp(b){var m=String(b.employees||"").match(/\d+/);return m?Number(m[0]):0;}
 function mountBiz(){
   var p=$("p-bizleads");if(!p||!bizOK())return;
@@ -16635,8 +16636,8 @@ function renderBiz(){
   var cols=OPEN_ST.filter(function(id){return meta[id];}).map(function(id){
     var items=list.filter(function(b){return stOf(b)===id;});
     items.forEach(function(b){var f=fuOf(b);if(f.k==="late"||f.k==="today")cnt.late++;if(f.k==="none")cnt.none++;});
-    var rank={late:0,today:1,none:2,soon:3};
-    items.sort(function(a,b){var fa=fuOf(a),fb=fuOf(b);return (rank[fa.k]-rank[fb.k])||String(fa.d||"").localeCompare(String(fb.d||""))||((Number(b.created)||0)-(Number(a.created)||0));});
+    /* newest leads on top (2026-12-13); overdue ones still show their red "late" tag and edge */
+    items.sort(function(a,b){return cin(b)-cin(a);});
     var ees=items.reduce(function(s,b){return s+emp(b);},0);
     var idx=OPEN_ST.indexOf(id),nx=OPEN_ST[idx+1];
     return '<div class="col" data-drop="'+id+'" style="--c:'+meta[id].color+'"><div class="ch"><div class="t">'+esc(meta[id].label)+' <span class="n">'+items.length+'</span></div><div class="s">'+(ees?ees.toLocaleString()+" employees":"&nbsp;")+'</div></div><div class="cb">'+
@@ -16679,9 +16680,10 @@ function card(b,nxMeta,nxId){
     '<div class="vgc-top"><div class="vgc-nm">'+esc(nm)+'</div>'+(emp(b)?'<span class="vgc-ee">'+emp(b)+' EEs</span>':'')+'<button type="button" class="vgc-more" aria-label="More actions for '+esc(nm)+'" aria-haspopup="menu" aria-expanded="false">'+(IC.dots||"⋮")+'</button></div>'+
     (who?'<div class="vgc-who">'+esc(who)+'</div>':'')+
     (loc.trim()?'<div class="vgc-loc">'+(IC.pin||"")+'<span>'+esc(loc.trim())+'</span></div>':'')+
-    '<div class="vgc-tags"><span class="vgc-tag" style="--tb:'+tc[0]+';--tc:'+tc[1]+(src==="No source"?';border:1px dashed #d0d5dd':'')+'">'+esc(src)+'</span><span class="vgc-fu '+(f.k==="late"?"late":f.k==="today"?"today":"")+'"'+(f.k==="none"?' style="background:#fff;border:1px dashed #d0d5dd;color:#98a2b3"':'')+'>'+esc(fuTxt)+'</span></div>'+
+    '<div class="vgc-tags">'+(Date.now()-cin(b)<2*864e5?'<span class="vgc-tag" style="--tb:#ecfdf3;--tc:#067647">New</span>':'')+'<span class="vgc-tag" style="--tb:'+tc[0]+';--tc:'+tc[1]+(src==="No source"?';border:1px dashed #d0d5dd':'')+'">'+esc(src)+'</span><span class="vgc-fu '+(f.k==="late"?"late":f.k==="today"?"today":"")+'"'+(f.k==="none"?' style="background:#fff;border:1px dashed #d0d5dd;color:#98a2b3"':'')+'>'+esc(fuTxt)+'</span></div>'+
     '<div class="vgc-ln mail'+(b.email?'':' none')+'">'+(IC.mail||"")+'<span>'+esc(b.email||"No email")+'</span></div>'+
     '<div class="vgc-ln'+(b.phone?'':' none')+'">'+(IC.phone||"")+'<span>'+esc(b.phone||"No phone")+'</span></div>'+
+    (cin(b)?'<div class="vgc-cin">Came in '+esc(new Date(cin(b)).toLocaleDateString("en-US",{month:"short",day:"numeric"}))+'</div>':'')+
     '<div class="vgc-btns"><a href="'+(tel?'tel:'+esc(tel):'#')+'" class="'+(tel?'':'off')+'" draggable="false">'+(IC.phone||"")+'Call</a><a href="'+(b.email?'mailto:'+esc(b.email):'#')+'" class="'+(b.email?'':'off')+'" draggable="false">'+(IC.mail||"")+'Mail</a></div>'+
     '<div class="vgc-menu" role="menu"><button type="button" role="menuitem" data-menu-open="'+esc(b.id)+'">'+(IC.open||"")+'<span>Open lead</span></button>'+
     '<button type="button" role="menuitem" data-pc-closing="'+esc(b.id)+'" data-pc-kind="biz"><span>'+(b.onClosing?"✓ On Closing List":"+ Closing List")+'</span></button>'+
