@@ -11,3 +11,10 @@ vercel.json: the 3 URLs (+ .html) 301 to /truck-driver-health-insurance so old l
 Backups of edited files: .seo-work/roadfit-removal-2026-12-13/
 
 Left as is: admin.html "Fitness Lead" label/notification code (only affects older Road Fit leads already in the pipeline).
+
+## 2026-12-14
+- admin.html: Fitness Lead label, pop-up, notification and lead-window badge removed (isFitnessLead gone).
+  No show button kept (it shared the same block). Backup: .seo-work/admin.before-2026-12-14-nofitness.html
+- Search Console > Removals (temporary, ~6 months while the 301s take over):
+  prefix https://www.vshealthbenefits.com/truckers/fitness (covers /truckers/fitness-apply) and
+  https://www.vshealthbenefits.com/blog/truck-driver-workout-routine. Both submitted, "Processing request".
