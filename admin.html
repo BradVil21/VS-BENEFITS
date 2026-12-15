@@ -17827,5 +17827,95 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 <!-- ═══════════════ /VS CALLBACK 2026-12-12 ═══════════════ -->
+<!-- ═══════════════ VS BIZ DEAD 2026-12-15 — dead lead disposition for Business Leads ═══════════════
+     One clear way to close out a business lead as dead, with a reason:
+       • lead window: red "Dead lead" button next to Call / Text / Email (dead leads get "Rework lead")
+       • card ⋮ menu: "Mark dead lead"
+     Both use the portal's own reason picker (vsBzPickDead), then show a toast with Undo.
+     Remove this whole block to go back. -->
+<style>
+#modal-content [data-bzp-dead],#modal-content [data-bzp-restore]{display:none!important}
+#modal-content .cz-callbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.vbd-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:8px 14px;border-radius:10px;font:700 13.5px Inter,system-ui,sans-serif;color:#b42318;background:#fff;border:1.5px solid #fecdca;transition:background .15s,border-color .15s}
+.vbd-btn:hover{background:#fef3f2;border-color:#fda29b}
+.vbd-btn.rw{color:#067647;border-color:#abefc6}.vbd-btn.rw:hover{background:#ecfdf3;border-color:#75e0a7}
+.vbd-row{display:flex;justify-content:flex-end;margin:0 0 12px}
+.vbd-mi{color:#b42318!important;border-top:1px solid #f2f4f7!important;margin-top:4px!important;padding-top:9px!important;border-radius:0 0 7px 7px!important}
+.vbd-mi:hover{background:#fef3f2!important}
+html body .vgc-menu.vgc-float > button.vbd-mi{color:#b42318!important;border-top:1px solid #f2f4f7!important;border-radius:0 0 7px 7px!important}
+html body .vgc-menu.vgc-float > button.vbd-mi:hover{background:#fef3f2!important}
+#vbd-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100000;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);background:#0b2346;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 14px 40px rgba(11,35,70,.3);font:600 14px Inter,system-ui,sans-serif;animation:vbdIn .25s ease}
+#vbd-toast button{all:unset;cursor:pointer;color:#7dd3fc;font-weight:800}
+@keyframes vbdIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+#bzd-pick{z-index:100001!important}
+</style>
+<script>
+(function(){
+  var A=function(){return window.VSAPI;};
+  function rec(id){try{var a=A().biz.get();for(var i=0;i<a.length;i++)if(a[i]&&a[i].id===id)return a[i];}catch(e){}return null;}
+  function closeWin(id){
+    if(!document.getElementById("bz_company")||window.__bzOpenId!==id)return;
+    var x=document.querySelector("#modal-bg .close-x[data-close]")||document.querySelector("#modal-bg [data-close]");if(x)x.click();
+  }
+  function nm(r){return (r&&(r.company||r.contact))||"Lead";}
+  function toast(msg,undo){
+    var o=document.getElementById("vbd-toast");if(o)o.remove();
+    var t=document.createElement("div");t.id="vbd-toast";t.setAttribute("role","status");
+    t.innerHTML='<span></span>'+(undo?'<button type="button">Undo</button>':'');t.firstChild.textContent=msg;
+    if(undo)t.querySelector("button").onclick=function(){t.remove();undo();};
+    document.body.appendChild(t);setTimeout(function(){if(t.parentNode)t.remove();},7000);
+  }
+  function askDead(id){
+    if(!window.vsBzPickDead||!rec(id))return;
+    window.vsBzPickDead(id);
+    var iv=setInterval(function(){
+      if(document.getElementById("bzd-pick"))return;clearInterval(iv);
+      var r=rec(id);if(!r||r.stage!=="dead")return;
+      closeWin(id);
+      toast(nm(r)+" moved to Dead leads · "+(r.deadReason||"Other"),function(){
+        if(window.vsBzRestoreDead){window.vsBzRestoreDead(id);var b=rec(id);toast(nm(b)+" is back in the pipeline");}});
+    },200);
+  }
+  function rework(id){
+    if(!window.vsBzReworkDead)return;
+    closeWin(id);
+    window.vsBzReworkDead(id);var r=rec(id);toast(nm(r)+" is back in the pipeline with a follow-up for today");
+  }
+  window.vsBzAskDead=askDead;
+
+  /* lead window button */
+  function decorate(){
+    var mc=document.getElementById("modal-content");if(!mc||!document.getElementById("bz_company"))return;
+    var id=window.__bzOpenId;if(!id)return;var r=rec(id);if(!r)return;
+    var want=r.stage==="dead"?"rw":"dead",ex=mc.querySelector(".vbd-btn");
+    if(ex&&ex.getAttribute("data-m")===want&&ex.getAttribute("data-id")===id)return;
+    if(ex){var pr=ex.parentNode;ex.remove();if(pr&&pr.classList.contains("vbd-row"))pr.remove();}
+    var b=document.createElement("button");b.type="button";b.className="vbd-btn"+(want==="rw"?" rw":"");
+    b.setAttribute("data-m",want);b.setAttribute("data-id",id);
+    b.innerHTML=want==="rw"?'<span aria-hidden="true">↺</span>Rework lead':'<span aria-hidden="true">✕</span>Dead lead';
+    b.title=want==="rw"?"Bring this lead back to its last stage with a follow-up for today":"Close this lead out as dead and pick a reason";
+    b.onclick=function(e){e.preventDefault();e.stopPropagation();if(want==="rw")rework(id);else askDead(id);};
+    var bar=mc.querySelector(".cz-callbar");
+    if(bar)bar.appendChild(b);
+    else{var row=document.createElement("div");row.className="vbd-row";row.appendChild(b);var p=mc.querySelector(".bzp-profile");if(p&&p.parentNode)p.parentNode.insertBefore(row,p);else mc.insertBefore(row,mc.firstChild);}
+  }
+  var tm=0;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(decorate,40);}).observe(document.body,{childList:true,subtree:true});
+
+  /* card ⋮ menu item (capture phase, so it exists before the menu opens) */
+  document.addEventListener("click",function(e){
+    var m=e.target.closest&&e.target.closest(".vgc-more");if(!m)return;
+    var card=m.closest("[data-bizcard]");if(!card)return;
+    var menu=card.querySelector(".vgc-menu");if(!menu||menu.querySelector(".vbd-mi"))return;
+    var id=card.getAttribute("data-bizcard");
+    var b=document.createElement("button");b.type="button";b.className="vbd-mi";b.setAttribute("role","menuitem");
+    b.innerHTML='<span aria-hidden="true">✕</span><span>Mark dead lead</span>';
+    b.addEventListener("click",function(ev){ev.stopPropagation();card.classList.remove("vgc-open");
+      askDead(id);});
+    menu.appendChild(b);
+  },true);
+})();
+</script>
+<!-- ═══════════════ /VS BIZ DEAD 2026-12-15 ═══════════════ -->
+
 </body>
 </html>
