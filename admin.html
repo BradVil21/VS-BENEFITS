@@ -10688,13 +10688,17 @@ try{(function(){
     addNotif=function(type,title,sub,tab){
       var notifs=getNotifs();notifs.unshift({id:uid(),type:type,title:stripIco(title),sub:stripIco(sub||""),tab:tab||"",read:false,ts:Date.now()});
       if(notifs.length>60)notifs=notifs.slice(0,60);saveNotifs(notifs);
-      playEvent(type==="support"?"support":type==="task"?"task":"lead");
+      /* sound only for things that come in from outside (Bradley, 2026-12-15): new leads, new business
+         leads, applications, sign-ups and client messages. Your own actions (dead leads, moves, tasks) stay silent. */
+      var _t=stripIco(title);
+      if(type==="support"||/^(New lead|New business lead|\d+ new (business )?leads arrived|New creator application|\d+ new creator applications|New member signed up|Support request|New client message|Missed call)/i.test(_t))playEvent(type==="support"?"support":"lead");
       updateBellBadge();
       var btn=$("bell-btn");if(btn){btn.classList.remove("bell-shake");void btn.offsetWidth;btn.classList.add("bell-shake");}
     };
   }
   /* the celebration when a lead becomes a client */
-  if(typeof playNotifSound==="function"){playNotifSound=function(){playEvent("sale");};}
+  /* the sale fanfare is off: marking a sale is your own action, not something coming in (2026-12-15) */
+  if(typeof playNotifSound==="function"){playNotifSound=function(){};}
   /* hot new own lead pop-up */
   var lastHot=null;
   new MutationObserver(function(){var p=$$("od2-speed");var id=p&&p.getAttribute("data-id");if(id&&id!==lastHot){lastHot=id;playEvent("hot");}}).observe(document.body,{childList:true,subtree:false,attributes:false});
@@ -19484,6 +19488,10 @@ html.vcl .vgc:hover > .vsn-note.empty{border-color:#e5e7eb!important;color:#6b72
 html.vcl .vgc{position:relative}
 html.vcl .vgc > .lk-chip{position:absolute!important;right:12px;bottom:12px;margin:0!important}
 html.vcl .vgc .vgc-amt,html.vcl .vgc .vgc-top [class*=amt]{flex:0 0 auto;white-space:nowrap}
+
+/* ── bell: keep the unread count on the bell (it was drifting to the screen corner) ── */
+html.vg-top body #vgt #bell-btn,html body #vgt #bell-btn{position:relative!important;overflow:visible!important}
+html body #vgt #bell-badge{top:-4px!important;right:-4px!important;left:auto!important;bottom:auto!important;min-width:18px;height:18px;line-height:18px;padding:0 4px;border-radius:99px;font-size:11px;border:2px solid #fff;box-sizing:border-box}
 
 /* ── ultra-wide screens: use the full width ── */
 @media (min-width:1600px){
