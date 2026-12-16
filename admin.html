@@ -20020,7 +20020,11 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
        - rate cells left empty, everything else in the file untouched
      The template lives at /admin-files/business-quote-template.xlsx and is
      edited in the browser (JSZip), so the formatting, widths, colors and the
-     hidden Payroll Deduction tab come through exactly as they are. -->
+     hidden Payroll Deduction tab come through exactly as they are.
+     Upload (2026-12-16): a photo, screenshot (paste with Ctrl/Cmd+V), PDF,
+     Excel or CSV census is read in the browser - spreadsheets with SheetJS,
+     PDFs with pdf.js, images and scanned PDFs with Tesseract OCR - and turned
+     into "Name (MM/DD/YYYY) + Spouse (MM/DD/YYYY)" lines, EO or Family. -->
 <style>
 #vcq-ov{position:fixed;inset:0;z-index:100050;background:rgba(16,24,40,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 14px;overflow:auto}
 #vcq{width:min(720px,100%);background:#fff;border-radius:18px;box-shadow:0 24px 48px -12px rgba(16,24,40,.25);font-family:Inter,system-ui,sans-serif;color:#101828;animation:vcqIn .18s ease}
@@ -20056,6 +20060,14 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
 #vcq .b.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 #vcq .b.pri:disabled{opacity:.5;cursor:default}
 .vcq-open{display:inline-flex;align-items:center;gap:6px}
+#vcq .up{display:flex;align-items:center;gap:12px;border:1.5px dashed #c7d7fe;background:#f5f8ff;border-radius:12px;padding:12px 14px;cursor:pointer;transition:background .15s,border-color .15s}
+#vcq .up:hover,#vcq .up.drag{background:#eef4ff;border-color:#1d4ed8}
+#vcq .up .ic{flex:0 0 38px;height:38px;border-radius:10px;background:#fff;border:1px solid #dbe4ff;display:flex;align-items:center;justify-content:center;color:#1d4ed8}
+#vcq .up b{display:block;font-size:14px;color:#101828}
+#vcq .up span{display:block;font-size:12.5px;color:#667085;font-weight:500;margin-top:1px}
+#vcq .up.busy{pointer-events:none;opacity:.85}
+#vcq .up .st{color:#1d4ed8;font-weight:600}
+#vcq .up .st.err{color:#b42318}
 @media (max-width:600px){#vcq .row3{grid-template-columns:1fr 1fr}#vcq .row3 label:first-child{grid-column:1/-1}}
 </style>
 <script>
@@ -20102,6 +20114,225 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
       var k=(e.children||[]).length;if(k)s+=" + "+k+(k===1?" child":" kids");
       return s.trim();
     }).join("\n");
+  }
+
+/* Census reader: turns spreadsheet rows, PDF text or OCR text into
+     [{text:"Daniel Flores (04/19/1979) + Spouse (10/07/1986)", type:"EO"|"Family"}] */
+  var VCP=(function(){
+    var MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+    function p2(n){return (n<10?"0":"")+n;}
+    function yy(y){y=+y;if(y>=100)return y;var c=new Date().getFullYear()%100;return y>c?1900+y:2000+y;}
+    function ok(m,d,y){return m>=1&&m<=12&&d>=1&&d<=31&&y>=1900&&y<=new Date().getFullYear()+1;}
+    function fmt(m,d,y){return p2(m)+"/"+p2(d)+"/"+y;}
+    /* every date pattern we accept, global, with a converter */
+    var DATE_RES=[
+      [/\b(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/g,function(a){return [+a[2],+a[3],+a[1]];}],
+      [/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})\b/g,function(a){return [+a[1],+a[2],yy(a[3])];}],
+      [/\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/gi,function(a){return [MON[a[1].toLowerCase()],+a[2],+a[3]];}],
+      [/\b(\d{1,2})[\s\-](jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?[\s\-,]+(\d{4}|\d{2})\b/gi,function(a){return [MON[a[2].toLowerCase()],+a[1],yy(a[3])];}]
+    ];
+    function findDates(s){
+      var out=[];s=String(s||"");
+      DATE_RES.forEach(function(x){x[0].lastIndex=0;var a;while((a=x[0].exec(s))){var v=x[1](a);if(ok(v[0],v[1],v[2])&&!out.some(function(o){return a.index<o.end&&a.index+a[0].length>o.start;}))out.push({start:a.index,end:a.index+a[0].length,v:fmt(v[0],v[1],v[2])});}});
+      return out.sort(function(a,b){return a.start-b.start;});
+    }
+    function excelDate(n){var d=new Date(Math.round((n-25569)*864e5));return fmt(d.getUTCMonth()+1,d.getUTCDate(),d.getUTCFullYear());}
+    function dobOf(v){
+      if(v==null||v==="")return "";
+      if(v instanceof Date&&!isNaN(v))return fmt(v.getMonth()+1,v.getDate(),v.getFullYear());
+      if(typeof v==="number"&&v>3000&&v<80000)return excelDate(v);
+      var f=findDates(String(v));return f.length?f[0].v:"";
+    }
+    var REL_SP=/\b(spouse|sp|wife|husband|partner|domestic\s+partner|dp)\b/i;
+    var REL_CH=/\b(child|children|ch|son|daughter|dependent|dependant|dep|kid|stepchild|step\s*child|ward)\b/i;
+    var REL_EE=/\b(employee|subscriber|self|ee|emp|member|primary|insured|owner|eo)\b/i;
+    function relOf(s){s=String(s||"");if(REL_SP.test(s))return "spouse";if(REL_CH.test(s))return "child";if(REL_EE.test(s))return "employee";return "";}
+    function genderOf(s){s=String(s||"").trim();var m=/\b(female|male|woman|man|f|m)\b/i.exec(s);if(!m)return "";var g=m[1].toLowerCase();return g==="female"||g==="f"||g==="woman"?"Female":"Male";}
+    function title(s){return s.replace(/\b([a-z])([a-z']*)/gi,function(_,a,b){return a.toUpperCase()+b.toLowerCase();});}
+    function cleanName(s){
+      s=String(s||"").replace(/\(.*?\)/g," ");
+      s=s.replace(REL_SP," ").replace(REL_CH," ").replace(/\b(employee|subscriber|self|member|primary|insured|owner|relationship|relation|dob|d\.o\.b|birth|date|of|name|gender|sex|age|female|male|tier|coverage)\b/gi," ");
+      s=s.replace(/[^A-Za-zÀ-ÿ'’\-.,\s]/g," ").replace(/\s+/g," ").trim().replace(/^[,.\-\s]+|[,.\-\s]+$/g,"");
+      if(/^[A-Za-zÀ-ÿ'’\-]+,\s*[A-Za-zÀ-ÿ'’\-]+(\s+[A-Za-z]\.?)?$/.test(s)){var p=s.split(/,\s*/);s=p[1]+" "+p[0];}
+      s=s.replace(/,/g," ").replace(/\s+/g," ").trim();
+      if(!/[A-Za-zÀ-ÿ]{2,}/.test(s))return "";
+      if(s===s.toUpperCase()||s===s.toLowerCase())s=title(s);
+      return s;
+    }
+    /* one person out of a chunk of text */
+    function person(s,relHint){
+      s=String(s||"");
+      var ds=findDates(s),dob=ds.length?ds[0].v:"";
+      var rest=s;for(var i=ds.length-1;i>=0;i--)rest=rest.slice(0,ds[i].start)+" "+rest.slice(ds[i].end);
+      var rel=relHint||relOf(rest),g=genderOf(rest.replace(/\b(m|f)\b(?=\s*\.)/gi,""));
+      var age="";if(!dob){var am=/\b(\d{1,3})\b/.exec(rest.replace(/\b\d{5}(-\d{4})?\b/g," "));if(am&&+am[1]<=110)age=am[1];}
+      var name=cleanName(rest.replace(/\b\d+\b/g," ").replace(/\b(f|m)\b/gi," "));
+      return {name:name,dob:dob,gender:g,age:age,rel:rel};
+    }
+    function label(p,isEmp){
+      var who=p.name||(p.rel==="spouse"?"Spouse":p.rel==="child"?"Child"+(p.gender?" "+(p.gender==="Female"?"Girl":"Boy"):""):(p.gender||(isEmp?"Employee":"Dependent")));
+      if(p.dob)return who+" ("+p.dob+")";
+      if(p.age)return (p.name||p.rel?who+" "+p.age:(p.gender||who)+" "+p.age);
+      return who;
+    }
+    function group(people,tierFam){
+      var out=[],cur=null;
+      people.forEach(function(p){
+        if(!p)return;
+        if(p.pre){cur=null;out.push({pre:p.pre,type:p.type});return;}
+        if(!p.name&&!p.dob&&!p.age&&!p.gender)return;
+        if((p.rel==="spouse"||p.rel==="child")&&cur){cur.deps.push(p);return;}
+        cur={emp:p,deps:[],fam:!!p.fam};out.push(cur);
+      });
+      return out.map(function(g){
+        if(g.pre)return {text:g.pre,type:g.type||"Family"};
+        var t=[label(g.emp,true)].concat(g.deps.map(function(d){return label(d,false);}));
+        return {text:t.join(" + "),type:(g.deps.length||g.fam)?"Family":"EO"};
+      });
+    }
+    /* lines of loose text (OCR / PDF / pasted) */
+    var HEAD=/\b(name|dob|birth|relationship|relation|gender|sex|tier|coverage|census)\b/i;
+    function normPart(x){
+      var ds=findDates(x),dob=ds.length?ds[0].v:"",t=String(x);
+      for(var i=ds.length-1;i>=0;i--)t=t.slice(0,ds[i].start)+" "+t.slice(ds[i].end);
+      t=t.replace(/[()\[\]]/g," ").replace(/\s+/g," ").trim().replace(/[,;:\-]+$/,"").trim();
+      if(t&&(t===t.toUpperCase()||t===t.toLowerCase())&&/[a-z]{2}/i.test(t))t=title(t);
+      t=t.replace(/^./,function(c){return c.toUpperCase();});
+      return (t||"Dependent")+(dob?" ("+dob+")":"");
+    }
+    function fromLines(lines){
+      var people=[];
+      lines.forEach(function(raw){
+        var l=String(raw||"").replace(/[|_]+/g," ").replace(/[\u2122\u2014\u2013=~«»]+/g," ").replace(/\s+/g," ").trim();
+        if(!l||l.length<2)return;
+        if(HEAD.test(l)&&!findDates(l).length&&!/\b\d{1,3}\b/.test(l))return;   /* a header row */
+        if(/total monthly premium|employer contribution|ancillar|ppo dental|ppo vision|^rates?$|^network|^type of plan|^coverage$|^referral|^employee\s*#?\s*ees?$/i.test(l))return;
+        if(!/[A-Za-z]/.test(l))return;
+        var fam=false,tier="";
+        /* a coverage column read into the line: "Employee + Spouse", "EE+CH", "Family", "ES" */
+        l=l.replace(/\b(employee|ee)\s*\+\s*(spouse|sp|child(ren)?|ch|family|dependents?|deps?)\b/ig,function(){fam=true;return " ";});
+        var tm=/\s(EO|EE|ES|EC|EF|EE\s*only|employee\s*only|single|family|fam\w*|far|fa|e)\s*$/i.exec(l);
+        if(tm&&findDates(l.slice(0,tm.index)).length+(/\d/.test(l.slice(0,tm.index))?1:0)){if(/^(es|ec|ef|fam|far|fa)/i.test(tm[1])){fam=true;tier="Family";}else tier="EO";l=l.slice(0,tm.index).trim();}
+        if(/\+/.test(l)){
+          var parts=l.split(/\s*\+\s*/).filter(function(x){return x.trim();});
+          var txt=parts.map(function(x,i){return i===0?label(person(x),true):normPart(x);});
+          people.push({pre:txt.join(" + "),type:tier||"Family"});return;
+        }
+        var p=person(l);
+        if(!p.dob&&!p.age&&!p.gender&&!p.name)return;
+        if(fam)p.fam=true;
+        people.push(p);
+      });
+      return group(people);
+    }
+    /* spreadsheet rows (array of arrays) */
+    var COLS={
+      first:/^\s*(first|first\s*name|fname|given)/i,
+      last:/^\s*(last|last\s*name|lname|surname|family\s*name)/i,
+      name:/(^|\s)(name|full\s*name|member\s*name|employee\s*name|employee|insured|participant)\s*$/i,
+      dob:/(dob|d\.o\.b|birth|bday|b-day)/i,
+      rel:/(relation|relationship|^rel\b|member\s*type|dependent\s*type|^type$|person\s*type|role)/i,
+      gender:/(gender|^sex$)/i,
+      age:/^\s*age\s*$/i,
+      tier:/(tier|coverage|cov\.?\s*level|election|^plan\s*type|^level$|#\s*ee)/i
+    };
+    function fromRows(rows){
+      rows=(rows||[]).filter(function(r){return r&&r.some(function(c){return c!=null&&String(c).trim()!=="";});});
+      if(!rows.length)return [];
+      var hi=-1,map=null;
+      for(var i=0;i<Math.min(rows.length,20)&&hi<0;i++){
+        var m={},hits=0;
+        rows[i].forEach(function(c,j){var s=String(c==null?"":c).trim();if(!s||s.length>40)return;
+          Object.keys(COLS).forEach(function(k){if(m[k]==null&&COLS[k].test(s)&&!(k==="name"&&(COLS.first.test(s)||COLS.last.test(s)))&&!(k==="tier"&&COLS.dob.test(s))){m[k]=j;hits++;}});});
+        if(hits>=2&&(m.name!=null||m.first!=null||m.last!=null||m.dob!=null||m.gender!=null||m.age!=null)){hi=i;map=m;}
+      }
+      if(hi<0)return fromLines(rows.map(function(r){return r.map(function(c){return c instanceof Date?dobOf(c):(typeof c==="number"&&c>3000&&c<80000?excelDate(c):c);}).filter(function(c){return c!=null&&String(c).trim()!=="";}).join(" ");}));
+      var people=[];
+      rows.slice(hi+1).forEach(function(r){
+        function g(k){return map[k]==null?"":r[map[k]];}
+        var name=map.first!=null||map.last!=null?[g("first"),g("last")].filter(function(x){return x!=null&&String(x).trim();}).join(" "):g("name");
+        var p={name:cleanName(name),dob:dobOf(g("dob")),gender:genderOf(g("gender")),age:"",rel:relOf(g("rel"))};
+        var a=g("age");if(!p.dob&&a!==""&&!isNaN(+a))p.age=String(Math.round(+a));
+        var t=String(g("tier")||"").trim();
+        if(t&&!/^(ee|eo|employee(\s*only)?|single|individual|emp|ee\s*only)$/i.test(t)&&/(fam|es|ec|ef|sp|ch|\+|spouse|child|dep)/i.test(t))p.fam=true;
+        if(!p.rel&&map.rel==null&&map.name!=null&&REL_SP.test(String(name)))p.rel="spouse";
+        if(!p.name&&!p.dob&&!p.age&&!p.gender)return;
+        if(/^\s*total/i.test(String(name)))return;
+        people.push(p);
+      });
+      return group(people);
+    }
+    return {fromLines:fromLines,fromRows:fromRows,findDates:findDates,dobOf:dobOf,person:person};
+  })();
+  
+  /* ---------- reading an uploaded census (photo, screenshot, PDF, Excel, CSV) ---------- */
+  var LIBS={
+    xlsx:"https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
+    pdf:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+    pdfw:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",
+    ocr:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"
+  };
+  if(window.__vcqLibs)for(var k in window.__vcqLibs)LIBS[k]=window.__vcqLibs[k];
+  var loaded={};
+  function lib(url,glob){
+    if(window[glob])return Promise.resolve(window[glob]);
+    if(loaded[url])return loaded[url];
+    loaded[url]=new Promise(function(res,rej){var s=document.createElement("script");s.src=url;s.onload=function(){window[glob]?res(window[glob]):rej(new Error("load"));};s.onerror=function(){loaded[url]=null;rej(new Error("Couldn't load the file reader. Check your connection and try again."));};document.head.appendChild(s);});
+    return loaded[url];
+  }
+  function readBuf(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result);};r.onerror=function(){rej(new Error("Couldn't open that file."));};r.readAsArrayBuffer(f);});}
+  function readText(f){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result||""));};r.onerror=function(){rej(new Error("Couldn't open that file."));};r.readAsText(f);});}
+  function csvRows(t){
+    var rows=[],row=[],cur="",q=false,sep=(t.split("\n")[0].split("\t").length>t.split("\n")[0].split(",").length)?"\t":",";
+    for(var i=0;i<t.length;i++){var c=t[i];
+      if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;continue;}
+      if(c==='"')q=true;else if(c===sep){row.push(cur);cur="";}else if(c==="\n"){row.push(cur.replace(/\r$/,""));rows.push(row);row=[];cur="";}else cur+=c;}
+    row.push(cur.replace(/\r$/,""));rows.push(row);return rows;
+  }
+  var ocrWorker=null;
+  function ocr(src,say){
+    return lib(LIBS.ocr,"Tesseract").then(function(T){
+      if(!ocrWorker)ocrWorker=T.createWorker("eng",1,Object.assign({logger:function(m){if(m&&m.status==="recognizing text")say("Reading the image… "+Math.round((m.progress||0)*100)+"%");else if(m&&/loading/.test(m.status||""))say("Getting the reader ready…");}},window.__vcqOcrOpts||{})).then(function(w){return w.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"}).then(function(){return w;});});
+      return ocrWorker.then(function(w){return w.recognize(src);}).then(function(r){return String(r.data&&r.data.text||"");});
+    });
+  }
+  /* small screenshots read better at 2x */
+  function upscale(file){
+    return new Promise(function(res){
+      var u=URL.createObjectURL(file),im=new Image();
+      im.onload=function(){var k=im.naturalWidth<1400?2:1,c=document.createElement("canvas");c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality="high";x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c);};
+      im.onerror=function(){URL.revokeObjectURL(u);res(file);};im.src=u;});
+  }
+  function readFile(f,say){
+    var n=String(f.name||"").toLowerCase(),t=String(f.type||"");
+    if(/\.(csv|tsv|txt)$/.test(n)||/^text\//.test(t)){say("Reading "+f.name+"…");return readText(f).then(function(s){
+      if(/\.txt$/.test(n)&&!/[,\t]/.test(s))return VCP.fromLines(s.split(/\r?\n/));
+      return VCP.fromRows(csvRows(s));});}
+    if(/\.(xlsx|xlsm|xls|ods)$/.test(n)||/spreadsheet|excel/.test(t)){say("Reading "+f.name+"…");return Promise.all([lib(LIBS.xlsx,"XLSX"),readBuf(f)]).then(function(a){
+      var X=a[0],wb=X.read(a[1],{type:"array",cellDates:false}),best=[];
+      wb.SheetNames.forEach(function(sn){var ws=wb.Sheets[sn];if(!ws)return;var r=VCP.fromRows(X.utils.sheet_to_json(ws,{header:1,raw:true,defval:""}));if(r.length>best.length)best=r;});
+      return best;});}
+    if(/\.pdf$/.test(n)||t==="application/pdf"){say("Reading "+f.name+"…");return Promise.all([lib(LIBS.pdf,"pdfjsLib"),readBuf(f)]).then(function(a){
+      var P=a[0];P.GlobalWorkerOptions.workerSrc=LIBS.pdfw;
+      return P.getDocument({data:a[1]}).promise.then(function(doc){
+        var pages=[];for(var i=1;i<=Math.min(doc.numPages,10);i++)pages.push(i);
+        var lines=[];
+        return pages.reduce(function(pr,i){return pr.then(function(){return doc.getPage(i).then(function(pg){return pg.getTextContent().then(function(tc){
+          var by={};tc.items.forEach(function(it){if(!it.str||!it.str.trim())return;var y=Math.round(it.transform[5]/3)*3;(by[y]=by[y]||[]).push(it);});
+          Object.keys(by).map(Number).sort(function(a,b){return b-a;}).forEach(function(y){lines.push(by[y].sort(function(a,b){return a.transform[4]-b.transform[4];}).map(function(it){return it.str;}).join("  "));});
+        });});});},Promise.resolve()).then(function(){
+          if(lines.join("").replace(/\s/g,"").length>20)return VCP.fromLines(lines);
+          /* a scanned PDF: no text inside, so read the page images */
+          var txt=[];
+          return pages.slice(0,4).reduce(function(pr,i){return pr.then(function(){return doc.getPage(i).then(function(pg){var vp=pg.getViewport({scale:2.2}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+            return pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise.then(function(){return ocr(c,say);}).then(function(s){txt.push(s);});});});},Promise.resolve()).then(function(){return VCP.fromLines(txt.join("\n").split(/\n/));});
+        });
+      });});}
+    if(/^image\//.test(t)||/\.(png|jpe?g|webp|gif|bmp|heic|heif)$/.test(n)){
+      if(/hei[cf]/.test(t+n)&&!/safari/i.test(navigator.userAgent.replace(/chrome|chromium|crios/ig,"")))return Promise.reject(new Error("iPhone HEIC photos can't be read in this browser. Take a screenshot of it, or export it as JPG, and upload that."));
+      say("Reading the image…");return upscale(f).then(function(src){return ocr(src,say);}).then(function(s){return VCP.fromLines(s.split(/\r?\n/));});}
+    if(/\.docx?$/.test(n))return Promise.reject(new Error("Word files aren't supported. Save it as PDF, or take a screenshot, and upload that."));
+    return Promise.reject(new Error("That file type isn't supported. Use a photo, screenshot, PDF, Excel or CSV."));
   }
 
   var zipP=null;
@@ -20207,7 +20438,8 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
     ov.innerHTML='<div id="vcq" role="dialog" aria-label="Census quote"><div class="hd"><div><h3>Census quote</h3><p>Fills your Business Quote Template. Rates stay blank for you to finish.</p></div><button type="button" class="x" aria-label="Close">&times;</button></div>'
       +'<div class="bd"><div class="row3"><label>Business name<input id="vcq-b" type="text" placeholder="e.g. Leading Edge Aero" value="'+esc(pre.business||"")+'"></label>'
       +'<label>Start date<input id="vcq-s" type="date" value="'+d.start+'"></label><label>Quote expires<input id="vcq-e" type="date" value="'+d.exp+'"></label></div>'
-      +'<label>Census <span class="hint">One employee per line, like "Female 47". Add "+ spouse" or "+ 2 kids" and it becomes Family.</span><textarea id="vcq-c" placeholder="Female 47&#10;Female 38&#10;Male 24&#10;Male 43 + spouse 40 + 2 kids&#10;Male 44">'+esc(pre.census||"")+'</textarea></label>'
+      +'<div class="up" id="vcq-up" role="button" tabindex="0"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span><div><b>Upload a census</b><span class="st" id="vcq-st">Photo, screenshot, PDF, Excel or CSV. Drop it here, or paste a screenshot with Ctrl/&#8984;+V.</span></div><input type="file" id="vcq-f" multiple accept="image/*,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt" hidden></div>'
+      +'<label>Census <span class="hint">One employee per line, like "Female 47" or "Daniel Flores (04/19/1979)". Add "+ spouse" or "+ 2 kids" and it becomes Family. Check it after an upload.</span><textarea id="vcq-c" placeholder="Female 47&#10;Female 38&#10;Male 24&#10;Male 43 + spouse 40 + 2 kids&#10;Male 44">'+esc(pre.census||"")+'</textarea></label>'
       +'<div class="vcq-pv" id="vcq-pv"></div></div>'
       +'<div class="ft"><span class="msg" id="vcq-m"></span><button type="button" class="b" data-x>Cancel</button><button type="button" class="b pri" id="vcq-go">Download .xlsx</button></div></div>';
     document.body.appendChild(ov);
@@ -20234,9 +20466,41 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
         if(pre.leadId){try{var B=window.VSAPI.biz.get();B.forEach(function(x){if(x.id!==pre.leadId)return;if(!Array.isArray(x.activity))x.activity=[];x.activity.unshift({id:"a"+Date.now().toString(36),type:"note",text:"Census quote spreadsheet made ("+r.length+" employees).",ts:Date.now()});});window.VSAPI.biz.save(B);}catch(e){}}
       }).catch(function(err){m.className="msg err";m.textContent=(err&&err.message)||"Something went wrong building the file.";btn.disabled=false;});
     });
+    /* uploads */
+    var up=ov.querySelector("#vcq-up"),fi=ov.querySelector("#vcq-f"),st=ov.querySelector("#vcq-st"),ta=ov.querySelector("#vcq-c");
+    var HINT=st.textContent;
+    function say(t,err){st.textContent=t;st.className="st"+(err?" err":"");}
+    function addRows(list,src){
+      if(!list||!list.length){say("Couldn't find any employees in "+src+". Try a clearer photo, or type them in.",true);return;}
+      var base=ta.value.replace(/\s+$/,""),start=base?parse(base).length:0;
+      ta.value=(base?base+"\n":"")+list.map(function(e){return e.text;}).join("\n");
+      var all=parse(ta.value);list.forEach(function(e,i){var r=all[start+i];if(r&&r.type!==e.type)over[(start+i)+"|"+r.text]=e.type;});
+      paint();say("✓ Added "+list.length+" employee"+(list.length===1?"":"s")+" from "+src+". Check the list below.");
+    }
+    function take(files){
+      files=Array.prototype.slice.call(files||[]).filter(Boolean);if(!files.length)return;
+      up.classList.add("busy");
+      files.reduce(function(pr,f){return pr.then(function(){return readFile(f,say).then(function(r){addRows(r,f.name||"the image");});});},Promise.resolve())
+        .catch(function(e){say((e&&e.message)||"Couldn't read that file.",true);})
+        .then(function(){up.classList.remove("busy");fi.value="";});
+    }
+    up.addEventListener("click",function(){fi.click();});
+    up.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();fi.click();}});
+    fi.addEventListener("change",function(){take(fi.files);});
+    ["dragenter","dragover"].forEach(function(ev){ov.addEventListener(ev,function(e){if(e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],"Files")>=0){e.preventDefault();up.classList.add("drag");}});});
+    ["dragleave","drop"].forEach(function(ev){ov.addEventListener(ev,function(e){if(ev==="dragleave"&&e.target!==up)return;up.classList.remove("drag");});});
+    ov.addEventListener("drop",function(e){if(!e.dataTransfer||!e.dataTransfer.files||!e.dataTransfer.files.length)return;e.preventDefault();take(e.dataTransfer.files);});
+    ov.addEventListener("paste",function(e){
+      var cd=e.clipboardData;if(!cd)return;
+      var imgs=Array.prototype.filter.call(cd.files||[],function(f){return /^image\//.test(f.type);});
+      if(imgs.length){e.preventDefault();take(imgs.map(function(f,i){try{return new File([f],"pasted screenshot"+(imgs.length>1?" "+(i+1):"")+".png",{type:f.type});}catch(x){return f;}}));return;}
+      /* rows copied out of Excel / Google Sheets come in with tabs */
+      var t=cd.getData("text/plain");
+      if(e.target===ta&&t&&/\t/.test(t)&&t.split(/\n/).length>1){var r=VCP.fromRows(csvRows(t));if(r.length){e.preventDefault();addRows(r,"what you pasted");}}
+    });
     paint();setTimeout(function(){ov.querySelector(pre.business?"#vcq-c":"#vcq-b").focus();},40);
   }
-  window.vsCensusQuote={open:open,build:build,parse:parse};
+  window.vsCensusQuote={open:open,build:build,parse:parse,read:readFile,reader:VCP};
 
   /* ---------- buttons ---------- */
   function ICON(){return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M12 13v8"/></svg>';}
