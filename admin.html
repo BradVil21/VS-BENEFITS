@@ -19703,5 +19703,310 @@ html.vcl body .pvx .pv-hd .vbz-contact{display:block;margin-top:2px;font:500 14p
 </style>
 <!-- ═══════════════ /VS LEAD HEADER 2026-12-16 ═══════════════ -->
 
+<!-- ═══════════════ VS CONTACT CARD 2026-12-16 ═══════════════
+     Every lead (individual or business, opened from any page) now opens as
+     one clean contact card: name, stage, location / phone / email up top,
+     the call buttons, then tabs - Overview, Details, Notes, Activity.
+     No photo, no initials.
+     "Schedule" opens Calendly with the lead's name and email filled in. When
+     the booking goes through, the lead moves to Appointment (Meeting for a
+     business) by itself, with the meeting time when Calendly reports it.
+     The old lead form (the one with two headers) is no longer used for
+     existing leads: anything that used to open it opens this card instead. -->
+<style>
+html body #pv-ov .pv.vcc{width:min(860px,96vw)!important;max-width:860px!important;max-height:92vh;display:flex!important;flex-direction:column;overflow:hidden;border-radius:18px!important;padding:0!important}
+html body #pv-ov .pv.vcc > *{flex-shrink:0}
+/* header */
+html body #pv-ov .pv.vcc .pv-hd{background:#fff!important;border:0!important;border-bottom:1px solid #eef0f3!important;box-shadow:none!important;padding:22px 24px 16px!important;margin:0!important;display:flex!important;align-items:flex-start;gap:14px}
+html body #pv-ov .pv.vcc .pv-ttl{flex:1;min-width:0}
+html body #pv-ov .pv.vcc .pv-kind{display:none!important}
+html body #pv-ov .pv.vcc .pv-nmrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+html body #pv-ov .pv.vcc .pv-nmrow h3{font:800 24px/1.2 Inter,system-ui,sans-serif!important;color:#101828!important;margin:0!important;letter-spacing:-.02em;word-break:break-word}
+html body #pv-ov .pv.vcc .pv-nmrow .pv-stage{display:none!important}
+html body #pv-ov .pv.vcc .pv-ttl > p{display:none!important}
+html body #pv-ov .pv.vcc .vcc-who{margin-top:3px;font:500 14px Inter,system-ui,sans-serif;color:#475467}
+html body #pv-ov .pv.vcc .vgx-id{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 18px;margin-top:12px!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;font:500 14px Inter,system-ui,sans-serif!important;color:#344054!important}
+html body #pv-ov .pv.vcc .vgx-id .tag{display:none!important}
+html body #pv-ov .pv.vcc .vgx-id .it{display:flex!important;align-items:center;gap:9px;min-width:0;color:#344054!important;border:0!important;background:none!important;padding:0!important}
+html body #pv-ov .pv.vcc .vgx-id .it svg{flex:0 0 auto;width:16px;height:16px;color:#1d4ed8!important;opacity:1!important}
+html body #pv-ov .pv.vcc .vgx-id .it a{color:#344054!important;border:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #pv-ov .pv.vcc .vgx-id .it a:hover{color:#1d4ed8!important;text-decoration:underline}
+html body #pv-ov .pv.vcc .pv-hbtns{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+html body #pv-ov .pv.vcc .vcc-stage{display:inline-flex;align-items:center;gap:6px;font:700 12.5px Inter,system-ui,sans-serif;border-radius:999px;padding:5px 12px;background:color-mix(in srgb,var(--sc) 12%,#fff);color:var(--sc);white-space:nowrap}
+html body #pv-ov .pv.vcc .vcc-stage::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sc)}
+html body #pv-ov .pv.vcc .vcc-src{display:inline-flex;align-items:center;font:600 12px Inter,system-ui,sans-serif;color:#475467;background:#f2f4f7;border-radius:6px;padding:3px 8px;margin-top:10px}
+html body #pv-ov .pv.vcc .vgx-bar .pv-stsel{display:none!important}
+html body #pv-ov .pv.vcc .pv-hbtns .vcc-hsel{appearance:none!important;-webkit-appearance:none!important;height:34px!important;border-radius:999px!important;border:1.5px solid color-mix(in srgb,var(--sc) 35%,#fff)!important;background:color-mix(in srgb,var(--sc) 10%,#fff) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23475467' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center!important;color:var(--sc)!important;font:700 13px Inter,system-ui,sans-serif!important;padding:0 30px 0 14px!important;cursor:pointer!important;max-width:220px!important;width:auto!important;min-width:0!important}
+/* action bar */
+html body #pv-ov .pv.vcc .vgx-bar{margin:14px 24px 0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;gap:8px!important}
+html body #pv-ov .pv.vcc .vgx-bar > .pc-nt.pv-b,html body #pv-ov .pv.vcc .vgx-bar > .pc-nt{display:none!important}
+html body #pv-ov .pv.vcc .vgx-bar .pv-b,html body #pv-ov .pv.vcc .vgx-bar .pc-cl,html body #pv-ov .pv.vcc .vgx-bar .vcc-b{display:inline-flex!important;align-items:center;gap:6px;height:36px;padding:0 13px!important;border-radius:10px!important;border:1px solid #d0d5dd!important;background:#fff!important;color:#344054!important;font:600 13.5px Inter,system-ui,sans-serif!important;text-decoration:none!important;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+html body #pv-ov .pv.vcc .vgx-bar .pv-b:hover,html body #pv-ov .pv.vcc .vgx-bar .vcc-b:hover,html body #pv-ov .pv.vcc .vgx-bar .pc-cl:hover{background:#f9fafb!important}
+html body #pv-ov .pv.vcc .vgx-bar a.pv-b:first-child{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+html body #pv-ov .pv.vcc .vgx-bar a.pv-b:first-child svg{color:#fff!important}
+html body #pv-ov .pv.vcc .vgx-bar .vcc-sched{border-color:#c7d7fe!important;color:#1d4ed8!important;background:#eef4ff!important}
+html body #pv-ov .pv.vcc .vgx-bar .vcc-log{border-color:#a6f4c5!important;color:#067647!important;background:#ecfdf3!important}
+html body #pv-ov .pv.vcc .vgx-bar .pc-cl.on{border-color:#fecdca!important;color:#b42318!important;background:#fef3f2!important}
+html body #pv-ov .pv.vcc .vgx-bar .pv-stsel{margin-left:auto}
+html body #pv-ov .pv.vcc .vgx-bar .pv-stsel select{height:36px;border-radius:10px;border:1px solid #d0d5dd;font:600 13.5px Inter,system-ui,sans-serif;padding:0 10px}
+/* tabs */
+.vcc-tabs{display:flex;gap:4px;margin:16px 24px 0;padding:4px;background:#f2f4f7;border-radius:12px}
+.vcc-tab{flex:1;border:0;background:none;border-radius:9px;padding:9px 10px;font:600 14px Inter,system-ui,sans-serif;color:#475467;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.vcc-tab:hover{color:#101828}
+.vcc-tab.on{background:#fff;color:#101828;box-shadow:0 1px 3px rgba(16,24,40,.1)}
+.vcc-tab .n{font-size:11.5px;font-weight:700;background:#e4e7ec;color:#344054;border-radius:999px;padding:1px 7px}
+.vcc-tab.on .n{background:#dbeafe;color:#1d4ed8}
+html body #pv-ov .pv.vcc .vcc-body{flex:1 1 auto!important;min-height:0;overflow:auto;padding:16px 24px 22px}
+.vcc-p{display:none}
+.vcc-p.on{display:block;animation:vccIn .18s ease}
+@keyframes vccIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* overview */
+.vcc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vcc-tile{border:1px solid #eaecf0;background:#f9fafb;border-radius:12px;padding:14px 10px;text-align:center;min-width:0}
+.vcc-tile svg{width:20px;height:20px;color:#1d4ed8;margin-bottom:6px}
+.vcc-tile b{display:block;font:700 15px Inter,system-ui,sans-serif;color:#101828;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vcc-tile b.mt{color:#98a2b3;font-weight:600}
+.vcc-tile span{display:block;margin-top:3px;font:500 12.5px Inter,system-ui,sans-serif;color:#667085}
+.vcc-card{border:1px solid #eaecf0;border-radius:12px;padding:14px 16px;margin-top:12px;background:#fff}
+.vcc-card h5{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 14px Inter,system-ui,sans-serif;color:#101828}
+.vcc-card h5 svg{width:17px;height:17px;color:#1d4ed8}
+.vcc-card h5 .lk{margin-left:auto;border:0;background:none;color:#1d4ed8;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;padding:0}
+.vcc-next{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vcc-next > div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vcc-next .l{font:600 12px Inter,system-ui,sans-serif;color:#667085;text-transform:uppercase;letter-spacing:.04em}
+.vcc-next .v{font:600 14.5px Inter,system-ui,sans-serif;color:#101828}
+.vcc-next .v.late{color:#b42318}.vcc-next .v.mt{color:#98a2b3}
+.vcc-next .vcc-b{align-self:flex-start;margin-top:6px;border:1px solid #c7d7fe;background:#eef4ff;color:#1d4ed8;border-radius:9px;padding:6px 11px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}
+.vcc-note{font:400 14px/1.5 Inter,system-ui,sans-serif;color:#344054;white-space:pre-wrap;word-break:break-word}
+.vcc-note small{display:block;color:#667085;font-size:12px;font-weight:600;margin-bottom:2px}
+.vcc-empty{font:400 14px Inter,system-ui,sans-serif;color:#98a2b3}
+html body #pv-ov .pv.vcc .vcc-p .pv-cls{margin:12px 0 0!important}
+/* details + notes reuse the old cards */
+html body #pv-ov .pv.vcc .vcc-p .pvx-card{margin:0 0 12px!important;border:1px solid #eaecf0!important;border-radius:12px!important;box-shadow:none!important}
+html body #pv-ov .pv.vcc .vcc-p .vgx-more{margin:4px 0 0!important}
+html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!important}
+/* activity */
+.vcc-act{list-style:none;margin:0;padding:0}
+.vcc-act li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #f2f4f7}
+.vcc-act li:last-child{border-bottom:0}
+.vcc-act .dot{flex:0 0 28px;height:28px;border-radius:50%;background:#eef4ff;color:#1d4ed8;display:flex;align-items:center;justify-content:center;font-size:13px}
+.vcc-act .tx{flex:1;min-width:0;font:400 14px/1.45 Inter,system-ui,sans-serif;color:#344054;word-break:break-word}
+.vcc-act .tm{display:block;font:600 12px Inter,system-ui,sans-serif;color:#667085;margin-top:2px}
+@media (max-width:640px){
+  .vcc-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html body #pv-ov .pv.vcc .vgx-id{grid-template-columns:1fr}
+  .vcc-next{grid-template-columns:1fr}
+  html body #pv-ov .pv.vcc .pv-hd{padding:18px 16px 14px!important;flex-wrap:wrap}
+  html body #pv-ov .pv.vcc .vgx-bar{margin:12px 16px 0!important}
+  .vcc-tabs{margin:14px 16px 0}
+  .vcc-tab{font-size:13px;padding:8px 4px}
+  html body #pv-ov .pv.vcc .vcc-body{padding:14px 16px 18px}
+}
+</style>
+<script>
+(function(){
+  var TAB={};            /* last tab per lead, so a re-draw keeps you where you were */
+  var P='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var IC={
+    user:P+'<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg>',
+    biz:P+'<path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M9 17h6"/></svg>',
+    money:P+'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>',
+    cal:P+'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    cake:P+'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h2M14 15h2"/></svg>',
+    team:P+'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>',
+    tag:P+'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+    note:P+'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
+    clock:P+'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+  };
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function A(){return window.VSAPI;}
+  function isBiz(k){return k==="biz";}
+  function rec(kind,id){try{var L=isBiz(kind)?A().biz.get():A().getLeads();for(var i=0;i<L.length;i++)if(L[i]&&L[i].id===id)return L[i];}catch(e){}return null;}
+  function money(v){v=Number(v)||0;return v>0?"$"+Math.round(v).toLocaleString("en-US"):"";}
+  function dShort(s){if(!s)return "";var d=new Date(String(s).length<=10?s+"T12:00:00":s);if(isNaN(d))return String(s);return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});}
+  function dTime(s){if(!s)return "";var d=new Date(s);if(isNaN(d))return String(s);return d.toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});}
+  function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+  function age(dob){var b=new Date(dob+"T12:00:00");if(isNaN(b))return "";var t=new Date(),a=t.getFullYear()-b.getFullYear();if(t<new Date(t.getFullYear(),b.getMonth(),b.getDate()))a--;return a>=0&&a<120?a:"";}
+  function tile(ic,val,lab){return '<div class="vcc-tile">'+ic+'<b'+(val?'':' class="mt"')+'>'+(val?esc(val):"Not added")+'</b><span>'+esc(lab)+'</span></div>';}
+  function notesOf(r){var t=String(r.notes||"").trim();if(!t)return [];return t.split(/\n\s*\n/).map(function(s){return s.trim();}).filter(Boolean);}
+  function nameOf(kind,r){if(isBiz(kind))return String(r.company||r.contact||"").trim();return [r.firstName,r.lastName].filter(Boolean).join(" ").trim()||String(r.name||"").trim();}
+
+  function overview(kind,r){
+    var h='<div class="vcc-tiles">';
+    if(isBiz(kind)){
+      h+=tile(IC.biz,"Business"+(r.niche?" · "+r.niche:""),"Lead type")+tile(IC.team,r.employees?String(r.employees):"","Employees")
+        +tile(IC.cal,r.coverageStart?(/^\d{4}-\d{2}-\d{2}/.test(r.coverageStart)?dShort(r.coverageStart):r.coverageStart):"","Coverage start")
+        +tile(IC.money,Number(r.dealValue)>0?money(r.dealValue)+"/mo":"","Est. value");
+    }else{
+      var a=r.dob?age(r.dob):"";
+      h+=tile(IC.user,r.household?"Individual · "+r.household:"Individual","Lead type")+tile(IC.money,r.income?(/^\d+(\.\d+)?$/.test(String(r.income))?money(r.income):String(r.income)):"","Household income")
+        +tile(IC.tag,Number(r.quoteValue||r.value)>0?money(r.quoteValue||r.value)+"/mo":"","Quote")
+        +tile(IC.cake,r.dob?dShort(r.dob)+(a!==""?" ("+a+")":""):"","Date of birth");
+    }
+    h+='</div>';
+    /* next step */
+    var fu=isBiz(kind)?r.nextFollowUp:r.followUpDue,mt=isBiz(kind)?r.meetingAt:r.apptDate,T=today();
+    var fuCls=fu&&fu<T?" late":(fu?"":" mt"),fuTxt=fu?(fu<T?dShort(fu)+" · overdue":fu===T?"Today":dShort(fu)):"Not set";
+    var mtTxt=mt?dTime(mt):"Not scheduled";
+    h+='<div class="vcc-card"><h5>'+IC.clock+'Next step</h5><div class="vcc-next">'
+      +'<div><span class="l">Follow-up</span><span class="v'+fuCls+'">'+esc(fuTxt)+'</span></div>'
+      +'<div><span class="l">'+(isBiz(kind)?"Meeting":"Appointment")+'</span><span class="v'+(mt?"":" mt")+'">'+esc(mtTxt)+'</span>'
+      +'<button type="button" class="vcc-b" data-vcc-sched>'+(mt?"Reschedule":"Schedule")+' on Calendly</button></div></div></div>';
+    /* latest note */
+    var ns=notesOf(r),last=ns[0]||"",m=/^\[([^\]]+)\]\s*([\s\S]*)$/.exec(last);
+    h+='<div class="vcc-card"><h5>'+IC.note+'Notes<button type="button" class="lk" data-vcc-go="notes">'+(ns.length?"All notes ("+ns.length+")":"Add a note")+' →</button></h5>'
+      +(last?'<div class="vcc-note">'+(m?'<small>'+esc(m[1])+'</small>'+esc(m[2].length>420?m[2].slice(0,417)+"…":m[2]):esc(last.length>420?last.slice(0,417)+"…":last))+'</div>':'<div class="vcc-empty">No notes yet.</div>')+'</div>';
+    return h;
+  }
+  function activity(kind,r){
+    var a=(Array.isArray(r.activity)?r.activity:[]).slice().sort(function(x,y){return (y.ts||0)-(x.ts||0);});
+    if(!a.length)return '<div class="vcc-card"><div class="vcc-empty">Nothing logged yet. Calls you log, stage changes and meetings show up here.</div></div>';
+    var em={call:"📞",note:"📝",stage:"➜",created:"✦",email:"✉️",sms:"💬",appt:"📅"};
+    return '<div class="vcc-card"><ul class="vcc-act">'+a.slice(0,60).map(function(x){
+      var t=x.ts?new Date(x.ts).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}):"";
+      return '<li><span class="dot">'+(em[x.type]||"•")+'</span><div class="tx">'+esc(x.text||x.type||"")+'<span class="tm">'+esc(t)+'</span></div></li>';}).join("")+'</ul></div>';
+  }
+
+  function build(pv){
+    var kind=pv.getAttribute("data-pvk"),id=pv.getAttribute("data-pvid"),r=rec(kind,id);if(!r)return;
+    pv.classList.add("vcc");
+    var editing=pv.classList.contains("pvx-editing");
+    var hd=pv.querySelector(".pv-hd"),ttl=hd&&hd.querySelector(".pv-ttl"),btns=hd&&hd.querySelector(".pv-hbtns");
+    /* stage pill to the right, source chip under the contact lines */
+    var st=pv.querySelector(".pv-nmrow .pv-stage");
+    if(st&&btns&&!btns.querySelector(".vcc-stage")){var c=st.style.color||getComputedStyle(st).color||"#475467";var s=document.createElement("span");s.className="vcc-stage";s.style.setProperty("--sc",c);s.textContent=st.textContent;btns.insertBefore(s,btns.firstChild);}
+    if(ttl&&isBiz(kind)&&r.contact&&!ttl.querySelector(".vcc-who")){var w=document.createElement("div");w.className="vcc-who";w.textContent=String(r.contact)+(r.title?" · "+r.title:"");var nm=ttl.querySelector(".pv-nmrow");nm.parentNode.insertBefore(w,nm.nextSibling);}
+    /* action bar: Schedule + Log call outcome */
+    var bar=pv.querySelector(".vgx-bar");
+    if(bar&&!bar.querySelector(".vcc-sched")){
+      var after=bar.querySelector('a.pv-b[href^="mailto:"]')||bar.querySelectorAll("a.pv-b")[bar.querySelectorAll("a.pv-b").length-1];
+      var sb=document.createElement("button");sb.type="button";sb.className="vcc-b vcc-sched";sb.setAttribute("data-vcc-sched","");sb.innerHTML=IC.cal.replace("<svg",'<svg width="15" height="15"')+"Schedule";
+      var lb=document.createElement("button");lb.type="button";lb.className="vcc-b vcc-log";lb.setAttribute("data-vcc-log","");lb.textContent="✓ Log call outcome";
+      if(after&&after.nextSibling){bar.insertBefore(sb,after.nextSibling);bar.insertBefore(lb,sb.nextSibling);}else{bar.insertBefore(lb,bar.firstChild);bar.insertBefore(sb,bar.firstChild);}
+    }
+    var orig=pv.querySelector(".pv-stsel select");
+    if(orig&&btns&&!btns.querySelector(".vcc-hsel")){
+      var col=(st&&(st.style.color||getComputedStyle(st).color))||"#475467";
+      var hs=document.createElement("select");hs.className="vcc-hsel";hs.setAttribute("aria-label","Stage");hs.style.setProperty("--sc",col);
+      hs.innerHTML=orig.innerHTML;hs.value=orig.value;
+      hs.addEventListener("change",function(){orig.value=hs.value;orig.dispatchEvent(new Event("change",{bubbles:true}));});
+      var pill=btns.querySelector(".vcc-stage");if(pill)pill.replaceWith(hs);else btns.insertBefore(hs,btns.firstChild);
+    }
+    if(pv.querySelector(".vcc-tabs"))return;
+    var ns=notesOf(r).length,na=Array.isArray(r.activity)?r.activity.length:0;
+    var tabs=document.createElement("div");tabs.className="vcc-tabs";tabs.setAttribute("role","tablist");
+    var T=[["overview","Overview"],["details","Details"],["notes","Notes",ns],["activity","Activity",na]];
+    tabs.innerHTML=T.map(function(t){return '<button type="button" class="vcc-tab" role="tab" data-vcc-tab="'+t[0]+'">'+t[1]+(t[2]?' <span class="n">'+t[2]+'</span>':'')+'</button>';}).join("");
+    var body=document.createElement("div");body.className="vcc-body";
+    var p={};T.forEach(function(t){var d=document.createElement("div");d.className="vcc-p";d.setAttribute("data-vcc-p",t[0]);body.appendChild(d);p[t[0]]=d;});
+    p.overview.innerHTML=overview(kind,r);
+    var cls=pv.querySelector(".pv-cls");if(cls)p.overview.appendChild(cls);
+    var det=pv.querySelector(".pvx-grid > section.pvx-card");if(det)p.details.appendChild(det);
+    var more=pv.querySelector(".vgx-more");if(more)p.details.appendChild(more);
+    var org=pv.querySelector(".pvx-origin");if(org&&!more)p.details.appendChild(org);
+    var side=pv.querySelector(".pvx-side");if(side){var nc=side.querySelector(".pvx-card");if(nc)p.notes.appendChild(nc);
+      side.querySelectorAll(".pvx-card").forEach(function(c){if(!c.classList.contains("vgx-gone")&&c.querySelector(".pv-tags"))p.details.appendChild(c);});}
+    p.activity.innerHTML=activity(kind,r);
+    var anchor=pv.querySelector(".pv-body")||null;
+    pv.insertBefore(tabs,anchor);pv.insertBefore(body,anchor);
+    var key=kind+":"+id,cur=editing?"details":(TAB[key]||"overview");
+    show(pv,cur);
+  }
+  function show(pv,t){
+    var key=pv.getAttribute("data-pvk")+":"+pv.getAttribute("data-pvid");TAB[key]=t;
+    pv.querySelectorAll(".vcc-tab").forEach(function(b){var on=b.getAttribute("data-vcc-tab")===t;b.classList.toggle("on",on);b.setAttribute("aria-selected",on?"true":"false");});
+    pv.querySelectorAll(".vcc-p").forEach(function(d){d.classList.toggle("on",d.getAttribute("data-vcc-p")===t);});
+    if(t==="notes"){var i=pv.querySelector(".vcc-p.on [data-pvx-note]");if(i&&!("ontouchstart" in window))setTimeout(function(){try{i.focus();}catch(e){}},30);}
+  }
+
+  /* ---------- Calendly: schedule, then move the lead automatically ---------- */
+  var pending=null;
+  function schedule(kind,id){
+    var r=rec(kind,id);if(!r)return;
+    var nm=isBiz(kind)?(String(r.contact||"").trim()||String(r.company||"").trim()):nameOf(kind,r);
+    pending={kind:kind,id:id,name:nm,email:String(r.email||"").trim().toLowerCase(),at:Date.now()};
+    if(typeof window.vsSchedule==="function")window.vsSchedule(nm,r.email||"");
+    else window.open("https://calendly.com/bvilsaint-vshealthbenefits?name="+encodeURIComponent(nm)+(r.email?"&email="+encodeURIComponent(r.email):""),"_blank","noopener");
+  }
+  function localDT(iso){var d=new Date(iso);if(isNaN(d))return "";var p=function(n){return String(n).padStart(2,"0");};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());}
+  function toast(t){var o=document.getElementById("vfc-toast");if(o)o.remove();var d=document.createElement("div");d.id="vfc-toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove();},4200);}
+  function booked(job,startIso){
+    var dt=startIso?localDT(startIso):"",lbl=dt?dTime(dt):"";
+    var line=dt?"Meeting booked on Calendly for "+lbl:"Meeting booked on Calendly (see Calendly for the time)";
+    var stamp=new Date().toLocaleString(undefined,{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});
+    function touch(x){
+      x.notes=("["+stamp+"] "+line+"\n\n"+(x.notes||"")).replace(/\n+$/,"")+"\n";
+      if(!Array.isArray(x.activity))x.activity=[];x.activity.unshift({id:"a"+Date.now().toString(36),type:"appt",text:line+".",ts:Date.now()});
+      x.updated=Date.now();
+    }
+    try{
+      if(isBiz(job.kind)){
+        var B=A().biz.get();B.forEach(function(x){if(x.id!==job.id)return;x.stage="meeting";x.stageAt=Date.now();if(dt){x.meetingAt=dt;x.nextFollowUp=dt.slice(0,10);}touch(x);});
+        A().biz.save(B);try{A().biz.render();}catch(e){}
+      }else{
+        try{A().ind.setStage(job.id,"appointment_scheduled");}catch(e){}
+        var L=A().getLeads();L.forEach(function(x){if(x.id!==job.id)return;x.stage="appointment_scheduled";if(dt)x.apptDate=dt;x.lastContact=today();touch(x);});
+        A().saveLeads(L);try{A().refresh();}catch(e){}
+      }
+    }catch(e){}
+    toast("✓ "+(job.name||"Lead")+" moved to "+(isBiz(job.kind)?"Meeting":"Appointment")+(lbl?" · "+lbl:""));
+    var cur=document.querySelector('#pv-ov .pv[data-pvk="'+job.kind+'"][data-pvid="'+job.id+'"]');
+    if(cur&&window.vsOpenLeadView)window.vsOpenLeadView(job.kind,job.id,false);
+  }
+  window.addEventListener("message",function(e){
+    var d=e.data;if(!d||typeof d!=="object"||!/calendly\.com$/i.test(String(e.origin||"").replace(/^https?:\/\//,"").split(":")[0]))return;
+    if(d.event!=="calendly.event_scheduled"||!pending||Date.now()-pending.at>3*3600000)return;
+    var job=pending;pending=null;
+    /* Ask our Calendly function for the time; the invitee name tells us which meeting. */
+    var done=false;function fin(s){if(done)return;done=true;booked(job,s);}
+    setTimeout(function(){fin("");},9000);
+    setTimeout(function(){
+      fetch("/api/calendly?days=60",{cache:"no-store"}).then(function(x){return x.ok?x.json():null;}).then(function(j){
+        var ms=(j&&j.meetings)||[],nm=String(job.name||"").toLowerCase().trim(),hit=null;
+        ms.forEach(function(m){var iv=String(m.invitee||"").toLowerCase().trim(),em=String(m.inviteeEmail||m.email||"").toLowerCase();if(!hit&&((job.email&&em===job.email)||(nm&&iv&&(iv===nm||iv.indexOf(nm)>=0||nm.indexOf(iv)>=0))))hit=m;});
+        fin(hit&&hit.start||"");
+      }).catch(function(){fin("");});
+    },2500);
+  });
+
+  /* ---------- clicks inside the card ---------- */
+  document.addEventListener("click",function(e){
+    var t=e.target.closest&&e.target.closest("[data-vcc-tab],[data-vcc-go],[data-vcc-sched],[data-vcc-log]");if(!t)return;
+    var pv=t.closest(".pv.vcc");if(!pv)return;
+    var kind=pv.getAttribute("data-pvk"),id=pv.getAttribute("data-pvid");
+    if(t.hasAttribute("data-vcc-tab")){show(pv,t.getAttribute("data-vcc-tab"));return;}
+    if(t.hasAttribute("data-vcc-go")){show(pv,t.getAttribute("data-vcc-go"));return;}
+    if(t.hasAttribute("data-vcc-sched")){schedule(kind,id);return;}
+    if(t.hasAttribute("data-vcc-log")){
+      if(window.vsFollowupCenter&&window.vsFollowupCenter.log){var o=document.getElementById("pv-ov");if(o)o.remove();window.vsFollowupCenter.log(id,isBiz(kind));}
+    }
+  });
+
+  /* ---------- the old lead form: send existing leads to the card instead ---------- */
+  function redirect(){
+    if(window.__vccAllowModal)return;
+    var bg=document.getElementById("modal-bg");if(!bg||!bg.classList.contains("open"))return;
+    var mc=document.getElementById("modal-content");if(!mc||!window.vsOpenLeadView)return;
+    var kind=null,id=null;
+    if(document.getElementById("cz_stage")&&window.__czOpenId){kind="leads";id=window.__czOpenId;}
+    else if(document.getElementById("bz_stage")&&window.__bzOpenId){kind="biz";id=window.__bzOpenId;}
+    if(!id||!rec(kind,id))return;
+    bg.classList.remove("open");try{mc.innerHTML="";}catch(e){}
+    if(kind==="leads")window.__czOpenId=null;else window.__bzOpenId=null;
+    window.vsOpenLeadView(kind,id,false);
+  }
+
+  var mo=new MutationObserver(function(){
+    var pv=document.querySelector("#pv-ov .pv.pvx[data-pvk]:not(.vcc)");if(pv)try{build(pv);}catch(e){if(window.console)console.warn("contact card",e);}
+    redirect();
+  });
+  function start(){mo.observe(document.body,{childList:true,subtree:true});
+    (function hookBg(n){var bg=document.getElementById("modal-bg");if(bg){new MutationObserver(redirect).observe(bg,{attributes:true,attributeFilter:["class"]});}else if(n<40)setTimeout(function(){hookBg(n+1);},250);})(0);}
+  if(document.body)start();else document.addEventListener("DOMContentLoaded",start);
+  window.vsContactCard={schedule:schedule,show:function(t){var pv=document.querySelector("#pv-ov .pv.vcc");if(pv)show(pv,t);}};
+})();
+</script>
+<!-- ═══════════════ /VS CONTACT CARD 2026-12-16 ═══════════════ -->
+
 </body>
 </html>
