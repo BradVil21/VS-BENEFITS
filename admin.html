@@ -20008,5 +20008,255 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
 </script>
 <!-- ═══════════════ /VS CONTACT CARD 2026-12-16 ═══════════════ -->
 
+<!-- ═══════════════ VS CENSUS QUOTE 2026-12-16 ═══════════════
+     "Census quote (.xlsx)" on the Business Leads page and on every business
+     contact card. Type the census one employee per line ("Female 47",
+     "Male 43 + spouse 40 + 2 kids"), add the business name, and it downloads
+     Bradley's own Business Quote Template filled in:
+       - title  -> "<Business name> Health Plan"
+       - line 3 -> "Proposed Effective Date: <1st of next month> (EXPIRES <date>)"
+       - Employee rows -> what was typed; #EEs -> EO, or Family when the line
+         has a spouse / child / kids / family / "+" in it
+       - rate cells left empty, everything else in the file untouched
+     The template lives at /admin-files/business-quote-template.xlsx and is
+     edited in the browser (JSZip), so the formatting, widths, colors and the
+     hidden Payroll Deduction tab come through exactly as they are. -->
+<style>
+#vcq-ov{position:fixed;inset:0;z-index:100050;background:rgba(16,24,40,.45);display:flex;align-items:flex-start;justify-content:center;padding:5vh 14px;overflow:auto}
+#vcq{width:min(720px,100%);background:#fff;border-radius:18px;box-shadow:0 24px 48px -12px rgba(16,24,40,.25);font-family:Inter,system-ui,sans-serif;color:#101828;animation:vcqIn .18s ease}
+@keyframes vcqIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#vcq .hd{display:flex;align-items:flex-start;gap:12px;padding:20px 22px 14px;border-bottom:1px solid #eef0f3}
+#vcq .hd h3{margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em}
+#vcq .hd p{margin:3px 0 0;font-size:13.5px;color:#667085}
+#vcq .hd .x{margin-left:auto;border:0;background:none;font-size:20px;line-height:1;color:#667085;cursor:pointer;padding:4px 6px;border-radius:8px}
+#vcq .hd .x:hover{background:#f2f4f7;color:#101828}
+#vcq .bd{padding:16px 22px;display:grid;gap:14px}
+#vcq .row3{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:12px}
+#vcq label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#344054}
+#vcq input,#vcq textarea{border:1.5px solid #d0d5dd;border-radius:10px;padding:9px 11px;font:500 14px Inter,system-ui,sans-serif;color:#101828;background:#fff;box-sizing:border-box;width:100%}
+#vcq input:focus,#vcq textarea:focus{outline:none;border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+#vcq textarea{min-height:150px;resize:vertical;line-height:1.5}
+#vcq .hint{font-size:12.5px;font-weight:500;color:#667085}
+#vcq .vcq-pv{border:1px solid #eaecf0;border-radius:12px;overflow:hidden}
+#vcq .vcq-pv .ph{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#f9fafb;border-bottom:1px solid #eaecf0;font-size:13px;color:#475467}
+#vcq .vcq-pv .ph b{color:#101828}
+#vcq .vcq-pv table{width:100%;border-collapse:collapse;font-size:13.5px}
+#vcq .vcq-pv td{padding:7px 12px;border-bottom:1px solid #f2f4f7;vertical-align:middle}
+#vcq .vcq-pv tr:last-child td{border-bottom:0}
+#vcq .vcq-pv td.n{width:28px;color:#98a2b3;font-weight:600}
+#vcq .vcq-pv td.t{width:90px;text-align:right}
+#vcq .tg{border:1px solid #d0d5dd;background:#fff;border-radius:999px;padding:3px 11px;font:700 12px Inter,system-ui,sans-serif;cursor:pointer;color:#344054}
+#vcq .tg.fam{background:#f4f3ff;border-color:#d9d6fe;color:#5925dc}
+#vcq .tg.eo{background:#eff8ff;border-color:#b2ddff;color:#175cd3}
+#vcq .vcq-pv .mt{padding:16px 12px;color:#98a2b3;font-size:13.5px}
+#vcq .ft{display:flex;align-items:center;gap:10px;padding:14px 22px 18px;border-top:1px solid #eef0f3}
+#vcq .ft .msg{font-size:13px;color:#667085;flex:1}
+#vcq .ft .msg.err{color:#b42318}
+#vcq .b{border:1px solid #d0d5dd;background:#fff;color:#344054;border-radius:10px;padding:9px 15px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
+#vcq .b.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+#vcq .b.pri:disabled{opacity:.5;cursor:default}
+.vcq-open{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:600px){#vcq .row3{grid-template-columns:1fr 1fr}#vcq .row3 label:first-child{grid-column:1/-1}}
+</style>
+<script>
+(function(){
+  var TEMPLATE="/admin-files/business-quote-template.xlsx";
+  var JSZIP=window.__vcqJszipUrl||"https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+  var NS="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function pad(n){return String(n).padStart(2,"0");}
+  function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+  function parseYmd(s){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));return m?new Date(+m[1],+m[2]-1,+m[3]):null;}
+  function ord(n){var s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+  /* 1st of next month; offer expires 10 days from today, never on/after the start */
+  function defaults(){
+    var t=new Date();t.setHours(12,0,0,0);
+    var start=new Date(t.getFullYear(),t.getMonth()+1,1,12);
+    var exp=new Date(t);exp.setDate(exp.getDate()+10);
+    var last=new Date(start);last.setDate(last.getDate()-1);if(exp>last)exp=last;
+    return {start:ymd(start),exp:ymd(exp)};
+  }
+  function line3(startS,expS){
+    var s=parseYmd(startS),e=parseYmd(expS);
+    var a="Proposed Effective Date:  "+(s?MONTHS[s.getMonth()]+" "+ord(s.getDate())+", "+s.getFullYear():"");
+    if(e)a+=" (EXPIRES "+(e.getMonth()+1)+"/"+e.getDate()+"/"+e.getFullYear()+")";
+    return a;
+  }
+  var FAM=/\+|\bfamil|\bspouse|\bwife\b|\bhusband\b|\bpartner\b|\bchild|\bkids?\b|\bsons?\b|\bdaughters?\b|\bdependents?\b|\bdeps?\b|\bbaby\b|\bexpecting\b/i;
+  function parse(text){
+    return String(text||"").split(/\r?\n/).map(function(l){
+      l=l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/,"").replace(/\s+/g," ").trim();
+      if(!l)return null;
+      l=l.charAt(0).toUpperCase()+l.slice(1);
+      l=l.replace(/^(female|male)\b/i,function(g){return g.charAt(0).toUpperCase()+g.slice(1).toLowerCase();}).replace(/^F(?=\s*\d)/,"Female").replace(/^M(?=\s*\d)/,"Male");
+      return {text:l,type:FAM.test(l)?"Family":"EO"};
+    }).filter(Boolean);
+  }
+  function fromLeadCensus(c){
+    if(!Array.isArray(c)||!c.length)return "";
+    var G=function(g){return g==="F"?"Female":g==="M"?"Male":"";};
+    return c.map(function(e){
+      var s=(G(e.gender)?G(e.gender)+" ":"")+(e.age!=null?e.age:"");
+      if(e.spouse)s+=" + spouse"+(e.spouse.age!=null?" "+e.spouse.age:"");
+      var k=(e.children||[]).length;if(k)s+=" + "+k+(k===1?" child":" kids");
+      return s.trim();
+    }).join("\n");
+  }
+
+  var zipP=null;
+  function jszip(){
+    if(window.JSZip)return Promise.resolve(window.JSZip);
+    if(zipP)return zipP;
+    zipP=new Promise(function(res,rej){var s=document.createElement("script");s.src=JSZIP;s.onload=function(){window.JSZip?res(window.JSZip):rej(new Error("JSZip"));};s.onerror=function(){zipP=null;rej(new Error("Could not load the spreadsheet tool. Check your connection and try again."));};document.head.appendChild(s);});
+    return zipP;
+  }
+  function colOf(ref){return String(ref).replace(/\d+$/,"");}
+  function rowOf(ref){return +String(ref).replace(/^[A-Z]+/,"");}
+  function strCell(doc,c,text){
+    while(c.firstChild)c.removeChild(c.firstChild);
+    c.setAttribute("t","inlineStr");
+    var is=doc.createElementNS(NS,"is"),t=doc.createElementNS(NS,"t");
+    t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");t.textContent=text;is.appendChild(t);c.appendChild(is);
+  }
+  function blankCell(c){while(c.firstChild)c.removeChild(c.firstChild);c.removeAttribute("t");}
+  function cellIn(doc,row,col){
+    var r=row.getAttribute("r"),want=col+r,cs=row.getElementsByTagNameNS(NS,"c");
+    for(var i=0;i<cs.length;i++)if(cs[i].getAttribute("r")===want)return cs[i];
+    var c=doc.createElementNS(NS,"c");c.setAttribute("r",want);
+    var before=null;for(var j=0;j<cs.length;j++){if(colNum(colOf(cs[j].getAttribute("r")))>colNum(col)){before=cs[j];break;}}
+    row.insertBefore(c,before);return c;
+  }
+  function colNum(s){var n=0;for(var i=0;i<s.length;i++)n=n*26+(s.charCodeAt(i)-64);return n;}
+  function sstText(sst){
+    var out=[];if(!sst)return out;
+    var si=sst.getElementsByTagNameNS(NS,"si");for(var i=0;i<si.length;i++){var ts=si[i].getElementsByTagNameNS(NS,"t"),s="";for(var j=0;j<ts.length;j++)s+=ts[j].textContent;out.push(s);}
+    return out;
+  }
+  function textOf(c,ss){if(!c)return "";var t=c.getAttribute("t"),v=c.getElementsByTagNameNS(NS,"v")[0];if(t==="s"&&v)return ss[+v.textContent]||"";if(t==="inlineStr"){var ts=c.getElementsByTagNameNS(NS,"t"),s="";for(var i=0;i<ts.length;i++)s+=ts[i].textContent;return s;}return v?v.textContent:"";}
+
+  function build(opts){
+    return jszip().then(function(JSZip){
+      return fetch(TEMPLATE,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Couldn't load the quote template ("+r.status+").");return r.arrayBuffer();}).then(function(buf){return JSZip.loadAsync(buf);});
+    }).then(function(zip){
+      var P=new DOMParser(),S=new XMLSerializer();
+      return Promise.all([zip.file("xl/workbook.xml").async("string"),zip.file("xl/_rels/workbook.xml.rels").async("string"),zip.file("xl/sharedStrings.xml")?zip.file("xl/sharedStrings.xml").async("string"):Promise.resolve("")]).then(function(a){
+        var wb=P.parseFromString(a[0],"application/xml"),rels=P.parseFromString(a[1],"application/xml"),ss=sstText(a[2]?P.parseFromString(a[2],"application/xml"):null);
+        /* the first visible sheet is the quote */
+        var sh=Array.prototype.filter.call(wb.getElementsByTagNameNS(NS,"sheet"),function(s){return s.getAttribute("state")!=="hidden";})[0]||wb.getElementsByTagNameNS(NS,"sheet")[0];
+        var rid=sh.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
+        var target=Array.prototype.filter.call(rels.getElementsByTagName("Relationship"),function(x){return x.getAttribute("Id")===rid;})[0].getAttribute("Target");
+        var path="xl/"+target.replace(/^\/?xl\//,"").replace(/^\//,"");
+        return zip.file(path).async("string").then(function(xml){
+          var doc=P.parseFromString(xml,"application/xml");
+          var sd=doc.getElementsByTagNameNS(NS,"sheetData")[0];
+          var rows=Array.prototype.slice.call(sd.getElementsByTagNameNS(NS,"row"));
+          function rowEl(n){for(var i=0;i<rows.length;i++)if(+rows[i].getAttribute("r")===n)return rows[i];return null;}
+          var head=0,total=0;
+          rows.forEach(function(r){var n=+r.getAttribute("r"),b=textOf(cellIn(doc,r,"B"),ss),aT=textOf(cellIn(doc,r,"A"),ss);
+            if(!head&&/#\s*EEs?/i.test(b))head=n;if(head&&!total&&n>head&&/total monthly premium/i.test(aT))total=n;});
+          if(!head||!total)throw new Error("The template layout changed: couldn't find the Employee / Total rows.");
+          var first=head+1,slots=total-first,N=opts.rows.length,extra=Math.max(0,N-slots);
+          /* rate columns = header cells to the right of #EEs that say "Rates" */
+          var hdr=rowEl(head),rateCols=[];
+          Array.prototype.forEach.call(hdr.getElementsByTagNameNS(NS,"c"),function(c){var col=colOf(c.getAttribute("r"));if(colNum(col)>2&&/rate/i.test(textOf(c,ss)))rateCols.push(col);});
+          if(extra){
+            rows.forEach(function(r){var n=+r.getAttribute("r");if(n<total)return;r.setAttribute("r",n+extra);
+              Array.prototype.forEach.call(r.getElementsByTagNameNS(NS,"c"),function(c){var ref=c.getAttribute("r");c.setAttribute("r",colOf(ref)+(rowOf(ref)+extra));});});
+            var tpl=rowEl(total-1),totalRow=rowEl(total+extra);
+            for(var k=0;k<extra;k++){var nr=tpl.cloneNode(true),rn=total+k;nr.setAttribute("r",rn);
+              Array.prototype.forEach.call(nr.getElementsByTagNameNS(NS,"c"),function(c){c.setAttribute("r",colOf(c.getAttribute("r"))+rn);});
+              sd.insertBefore(nr,totalRow);}
+            Array.prototype.forEach.call(doc.getElementsByTagNameNS(NS,"mergeCell"),function(m){
+              m.setAttribute("ref",m.getAttribute("ref").replace(/([A-Z]+)(\d+)/g,function(_,c,n){n=+n;return c+(n>=total?n+extra:n);}));});
+            rows=Array.prototype.slice.call(sd.getElementsByTagNameNS(NS,"row"));
+          }
+          var tot=total+extra,last=first+Math.max(N,slots)-1;
+          for(var i=0;i<Math.max(N,slots);i++){
+            var r=rowEl(first+i),e=opts.rows[i];
+            var A=cellIn(doc,r,"A"),B=cellIn(doc,r,"B");
+            if(e){strCell(doc,A,e.text);strCell(doc,B,e.type);}else{blankCell(A);blankCell(B);}
+            rateCols.forEach(function(col){blankCell(cellIn(doc,r,col));});
+          }
+          /* totals: one plain SUM per rate column over every employee row */
+          var tr=rowEl(tot);
+          rateCols.forEach(function(col){var c=cellIn(doc,tr,col);while(c.firstChild)c.removeChild(c.firstChild);c.removeAttribute("t");var f=doc.createElementNS(NS,"f");f.textContent="SUM("+col+first+":"+col+last+")";c.appendChild(f);});
+          /* title and effective-date line */
+          var r1=rowEl(1),r3=rowEl(3);
+          if(opts.business&&r1)strCell(doc,cellIn(doc,r1,"A"),opts.business+" Health Plan");
+          if(r3)strCell(doc,cellIn(doc,r3,"A"),line3(opts.start,opts.exp));
+          var dim=doc.getElementsByTagNameNS(NS,"dimension")[0];if(dim&&extra)dim.setAttribute("ref",dim.getAttribute("ref").replace(/(\d+)$/,function(n){return +n+extra;}));
+          zip.file(path,S.serializeToString(doc));
+          /* make Excel / Sheets recalculate the totals when the file opens */
+          var cp=wb.getElementsByTagNameNS(NS,"calcPr")[0];if(!cp){cp=wb.createElementNS(NS,"calcPr");var dn=wb.getElementsByTagNameNS(NS,"definedNames")[0];wb.documentElement.insertBefore(cp,dn?dn.nextSibling:null);}cp.setAttribute("fullCalcOnLoad","1");
+          zip.file("xl/workbook.xml",S.serializeToString(wb));
+          if(zip.file("xl/calcChain.xml")){zip.remove("xl/calcChain.xml");}
+          return zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",compression:"DEFLATE"});
+        });
+      });
+    });
+  }
+  function fileName(biz){var n=String(biz||"").replace(/[^A-Za-z0-9 ._-]+/g," ").replace(/\s+/g," ").trim();return (n?n+" Health Plan":"Business Quote")+".xlsx";}
+  function download(blob,name){var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove();},1500);}
+
+  /* ---------- dialog ---------- */
+  function open(pre){
+    pre=pre||{};var d=defaults();
+    var old=document.getElementById("vcq-ov");if(old)old.remove();
+    var ov=document.createElement("div");ov.id="vcq-ov";
+    ov.innerHTML='<div id="vcq" role="dialog" aria-label="Census quote"><div class="hd"><div><h3>Census quote</h3><p>Fills your Business Quote Template. Rates stay blank for you to finish.</p></div><button type="button" class="x" aria-label="Close">&times;</button></div>'
+      +'<div class="bd"><div class="row3"><label>Business name<input id="vcq-b" type="text" placeholder="e.g. Leading Edge Aero" value="'+esc(pre.business||"")+'"></label>'
+      +'<label>Start date<input id="vcq-s" type="date" value="'+d.start+'"></label><label>Quote expires<input id="vcq-e" type="date" value="'+d.exp+'"></label></div>'
+      +'<label>Census <span class="hint">One employee per line, like "Female 47". Add "+ spouse" or "+ 2 kids" and it becomes Family.</span><textarea id="vcq-c" placeholder="Female 47&#10;Female 38&#10;Male 24&#10;Male 43 + spouse 40 + 2 kids&#10;Male 44">'+esc(pre.census||"")+'</textarea></label>'
+      +'<div class="vcq-pv" id="vcq-pv"></div></div>'
+      +'<div class="ft"><span class="msg" id="vcq-m"></span><button type="button" class="b" data-x>Cancel</button><button type="button" class="b pri" id="vcq-go">Download .xlsx</button></div></div>';
+    document.body.appendChild(ov);
+    var over={};
+    function rows(){var r=parse(ov.querySelector("#vcq-c").value);r.forEach(function(e,i){if(over[i+"|"+e.text])e.type=over[i+"|"+e.text];});return r;}
+    function paint(){
+      var r=rows(),eo=r.filter(function(e){return e.type==="EO";}).length,pv=ov.querySelector("#vcq-pv");
+      pv.innerHTML=r.length?'<div class="ph"><b>'+r.length+' employee'+(r.length===1?'':'s')+'</b><span>'+eo+' EO · '+(r.length-eo)+' Family</span><span style="margin-left:auto">Tap EO / Family to switch</span></div><table>'+r.map(function(e,i){
+        return '<tr><td class="n">'+(i+1)+'</td><td>'+esc(e.text)+'</td><td class="t"><button type="button" class="tg '+(e.type==="EO"?"eo":"fam")+'" data-i="'+i+'">'+e.type+'</button></td></tr>';}).join("")+'</table>'
+        :'<div class="mt">Your census shows up here as you type.</div>';
+      ov.querySelector("#vcq-go").disabled=!r.length;
+    }
+    ov.querySelector("#vcq-c").addEventListener("input",paint);
+    ov.querySelector("#vcq-pv").addEventListener("click",function(e){var b=e.target.closest(".tg");if(!b)return;var i=+b.getAttribute("data-i"),r=rows()[i];over[i+"|"+r.text]=r.type==="EO"?"Family":"EO";paint();});
+    function close(){ov.remove();document.removeEventListener("keydown",esc1);}
+    function esc1(e){if(e.key==="Escape")close();}
+    document.addEventListener("keydown",esc1);
+    ov.addEventListener("click",function(e){if(e.target===ov||e.target.closest(".x,[data-x]"))close();});
+    ov.querySelector("#vcq-go").addEventListener("click",function(){
+      var btn=this,m=ov.querySelector("#vcq-m"),r=rows();if(!r.length)return;
+      var o={business:ov.querySelector("#vcq-b").value.trim(),start:ov.querySelector("#vcq-s").value,exp:ov.querySelector("#vcq-e").value,rows:r};
+      btn.disabled=true;m.className="msg";m.textContent="Building your spreadsheet…";
+      build(o).then(function(blob){download(blob,fileName(o.business));m.textContent="✓ Downloaded "+fileName(o.business);btn.disabled=false;
+        if(pre.leadId){try{var B=window.VSAPI.biz.get();B.forEach(function(x){if(x.id!==pre.leadId)return;if(!Array.isArray(x.activity))x.activity=[];x.activity.unshift({id:"a"+Date.now().toString(36),type:"note",text:"Census quote spreadsheet made ("+r.length+" employees).",ts:Date.now()});});window.VSAPI.biz.save(B);}catch(e){}}
+      }).catch(function(err){m.className="msg err";m.textContent=(err&&err.message)||"Something went wrong building the file.";btn.disabled=false;});
+    });
+    paint();setTimeout(function(){ov.querySelector(pre.business?"#vcq-c":"#vcq-b").focus();},40);
+  }
+  window.vsCensusQuote={open:open,build:build,parse:parse};
+
+  /* ---------- buttons ---------- */
+  function ICON(){return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M12 13v8"/></svg>';}
+  function decorate(){
+    var add=document.getElementById("biz-add");
+    if(add&&!document.getElementById("vcq-page-btn")){var b=document.createElement("button");b.type="button";b.id="vcq-page-btn";b.className="btn btn-sm vcq-open";b.style.cssText="margin-right:8px";b.innerHTML=ICON()+"Census quote (.xlsx)";
+      b.addEventListener("click",function(){open({});});add.parentNode.insertBefore(b,add);}
+    var pv=document.querySelector('#pv-ov .pv[data-pvk="biz"]');
+    if(pv){var bar=pv.querySelector(".vgx-bar");if(bar&&!bar.querySelector(".vcq-card-btn")){
+      var c=document.createElement("button");c.type="button";c.className="vcc-b vcq-card-btn";c.innerHTML=ICON()+"Census quote";
+      c.addEventListener("click",function(){var id=pv.getAttribute("data-pvid"),r=null;try{r=window.VSAPI.biz.get().filter(function(x){return x.id===id;})[0];}catch(e){}
+        open({business:r?String(r.company||"").trim():"",census:r?fromLeadCensus(r.census):"",leadId:id});});
+      var cb=bar.querySelector(".vcb-tb");bar.insertBefore(c,cb?cb.nextSibling:null);}}
+  }
+  var mo=new MutationObserver(decorate);
+  function start(){mo.observe(document.body,{childList:true,subtree:true});decorate();}
+  if(document.body)start();else document.addEventListener("DOMContentLoaded",start);
+})();
+</script>
+<!-- ═══════════════ /VS CENSUS QUOTE 2026-12-16 ═══════════════ -->
+
 </body>
 </html>
