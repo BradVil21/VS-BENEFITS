@@ -20058,6 +20058,8 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
 #vcq .ft{display:flex;align-items:center;gap:10px;padding:14px 22px 18px;border-top:1px solid #eef0f3}
 #vcq .ft .msg{font-size:13px;color:#667085;flex:1}
 #vcq .ft .msg.err{color:#b42318}
+#vcq .ft .keep{display:inline-flex;align-items:center;gap:6px;font:600 13px Inter,system-ui,sans-serif;color:#344054;cursor:pointer;white-space:nowrap}
+#vcq .ft .keep input{width:16px;height:16px;accent-color:#1d4ed8;margin:0}
 #vcq .b{border:1px solid #d0d5dd;background:#fff;color:#344054;border-radius:10px;padding:9px 15px;font:700 14px Inter,system-ui,sans-serif;cursor:pointer}
 #vcq .b.pri{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 #vcq .b.pri:disabled{opacity:.5;cursor:default}
@@ -20094,8 +20096,24 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
   function line3(startS,expS){
     var s=parseYmd(startS),e=parseYmd(expS);
     var a="Proposed Effective Date:  "+(s?MONTHS[s.getMonth()]+" "+ord(s.getDate())+", "+s.getFullYear():"");
-    if(e)a+=" (EXPIRES "+(e.getMonth()+1)+"/"+e.getDate()+"/"+e.getFullYear()+")";
-    return a;
+    return e?[{t:a+" "},{t:"(EXPIRES "+(e.getMonth()+1)+"/"+e.getDate()+"/"+e.getFullYear()+")",red:true}]:[{t:a}];
+  }
+  /* rich text cell: each run keeps the cell's own font, the red run is red + bold */
+  var RPR_ORDER=["rFont","charset","family","b","i","strike","outline","shadow","condense","extend","color","sz","u","vertAlign","scheme"];
+  function richCell(doc,c,runs,font){
+    while(c.firstChild)c.removeChild(c.firstChild);
+    c.setAttribute("t","inlineStr");
+    var is=doc.createElementNS(NS,"is");
+    runs.forEach(function(run){
+      var r=doc.createElementNS(NS,"r"),pr=doc.createElementNS(NS,"rPr"),kids={};
+      if(font)Array.prototype.forEach.call(font.children,function(k){var n=k.localName==="name"?"rFont":k.localName;kids[n]=k.cloneNode(true);});
+      if(run.red){var col=doc.createElementNS(NS,"color");col.setAttribute("rgb","FFD92D20");kids.color=col;kids.b=doc.createElementNS(NS,"b");}
+      RPR_ORDER.forEach(function(n){var k=kids[n];if(!k)return;
+        var e=doc.createElementNS(NS,n);Array.prototype.forEach.call(k.attributes||[],function(at){e.setAttribute(at.name,at.value);});pr.appendChild(e);});
+      var t=doc.createElementNS(NS,"t");t.setAttributeNS("http://www.w3.org/XML/1998/namespace","xml:space","preserve");t.textContent=run.t;
+      r.appendChild(pr);r.appendChild(t);is.appendChild(r);
+    });
+    c.appendChild(is);
   }
   var FAM=/\+|\bfamil|\bspouse|\bwife\b|\bhusband\b|\bpartner\b|\bchild|\bkids?\b|\bsons?\b|\bdaughters?\b|\bdependents?\b|\bdeps?\b|\bbaby\b|\bexpecting\b/i;
   function parse(text){
@@ -20373,7 +20391,9 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
       return fetch(TEMPLATE,{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("Couldn't load the quote template ("+r.status+").");return r.arrayBuffer();}).then(function(buf){return JSZip.loadAsync(buf);});
     }).then(function(zip){
       var P=new DOMParser(),S=new XMLSerializer();
-      return Promise.all([zip.file("xl/workbook.xml").async("string"),zip.file("xl/_rels/workbook.xml.rels").async("string"),zip.file("xl/sharedStrings.xml")?zip.file("xl/sharedStrings.xml").async("string"):Promise.resolve("")]).then(function(a){
+      return Promise.all([zip.file("xl/workbook.xml").async("string"),zip.file("xl/_rels/workbook.xml.rels").async("string"),zip.file("xl/sharedStrings.xml")?zip.file("xl/sharedStrings.xml").async("string"):Promise.resolve(""),zip.file("xl/styles.xml")?zip.file("xl/styles.xml").async("string"):Promise.resolve("")]).then(function(a){
+        var sty=a[3]?P.parseFromString(a[3],"application/xml"):null;
+        function fontFor(c){try{var s=+(c.getAttribute("s")||0),xf=sty.getElementsByTagNameNS(NS,"cellXfs")[0].getElementsByTagNameNS(NS,"xf")[s];var fid=+(xf.getAttribute("fontId")||0);return sty.getElementsByTagNameNS(NS,"fonts")[0].getElementsByTagNameNS(NS,"font")[fid]||null;}catch(e){return null;}}
         var wb=P.parseFromString(a[0],"application/xml"),rels=P.parseFromString(a[1],"application/xml"),ss=sstText(a[2]?P.parseFromString(a[2],"application/xml"):null);
         /* the first visible sheet is the quote */
         var sh=Array.prototype.filter.call(wb.getElementsByTagNameNS(NS,"sheet"),function(s){return s.getAttribute("state")!=="hidden";})[0]||wb.getElementsByTagNameNS(NS,"sheet")[0];
@@ -20417,7 +20437,7 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
           /* title and effective-date line */
           var r1=rowEl(1),r3=rowEl(3);
           if(opts.business&&r1)strCell(doc,cellIn(doc,r1,"A"),opts.business+" Health Plan");
-          if(r3)strCell(doc,cellIn(doc,r3,"A"),line3(opts.start,opts.exp));
+          if(r3){var c3=cellIn(doc,r3,"A");richCell(doc,c3,line3(opts.start,opts.exp),fontFor(c3));}
           var dim=doc.getElementsByTagNameNS(NS,"dimension")[0];if(dim&&extra)dim.setAttribute("ref",dim.getAttribute("ref").replace(/(\d+)$/,function(n){return +n+extra;}));
           zip.file(path,S.serializeToString(doc));
           /* make Excel / Sheets recalculate the totals when the file opens */
@@ -20443,7 +20463,7 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
       +'<div class="up" id="vcq-up" role="button" tabindex="0"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span><div><b>Upload a census</b><span class="st" id="vcq-st">Photo, screenshot, PDF, Excel or CSV. Drop it here, or paste a screenshot with Ctrl/&#8984;+V.</span></div><input type="file" id="vcq-f" multiple accept="image/*,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt" hidden></div>'
       +'<label>Census <span class="hint">One employee per line, like "Female 47" or "Daniel Flores (04/19/1979)". Add "+ spouse" or "+ 2 kids" and it becomes Family. Check it after an upload.</span><textarea id="vcq-c" placeholder="Example (type over this):&#10;Daniel Flores (04/19/1979)&#10;Steve Server (08/05/1962) + Spouse (07/23/1984)&#10;Female 42&#10;Male 38 + 2 kids">'+esc(pre.census||"")+'</textarea></label>'
       +'<div class="vcq-pv" id="vcq-pv"></div></div>'
-      +'<div class="ft"><span class="msg" id="vcq-m"></span><button type="button" class="b" data-x>Cancel</button><button type="button" class="b pri" id="vcq-go">Download .xlsx</button></div></div>';
+      +'<div class="ft"><span class="msg" id="vcq-m"></span>'+(pre.leadId?'<label class="keep"><input type="checkbox" id="vcq-keep" checked> Save a copy to Files</label>':'')+'<button type="button" class="b" data-x>Cancel</button><button type="button" class="b pri" id="vcq-go">Download .xlsx</button></div></div>';
     document.body.appendChild(ov);
     var over={};
     function rows(){var r=parse(ov.querySelector("#vcq-c").value);r.forEach(function(e,i){if(over[i+"|"+e.text])e.type=over[i+"|"+e.text];});return r;}
@@ -20465,6 +20485,8 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
       var o={business:ov.querySelector("#vcq-b").value.trim(),start:ov.querySelector("#vcq-s").value,exp:ov.querySelector("#vcq-e").value,rows:r};
       btn.disabled=true;m.className="msg";m.textContent="Building your spreadsheet…";
       build(o).then(function(blob){download(blob,fileName(o.business));m.textContent="✓ Downloaded "+fileName(o.business);btn.disabled=false;
+        var kp=ov.querySelector("#vcq-keep");
+        if(pre.leadId&&kp&&kp.checked&&window.vsBizFiles){window.vsBizFiles.upload(pre.leadId,blob,fileName(o.business)).then(function(){m.textContent="✓ Downloaded and saved to this business's Files";}).catch(function(e){m.className="msg err";m.textContent="Downloaded, but not saved to Files: "+e.message;});}
         if(pre.leadId){try{var B=window.VSAPI.biz.get();B.forEach(function(x){if(x.id!==pre.leadId)return;if(!Array.isArray(x.activity))x.activity=[];x.activity.unshift({id:"a"+Date.now().toString(36),type:"note",text:"Census quote spreadsheet made ("+r.length+" employees).",ts:Date.now()});});window.VSAPI.biz.save(B);}catch(e){}}
       }).catch(function(err){m.className="msg err";m.textContent=(err&&err.message)||"Something went wrong building the file.";btn.disabled=false;});
     });
@@ -20523,6 +20545,183 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
 })();
 </script>
 <!-- ═══════════════ /VS CENSUS QUOTE 2026-12-16 ═══════════════ -->
+
+<!-- ═══════════════ VS BIZ FILES 2026-12-16 ═══════════════
+     A "Files" tab on every business contact card. Upload anything that goes
+     with the business (census, renewal, SBC, quote, signed app, photos),
+     then open, download or delete it later from any device.
+     Storage: the file list lives on the business lead (files:[{id,name,
+     size,type,added,n}]); the bytes live in Firestore next to the rest of
+     the portal data, split into ~650 KB pieces: vs_state/vsfile_<id>_<n>.
+     Max 10 MB per file. -->
+<script type="module">
+import { getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, setDoc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+try{
+  const db=getFirestore(getApp());
+  window.VSFILES={
+    put:(key,data)=>setDoc(doc(db,"vs_state",key),data),
+    get:(key)=>getDoc(doc(db,"vs_state",key)).then(s=>s.exists()?s.data():null),
+    del:(key)=>deleteDoc(doc(db,"vs_state",key))
+  };
+}catch(e){console.warn("biz files: storage not ready",e);}
+</script>
+<style>
+.vbf-drop{display:flex;align-items:center;gap:12px;border:1.5px dashed #c7d7fe;background:#f5f8ff;border-radius:12px;padding:14px 16px;cursor:pointer;transition:background .15s,border-color .15s}
+.vbf-drop:hover,.vbf-drop.drag{background:#eef4ff;border-color:#1d4ed8}
+.vbf-drop.busy{pointer-events:none}
+.vbf-drop .ic{flex:0 0 40px;height:40px;border-radius:10px;background:#fff;border:1px solid #dbe4ff;display:flex;align-items:center;justify-content:center;color:#1d4ed8}
+.vbf-drop b{display:block;font:700 14px Inter,system-ui,sans-serif;color:#101828}
+.vbf-drop span{display:block;font:500 12.5px Inter,system-ui,sans-serif;color:#667085;margin-top:1px}
+.vbf-drop .st.err{color:#b42318}.vbf-drop .st.ok{color:#067647}
+.vbf-bar{height:4px;border-radius:4px;background:#e4e7ec;margin-top:8px;overflow:hidden;display:none}
+.vbf-bar i{display:block;height:100%;width:0;background:#1d4ed8;transition:width .2s}
+.vbf-drop.busy .vbf-bar{display:block}
+.vbf-list{list-style:none;margin:12px 0 0;padding:0;border:1px solid #eaecf0;border-radius:12px;overflow:hidden;background:#fff}
+.vbf-list li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #f2f4f7}
+.vbf-list li:last-child{border-bottom:0}
+.vbf-list .ty{flex:0 0 38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font:800 10.5px Inter,system-ui,sans-serif;letter-spacing:.02em;color:#fff;background:#667085}
+.vbf-list .ty.pdf{background:#d92d20}.vbf-list .ty.xls{background:#079455}.vbf-list .ty.doc{background:#1570ef}.vbf-list .ty.img{background:#7a5af8}.vbf-list .ty.csv{background:#0e9384}
+.vbf-list .nm{flex:1;min-width:0}
+.vbf-list .nm b{display:block;font:600 14px Inter,system-ui,sans-serif;color:#101828;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbf-list .nm span{display:block;font:500 12.5px Inter,system-ui,sans-serif;color:#667085;margin-top:1px}
+.vbf-list .ac{display:flex;gap:6px;flex:0 0 auto;align-items:center}
+.vbf-list .ac button{border:1px solid #d0d5dd;background:#fff;color:#344054;border-radius:8px;padding:6px 10px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+.vbf-list .ac button:hover{background:#f9fafb}
+.vbf-list .ac .del{color:#b42318;border-color:#fecdca}
+.vbf-list .ac .del:hover{background:#fef3f2}
+.vbf-list .ac .yes{background:#d92d20;border-color:#d92d20;color:#fff}
+.vbf-list .ac .q{font:600 12.5px Inter,system-ui,sans-serif;color:#b42318}
+.vbf-empty{margin-top:12px;font:400 14px Inter,system-ui,sans-serif;color:#98a2b3;text-align:center;padding:18px 0}
+@media (max-width:640px){.vbf-list li{flex-wrap:wrap}.vbf-list .ac{width:100%;justify-content:flex-end}}
+</style>
+<script>
+(function(){
+  var MAX=10*1024*1024,CH=900000; /* base64 chars per Firestore doc (~650 KB of file) */
+  var cache={};
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function A(){return window.VSAPI;}
+  function bizRec(id){try{return A().biz.get().filter(function(x){return x.id===id;})[0]||null;}catch(e){return null;}}
+  function saveMeta(id,fn){var B=A().biz.get();B.forEach(function(x){if(x.id===id){if(!Array.isArray(x.files))x.files=[];fn(x);x.updated=Date.now();}});A().biz.save(B);}
+  function size(n){n=+n||0;return n<1024?n+" B":n<1048576?Math.round(n/1024)+" KB":(n/1048576).toFixed(1)+" MB";}
+  function kind(f){var n=String(f.name||"").toLowerCase(),t=String(f.type||"");
+    if(/pdf$/.test(n)||/pdf/.test(t))return ["pdf","PDF"];if(/\.(xlsx|xls|xlsm|ods)$/.test(n))return ["xls","XLS"];if(/\.csv$/.test(n))return ["csv","CSV"];
+    if(/\.(docx?|rtf|odt)$/.test(n))return ["doc","DOC"];if(/^image\//.test(t)||/\.(png|jpe?g|gif|webp|heic)$/.test(n))return ["img","IMG"];
+    var e=(n.split(".").pop()||"FILE").slice(0,4).toUpperCase();return ["",e];}
+  function when(ts){var d=new Date(ts);return isNaN(d)?"":d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+" · "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}
+  function b64(file){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var s=String(r.result||"");res(s.slice(s.indexOf(",")+1));};r.onerror=function(){rej(new Error("Couldn't read that file."));};r.readAsDataURL(file);});}
+  function store(){if(!window.VSFILES)throw new Error("File storage isn't connected yet. Reload the portal and try again.");return window.VSFILES;}
+
+  /* save one file (File or Blob+name) to a business */
+  function upload(bizId,file,name,prog){
+    name=String(name||file.name||"file");
+    if(file.size>MAX)return Promise.reject(new Error(name+" is "+size(file.size)+". Files can be up to 10 MB."));
+    var id="f"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),S;
+    try{S=store();}catch(e){return Promise.reject(e);}
+    return b64(file).then(function(s){
+      var parts=[];for(var i=0;i<s.length;i+=CH)parts.push(s.slice(i,i+CH));if(!parts.length)parts.push("");
+      var done=0;
+      return parts.reduce(function(p,chunk,i){return p.then(function(){return S.put("vsfile_"+id+"_"+i,{biz:bizId,name:name,i:i,n:parts.length,data:chunk,ts:Date.now()}).then(function(){done++;if(prog)prog(done/parts.length);});});},Promise.resolve())
+        .then(function(){
+          saveMeta(bizId,function(x){x.files.unshift({id:id,name:name,size:file.size,type:file.type||"",added:Date.now(),n:parts.length});
+            if(!Array.isArray(x.activity))x.activity=[];x.activity.unshift({id:"a"+Date.now().toString(36),type:"note",text:"File added: "+name,ts:Date.now()});});
+          cache[id]=file;return id;
+        })
+        .catch(function(err){for(var k=0;k<parts.length;k++){try{S.del("vsfile_"+id+"_"+k);}catch(e){}}
+          throw new Error(/permission|insufficient/i.test(String(err&&err.message))?"The database didn't allow saving files. Your Firestore rules may need to allow it.":"Couldn't save "+name+". Check your connection and try again.");});
+    });
+  }
+  function fetchBlob(meta){
+    if(cache[meta.id])return Promise.resolve(cache[meta.id]);
+    var S;try{S=store();}catch(e){return Promise.reject(e);}
+    var ps=[];for(var i=0;i<(meta.n||1);i++)ps.push(S.get("vsfile_"+meta.id+"_"+i));
+    return Promise.all(ps).then(function(docs){
+      if(docs.some(function(d){return !d;}))throw new Error("Part of this file is missing.");
+      var s=docs.map(function(d){return d.data||"";}).join(""),bin=atob(s),u=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      var b=new Blob([u],{type:meta.type||"application/octet-stream"});cache[meta.id]=b;return b;
+    });
+  }
+  function remove(bizId,meta){
+    var S;try{S=store();}catch(e){return Promise.reject(e);}
+    var ps=[];for(var i=0;i<(meta.n||1);i++)ps.push(S.del("vsfile_"+meta.id+"_"+i).catch(function(){}));
+    return Promise.all(ps).then(function(){saveMeta(bizId,function(x){x.files=x.files.filter(function(f){return f.id!==meta.id;});
+      if(!Array.isArray(x.activity))x.activity=[];x.activity.unshift({id:"a"+Date.now().toString(36),type:"note",text:"File removed: "+meta.name,ts:Date.now()});});delete cache[meta.id];});
+  }
+  window.vsBizFiles={upload:upload,fetch:fetchBlob,remove:remove};
+
+  /* ---------- the Files tab ---------- */
+  var UP='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>';
+  function listHtml(r){
+    var fs=Array.isArray(r.files)?r.files:[];
+    if(!fs.length)return '<div class="vbf-empty">No files yet. Census, renewal, quotes, signed apps: keep them here.</div>';
+    return '<ul class="vbf-list">'+fs.map(function(f){var k=kind(f);
+      return '<li data-fid="'+esc(f.id)+'"><span class="ty '+k[0]+'">'+esc(k[1])+'</span><div class="nm"><b title="'+esc(f.name)+'">'+esc(f.name)+'</b><span>'+esc(size(f.size))+' · '+esc(when(f.added))+'</span></div>'
+        +'<div class="ac"><button type="button" data-vbf="open">Open</button><button type="button" data-vbf="dl">Download</button><button type="button" class="del" data-vbf="del">Delete</button></div></li>';}).join("")+'</ul>';
+  }
+  function panelHtml(r){
+    return '<div class="vbf-drop" role="button" tabindex="0" data-vbf-drop><span class="ic">'+UP+'</span><div style="flex:1;min-width:0"><b>Add files</b><span class="st">Drop files here or click to choose. PDF, Excel, Word, images. Up to 10 MB each.</span><div class="vbf-bar"><i></i></div></div><input type="file" multiple hidden data-vbf-in></div>'
+      +'<div data-vbf-list>'+listHtml(r)+'</div>';
+  }
+  var lastMsg=null;
+  function paintMsg(id){if(!lastMsg||lastMsg.id!==id)return;var np=document.querySelector('#pv-ov .pv[data-pvid="'+id+'"] .vcc-p[data-vcc-p="files"] .st');if(np){np.textContent=lastMsg.t;np.className="st "+lastMsg.c;lastMsg=null;}}
+  function inject(pv){
+    var id=pv.getAttribute("data-pvid"),r=bizRec(id);if(!r)return;
+    var tabs=pv.querySelector(".vcc-tabs"),body=pv.querySelector(".vcc-body");if(!tabs||!body)return;
+    if(tabs.querySelector('[data-vcc-tab="files"]'))return;
+    var n=(r.files||[]).length,b=document.createElement("button");b.type="button";b.className="vcc-tab";b.setAttribute("role","tab");b.setAttribute("data-vcc-tab","files");
+    b.innerHTML="Files"+(n?' <span class="n">'+n+'</span>':"");tabs.appendChild(b);
+    var p=document.createElement("div");p.className="vcc-p";p.setAttribute("data-vcc-p","files");p.innerHTML=panelHtml(r);body.appendChild(p);
+    wire(pv,p,id);paintMsg(id);
+    var want=sessionStorage.getItem("vbf_tab")===id;
+    if(want||!body.querySelector(".vcc-p.on")){try{sessionStorage.removeItem("vbf_tab");}catch(e){}if(window.vsContactCard)window.vsContactCard.show("files");}
+  }
+  function wire(pv,p,id){
+    var drop=p.querySelector("[data-vbf-drop]"),fin=p.querySelector("[data-vbf-in]"),st=p.querySelector(".st"),bar=p.querySelector(".vbf-bar i");
+    var HINT=st.textContent;
+    function say(t,c){st.textContent=t;st.className="st"+(c?" "+c:"");}
+    function take(files){
+      files=Array.prototype.slice.call(files||[]);if(!files.length)return;
+      drop.classList.add("busy");var ok=0,errs=[];
+      files.reduce(function(pr,f,i){return pr.then(function(){say("Saving "+f.name+(files.length>1?" ("+(i+1)+" of "+files.length+")":"")+"…");bar.style.width="0%";
+        return upload(id,f,f.name,function(x){bar.style.width=Math.round(x*100)+"%";}).then(function(){ok++;}).catch(function(e){errs.push(e.message);});});},Promise.resolve())
+        .then(function(){drop.classList.remove("busy");fin.value="";
+          try{sessionStorage.setItem("vbf_tab",id);}catch(e){}
+          if(window.vsOpenLeadView)window.vsOpenLeadView("biz",id,false);
+          lastMsg={id:id,t:errs.length?errs.join(" "):"✓ Saved "+ok+" file"+(ok===1?"":"s")+".",c:errs.length?"err":"ok"};paintMsg(id);
+        });
+    }
+    drop.addEventListener("click",function(e){if(e.target===fin)return;fin.click();});
+    drop.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();fin.click();}});
+    fin.addEventListener("change",function(){take(fin.files);});
+    ["dragenter","dragover"].forEach(function(ev){p.addEventListener(ev,function(e){if(e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],"Files")>=0){e.preventDefault();drop.classList.add("drag");}});});
+    p.addEventListener("dragleave",function(e){if(!p.contains(e.relatedTarget))drop.classList.remove("drag");});
+    p.addEventListener("drop",function(e){if(!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();drop.classList.remove("drag");take(e.dataTransfer.files);});
+    p.addEventListener("click",function(e){
+      var b=e.target.closest("[data-vbf]");if(!b)return;
+      var li=b.closest("li[data-fid]"),r=bizRec(id),meta=r&&(r.files||[]).filter(function(f){return f.id===li.getAttribute("data-fid");})[0];if(!meta)return;
+      var act=b.getAttribute("data-vbf"),ac=li.querySelector(".ac");
+      if(act==="del"){ac.setAttribute("data-old",ac.innerHTML);ac.innerHTML='<span class="q">Delete for good?</span><button type="button" class="yes" data-vbf="yes">Delete</button><button type="button" data-vbf="no">Keep</button>';return;}
+      if(act==="no"){ac.innerHTML=ac.getAttribute("data-old");return;}
+      if(act==="yes"){ac.innerHTML='<span class="q">Deleting…</span>';remove(id,meta).then(function(){try{sessionStorage.setItem("vbf_tab",id);}catch(e){}if(window.vsOpenLeadView)window.vsOpenLeadView("biz",id,false);}).catch(function(err){ac.innerHTML='<span class="q">'+esc(err.message)+'</span>';});return;}
+      var w=null;
+      if(act==="open"){w=window.open("","_blank");if(w)try{w.document.write('<p style="font:15px system-ui;color:#667085;padding:24px">Opening '+esc(meta.name)+'…</p>');}catch(x){}}
+      var lbl=b.textContent;b.textContent="…";b.disabled=true;
+      fetchBlob(meta).then(function(blob){
+        var u=URL.createObjectURL(blob);
+        if(act==="open"&&w&&/pdf|image|text/.test(blob.type)){w.location.href=u;}
+        else{if(w)w.close();var a=document.createElement("a");a.href=u;a.download=meta.name;document.body.appendChild(a);a.click();a.remove();}
+        setTimeout(function(){URL.revokeObjectURL(u);},60000);
+      }).catch(function(err){if(w)w.close();say(err.message,"err");})
+      .then(function(){b.textContent=lbl;b.disabled=false;});
+    });
+  }
+  var mo=new MutationObserver(function(){var pv=document.querySelector('#pv-ov .pv.vcc[data-pvk="biz"]');if(pv&&pv.querySelector(".vcc-tabs")&&!pv.querySelector('[data-vcc-tab="files"]'))try{inject(pv);}catch(e){if(window.console)console.warn("biz files",e);}});
+  function start(){mo.observe(document.body,{childList:true,subtree:true});}
+  if(document.body)start();else document.addEventListener("DOMContentLoaded",start);
+})();
+</script>
+<!-- ═══════════════ /VS BIZ FILES 2026-12-16 ═══════════════ -->
 
 </body>
 </html>
