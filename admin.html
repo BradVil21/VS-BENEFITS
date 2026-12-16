@@ -19095,5 +19095,292 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>
 <!-- ═══════════════ /VS TASKS + HOME 2026-12-15 ═══════════════ -->
 
+<!-- ═══════════════ VS SIMPLE CARDS 2026-12-15 ═══════════════
+     • Tasks: only the tasks you add. The old suggested tasks are removed once and never come back.
+     • Marketing: 4 numbers, a plain-English "What this tells you", simpler tables, spend entry folded away.
+     • Contact cards: name, place, phone, follow-up, and a notes box with what the quote is.
+       Tap the notes box to write or change the quote details.
+     • "Not a client": drag any card to the bar that appears at the bottom while dragging
+       (or ⋮ → Not a client). People: No Longer Interested. Businesses: Failed. One click brings them back.
+     Remove this whole block to go back. -->
+<script>
+/* never seed suggested tasks again (runs before the portal's own code) */
+try{localStorage.setItem("vs_my_tasks_seeded","1");localStorage.setItem("vs_my_tasks_seeded_roadmap_v1","1");localStorage.setItem("vtk_rm_keep","1");}catch(e){}
+</script>
+<style>
+/* ── cards ── */
+html.vcl .vgc .vgc-tags .vgc-tag,html.vcl .vgc .vgc-ln.mail,html.vcl .vgc .vgc-cin,html.vcl .vgc .vgc-who{display:none!important}
+html.vcl .vgc .vgc-tags{margin:6px 0 0!important}
+html.vcl .vgc .vgc-tags:empty{display:none!important}
+html.vcl .vgc .vgc-loc + .vgc-ln,html.vcl .vgc .vgc-tags + .vgc-ln{border-top:0!important;padding-top:0!important;margin-top:6px!important}
+html.vcl .vgc .vgc-ln{font-size:12.5px!important;color:#374151!important}
+.vsn-note{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#f8fafc;border:1px solid #eef0f3;font:400 12px/1.45 Inter,system-ui,sans-serif;color:#374151;text-align:left;word-break:break-word;transition:background .15s,border-color .15s}
+.vsn-note:hover{background:#f1f5f9;border-color:#dfe3e8}
+.vsn-note b{font-weight:600;color:#111827}
+.vsn-note .q{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vsn-note.empty{display:none;background:#fff;border-style:dashed;color:#9ca3af;text-align:center}
+.vgc:hover > .vsn-note.empty,.vgc:focus-within > .vsn-note.empty{display:block}
+html body .vgc-menu.vgc-float > button.vsn-mi{color:#374151!important}
+#vsn-ed{position:fixed;z-index:100004;width:min(360px,calc(100vw - 24px));background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 20px 50px rgba(17,24,39,.22);padding:14px;font-family:Inter,system-ui,sans-serif;animation:vsnIn .18s ease}
+@keyframes vsnIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#vsn-ed h4{margin:0 0 2px;font-size:14px;font-weight:700;color:#111827}
+#vsn-ed p{margin:0 0 10px;font-size:12px;color:#6b7280}
+#vsn-ed label{display:block;font-size:12px;font-weight:600;color:#374151;margin:8px 0 4px}
+#vsn-ed input,#vsn-ed textarea{width:100%;box-sizing:border-box;font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid #d1d5db;border-radius:9px}
+#vsn-ed textarea{min-height:84px;resize:vertical}
+#vsn-ed input:focus,#vsn-ed textarea:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+#vsn-ed .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#vsn-ed .ft button{all:unset;cursor:pointer;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;border:1px solid #e5e7eb;color:#374151}
+#vsn-ed .ft .go{background:#2563eb;border-color:#2563eb;color:#fff}
+
+/* ── Not a client ── */
+#vnc-drop{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:9500;min-width:min(520px,calc(100vw - 24px));padding:18px 22px;border-radius:16px;border:2px dashed #fca5a5;background:#fff5f5;color:#b91c1c;font:700 15px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 18px 40px rgba(17,24,39,.15);transition:opacity .18s,transform .18s,background .15s}
+#vnc-drop small{display:block;font-weight:500;font-size:12.5px;color:#9f1239;margin-top:2px}
+#vnc-drop.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#vnc-drop.hot{background:#fee2e2;border-color:#ef4444}
+.vnc-open{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;border:1px solid #e5e7eb;background:#fff;font:600 13px Inter,system-ui,sans-serif;color:#4b5563;white-space:nowrap}
+.vnc-open:hover{background:#f9fafb}
+.vnc-open b{font-size:12px;background:#f3f4f6;border-radius:99px;padding:0 7px}
+.vnc-bar{display:flex;justify-content:flex-end;margin:0 0 8px}
+#vnc-panel{position:fixed;inset:0;z-index:100003;background:rgba(17,24,39,.35);display:flex;justify-content:flex-end;animation:vsnBg .15s ease}
+@keyframes vsnBg{from{opacity:0}to{opacity:1}}
+#vnc-panel .pn{width:min(440px,100%);height:100%;background:#fff;box-shadow:-20px 0 50px rgba(17,24,39,.2);display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;animation:vncIn .22s ease}
+@keyframes vncIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+#vnc-panel .hd{padding:18px 20px;border-bottom:1px solid #f1f2f4;display:flex;align-items:center;gap:10px}
+#vnc-panel .hd h3{margin:0;font-size:17px;font-weight:700;color:#111827}
+#vnc-panel .hd p{margin:2px 0 0;font-size:12.5px;color:#6b7280}
+#vnc-panel .hd button{all:unset;cursor:pointer;margin-left:auto;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#6b7280;font-size:18px}
+#vnc-panel .hd button:hover{background:#f3f4f6}
+#vnc-panel .bd{overflow:auto;flex:1}
+#vnc-panel .it{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid #f3f4f6}
+#vnc-panel .it .nm{all:unset;cursor:pointer;font-weight:600;font-size:14px;color:#111827}
+#vnc-panel .it .nm:hover{color:#2563eb;text-decoration:underline}
+#vnc-panel .it small{display:block;font-size:12px;color:#6b7280}
+#vnc-panel .it .mv{all:unset;cursor:pointer;margin-left:auto;padding:6px 10px;border-radius:8px;border:1px solid #e5e7eb;font-size:12.5px;font-weight:600;color:#2563eb;white-space:nowrap}
+#vnc-panel .it .mv:hover{background:#eff4ff}
+#vnc-panel .empty{padding:40px 20px;text-align:center;color:#6b7280;font-size:13.5px}
+html body .vgc-menu.vgc-float > button.vnc-mi{color:#b45309!important}
+
+/* ── Marketing ── */
+html body #p-marketing .vg-k,html body #p-marketing .vg-k[class]{border:1px solid #eceef2!important;border-top:1px solid #eceef2!important;box-shadow:none!important;background:#fff!important}
+html body #p-marketing .vg-k:before,html body #p-marketing .vg-k:after{display:none!important}
+html body #p-marketing .vg-kpis.vmk{grid-template-columns:repeat(4,1fr)!important}
+html body #p-marketing .vg-kpis.vmk > .vg-k:nth-child(3),html body #p-marketing .vg-kpis.vmk > .vg-k:nth-child(6){display:none!important}
+html body #p-marketing .vg-seg button.on{background:#eff4ff!important;color:#2563eb!important;box-shadow:none!important}
+html body #p-marketing .vg-tbl th{background:#fafbfc!important;color:#6b7280!important;text-transform:none!important;letter-spacing:0!important;font-weight:600!important;font-size:12.5px!important}
+html body #p-marketing .vg-tbl.vmk-ch th:nth-child(7),html body #p-marketing .vg-tbl.vmk-ch td:nth-child(7){display:none}
+html body #p-marketing .vg-tbl.vmk-ch tr.mk-sub td{background:#fff!important;color:#9ca3af!important;font-size:11.5px!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.05em;padding-top:14px!important}
+html body #p-marketing .vg-tbl td.vmk-good{color:#047857!important;font-weight:700}
+html body #p-marketing .vg-tbl td.vmk-bad{color:#b91c1c!important}
+html body #p-marketing .mk-grid2.vmk-one{grid-template-columns:1fr!important}
+html body #p-marketing .mk-grid2.vmk-one > .vg-c:nth-child(2){display:none!important}
+html body #p-marketing .vg-c{box-shadow:none!important;border:1px solid #eceef2!important}
+#vmk-sum{background:#fff;border:1px solid #eceef2;border-radius:14px;padding:16px 18px;margin:0 0 14px;font-family:Inter,system-ui,sans-serif}
+#vmk-sum h3{margin:0 0 8px;font-size:15px;font-weight:700;color:#111827}
+#vmk-sum ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+#vmk-sum li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;color:#374151}
+#vmk-sum li i{font-style:normal;flex:0 0 22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:12px}
+#vmk-sum li i.g{background:#ecfdf5;color:#047857}#vmk-sum li i.r{background:#fef2f2;color:#b91c1c}#vmk-sum li i.b{background:#eff4ff;color:#2563eb}
+#p-marketing details.vmk-add{margin-top:14px}
+#p-marketing details.vmk-add > summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;border:1px solid #e5e7eb;background:#fff;font:600 13.5px Inter,system-ui,sans-serif;color:#374151}
+#p-marketing details.vmk-add > summary::-webkit-details-marker{display:none}
+#p-marketing details.vmk-add[open] > summary{margin-bottom:10px}
+</style>
+<script>
+(function(){
+var A=function(){return window.VSAPI;};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function stamp(){return new Date().toLocaleString(undefined,{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});}
+function toast(t,undo){var o=document.getElementById("vfc-toast");if(o)o.remove();var d=document.createElement("div");d.id="vfc-toast";d.setAttribute("role","status");d.innerHTML="<span></span>"+(undo?'<button type="button">Undo</button>':"");d.firstChild.textContent=t;if(undo)d.querySelector("button").onclick=function(){d.remove();undo();};document.body.appendChild(d);setTimeout(function(){if(d.parentNode)d.remove();},6000);}
+
+/* ══════════ 1. remove suggested tasks once ══════════ */
+var SEED=["Client Onboarding (Sold) Automation","Customer Support Automation","Lead Generation Automation","Member Account Creation Automation","Referral Automation","Marketing Automation","Launch Google Ads (Niched)","SMS A2P Approved","Build More SEO Targeting (Niched)","Fix Google Search Console","Update Google Profile"];
+function purge(){
+  if(!A()||!A().tasks){setTimeout(purge,500);return;}
+  setTimeout(function(){
+    try{var a=A().tasks.get();if(!Array.isArray(a)||!a.length)return;
+      var keep=a.filter(function(t){var ti=String(t&&t.title||"").trim();return !(SEED.indexOf(ti)>=0||/^(Wk \d+|Phase \d+)( exit)? ·/.test(ti));});
+      if(keep.length!==a.length){A().tasks.set(keep);try{if(window.vsTasks)window.vsTasks.render();}catch(e){}}
+    }catch(e){}
+  },2500); /* after the cloud copy has loaded */
+}
+
+/* ══════════ 2. contact cards ══════════ */
+var AUTO=/^(GHL|Source:|Landed on|Referrer|Came from|Referred by|Auto-captured|Est\. subsidy|DOB:|Household income|Situation:|No answer|Snoozed|Removed from|Follow-up|Restored|Marked dead|Called from|Texted from|No show|Updated|Appointment set|Logged contact|Pulled from|Moved|Call-back|⏰|Left voicemail|Not reached|Added to follow-ups|Meeting booked|Closed \/ won|One more try|No answer again|Not a client|Back from Not a client)/i;
+function noteOf(r){
+  if(r.quoteNote)return String(r.quoteNote);
+  var lines=String(r.notes||"").split("\n").map(function(l){return l.replace(/^\s*\[[^\]]*\]\s*/,"").trim();}).filter(function(l){return l&&l.length>3&&!AUTO.test(l);});
+  return (lines[0]||"").replace(/^(Talked|Quote notes):\s*/i,"").replace(/\s*·\s*next follow-up.*$/i,"");
+}
+function rec(biz,id){try{var a=biz?A().biz.get():A().getLeads();for(var i=0;i<a.length;i++)if(a[i]&&a[i].id===id)return a[i];}catch(e){}return null;}
+function money(v){v=Number(v)||0;return v?"$"+(v%1?v.toFixed(2):Math.round(v).toLocaleString()):"";}
+function deco(){
+  if(!A())return;
+  var cards=document.querySelectorAll(".vgc");if(!cards.length)return;
+  var M={i:{},b:{}};try{(A().getLeads()||[]).forEach(function(x){if(x)M.i[x.id]=x;});(A().biz.get()||[]).forEach(function(x){if(x)M.b[x.id]=x;});}catch(e){}
+  cards.forEach(function(card){
+    var biz=card.hasAttribute("data-bizcard"),id=biz?card.getAttribute("data-bizcard"):card.getAttribute("data-cz-card");if(!id)return;
+    var r=(biz?M.b:M.i)[id];if(!r)return;
+    var txt=noteOf(r),q=Number(r.quoteValue)||0;
+    var html=txt||q?'<span class="q">'+(q?"<b>Quote "+esc(money(q))+"/mo</b>"+(txt?" · ":""):"")+esc(txt)+'</span>':"+ Add quote notes";
+    var key=html;
+    var box=card.querySelector(":scope > .vsn-note");
+    if(box&&box.__k===key)return;
+    if(!box){box=document.createElement("button");box.type="button";box.className="vsn-note";box.setAttribute("draggable","false");
+      box.addEventListener("pointerdown",function(e){e.stopPropagation();});box.addEventListener("mousedown",function(e){e.stopPropagation();});
+      box.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();editor(biz,id,box);});
+      var btns=card.querySelector(":scope > .vgc-btns");if(btns)card.insertBefore(box,btns);else card.appendChild(box);}
+    box.__k=key;box.innerHTML=html;box.classList.toggle("empty",!(txt||q));box.title=txt||q?"Quote notes · tap to edit":"Add what the quote includes";
+  });
+}
+function editor(biz,id,anchor){
+  var r=rec(biz,id);if(!r)return;var o=document.getElementById("vsn-ed");if(o)o.remove();
+  var ed=document.createElement("div");ed.id="vsn-ed";ed.setAttribute("role","dialog");ed.setAttribute("aria-label","Quote notes");
+  var nm=biz?(r.company||r.contact||"Business"):(((r.firstName||"")+" "+(r.lastName||"")).trim()||r.name||"Lead");
+  ed.innerHTML='<h4>Quote notes</h4><p>'+esc(nm)+' · shows on the card</p><label for="vsn-v">Monthly premium ($)</label><input id="vsn-v" type="number" min="0" step="0.01" value="'+esc(r.quoteValue||"")+'" placeholder="e.g. 450">'+
+    '<label for="vsn-t">What the quote includes</label><textarea id="vsn-t" placeholder="e.g. UHC Silver PPO, $2,500 deductible, $30 copays, wife + 2 kids. Starts Jan 1.">'+esc(r.quoteNote||"")+'</textarea>'+
+    '<div class="ft"><button type="button" class="cx">Cancel</button><button type="button" class="go">Save</button></div>';
+  document.body.appendChild(ed);
+  var rc=anchor.getBoundingClientRect(),w=ed.offsetWidth,h=ed.offsetHeight;
+  var left=Math.max(12,Math.min(window.innerWidth-w-12,rc.left)),top=rc.bottom+8;if(top+h>window.innerHeight-12)top=Math.max(12,rc.top-h-8);
+  ed.style.left=left+"px";ed.style.top=top+"px";
+  function close(){ed.remove();document.removeEventListener("mousedown",out,true);document.removeEventListener("keydown",key,true);}
+  function out(e){if(!ed.contains(e.target))close();}
+  function key(e){if(e.key==="Escape"){e.stopPropagation();close();}}
+  setTimeout(function(){document.addEventListener("mousedown",out,true);},0);document.addEventListener("keydown",key,true);
+  ed.querySelector(".cx").onclick=close;
+  var ta=ed.querySelector("#vsn-t");ta.focus();
+  ed.querySelector(".go").onclick=function(){
+    var v=ed.querySelector("#vsn-v").value,t=ta.value.trim();
+    var arr=biz?A().biz.get():A().getLeads();
+    arr.forEach(function(x){if(x.id!==id)return;var changed=(String(x.quoteNote||"")!==t);x.quoteNote=t;if(v!=="")x.quoteValue=Number(v);else if(!biz)x.quoteValue=x.quoteValue;x.updated=Date.now();
+      if(changed&&t){var line="["+stamp()+"] Quote notes: "+t;x.notes=biz?line+"\n"+(x.notes||""):(line+"\n\n"+(x.notes||"")).replace(/\n+$/,"")+"\n";}});
+    if(biz){A().biz.save(arr);try{A().biz.render();}catch(e){}}else{A().saveLeads(arr);}
+    try{A().refresh();}catch(e){}
+    close();setTimeout(deco,80);toast("Quote notes saved");
+  };
+}
+
+/* ══════════ 3. Not a client ══════════ */
+var NC={ind:"no_longer_interested",biz:"lost"};
+var dragId=null,dragBiz=false;
+function zone(){var z=document.getElementById("vnc-drop");if(!z){z=document.createElement("div");z.id="vnc-drop";z.innerHTML='Drop here: Not a client<small>For people who won\'t become clients. You can bring them back anytime.</small>';document.body.appendChild(z);
+  z.addEventListener("dragover",function(e){e.preventDefault();e.dataTransfer.dropEffect="move";z.classList.add("hot");});
+  z.addEventListener("dragleave",function(){z.classList.remove("hot");});
+  z.addEventListener("drop",function(e){e.preventDefault();e.stopPropagation();z.classList.remove("hot","show");if(dragId)notClient(dragBiz,dragId);dragId=null;});}
+  return z;}
+document.addEventListener("dragstart",function(e){var c=e.target&&e.target.closest&&e.target.closest("[data-cz-card],[data-bizcard]");if(!c)return;
+  dragBiz=c.hasAttribute("data-bizcard");dragId=dragBiz?c.getAttribute("data-bizcard"):c.getAttribute("data-cz-card");
+  var r=rec(dragBiz,dragId);if(!r||(r.stage===(dragBiz?NC.biz:NC.ind)))return;zone().classList.add("show");},true);
+document.addEventListener("dragend",function(){var z=document.getElementById("vnc-drop");if(z)z.classList.remove("show","hot");setTimeout(function(){dragId=null;},50);},true);
+function nameOf(r,biz){return biz?(r.company||r.contact||"Business lead"):(((r.firstName||"")+" "+(r.lastName||"")).trim()||r.name||"No name given");}
+function notClient(biz,id){
+  var r=rec(biz,id);if(!r)return;var prev=r.stage||(biz?"prospect":"new_lead");if(prev===NC[biz?"biz":"ind"])return;
+  if(biz){try{A().biz.setStage(id,NC.biz);}catch(e){}}else{try{A().ind.setStage(id,NC.ind);}catch(e){}}
+  var arr=biz?A().biz.get():A().getLeads();
+  arr.forEach(function(x){if(x.id!==id)return;x.ncFrom=prev;x.ncAt=Date.now();if(biz){x.nextFollowUp="";x.notes="["+stamp()+"] Not a client\n"+(x.notes||"");}else{x.followUpDue="";x.fuCleared=true;x.notes=("["+stamp()+"] Not a client\n\n"+(x.notes||"")).replace(/\n+$/,"")+"\n";}});
+  if(biz){A().biz.save(arr);try{A().biz.render();}catch(e){}}else A().saveLeads(arr);
+  try{A().refresh();}catch(e){}
+  bars();toast(nameOf(r,biz)+" moved to Not a client",function(){back(biz,id);});
+}
+function back(biz,id){
+  var r=rec(biz,id);if(!r)return;var to=r.ncFrom&&r.ncFrom!==NC.biz&&r.ncFrom!==NC.ind?r.ncFrom:(biz?"prospect":"follow_up");
+  if(biz){try{A().biz.setStage(id,to);}catch(e){}}else{try{A().ind.setStage(id,to);}catch(e){}}
+  var arr=biz?A().biz.get():A().getLeads();
+  arr.forEach(function(x){if(x.id!==id)return;x.ncAt=0;if(biz){if(!x.nextFollowUp)x.nextFollowUp=new Date().toISOString().slice(0,10);x.notes="["+stamp()+"] Back from Not a client\n"+(x.notes||"");}else{x.fuCleared=false;var d=new Date();x.followUpDue=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);x.notes=("["+stamp()+"] Back from Not a client\n\n"+(x.notes||"")).replace(/\n+$/,"")+"\n";}});
+  if(biz){A().biz.save(arr);try{A().biz.render();}catch(e){}}else A().saveLeads(arr);
+  try{A().refresh();}catch(e){}
+  bars();var p=document.getElementById("vnc-panel");if(p)panel(biz);
+  toast(nameOf(r,biz)+" is back in the pipeline");
+}
+function list(biz){try{return (biz?A().biz.get():A().getLeads()).filter(function(x){return x&&!x.deleted&&x.stage===(biz?NC.biz:NC.ind);}).sort(function(a,b){return (Number(b.ncAt)||Number(b.updated)||0)-(Number(a.ncAt)||Number(a.updated)||0);});}catch(e){return [];}}
+function panel(biz){
+  var o=document.getElementById("vnc-panel");if(o)o.remove();
+  var L=list(biz),p=document.createElement("div");p.id="vnc-panel";
+  p.innerHTML='<div class="pn" role="dialog" aria-modal="true" aria-label="Not a client"><div class="hd"><div><h3>Not a client <span style="color:#9ca3af">'+L.length+'</span></h3><p>'+(biz?"Businesses":"People")+' who won\'t become clients. Move anyone back with one click.</p></div><button type="button" aria-label="Close">✕</button></div><div class="bd">'+
+    (L.length?L.map(function(x){var when=Number(x.ncAt)||Number(x.updated)||0;return '<div class="it"><div><button type="button" class="nm" data-o="'+esc(x.id)+'">'+esc(nameOf(x,biz))+'</button><small>'+esc(x.phone||"")+(when?" · moved "+new Date(when).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")+'</small></div><button type="button" class="mv" data-b="'+esc(x.id)+'">Move back</button></div>';}).join(""):'<div class="empty">Nobody here yet. Drag a card to the bar at the bottom of the screen, or use ⋮ → Not a client.</div>')+'</div></div>';
+  document.body.appendChild(p);
+  function close(){p.remove();document.removeEventListener("keydown",k,true);}
+  function k(e){if(e.key==="Escape"){e.stopPropagation();close();}}
+  document.addEventListener("keydown",k,true);
+  p.addEventListener("mousedown",function(e){if(e.target===p)close();});
+  p.querySelector(".hd button").onclick=close;
+  p.querySelectorAll("[data-b]").forEach(function(b){b.onclick=function(){back(biz,b.getAttribute("data-b"));};});
+  p.querySelectorAll("[data-o]").forEach(function(b){b.onclick=function(){close();var id=b.getAttribute("data-o");if(biz)A().biz.open(id);else A().openLead(id);};});
+}
+function bars(){
+  [["p-pipeline",false],["p-bizleads",true]].forEach(function(x){
+    var p=document.getElementById(x[0]);if(!p||!p.classList.contains("active"))return;
+    var sb=p.querySelector(".vgsb");if(!sb||!sb.parentNode)return;
+    var bar=p.querySelector(".vnc-bar");
+    if(!bar||bar.nextElementSibling!==sb){if(bar)bar.remove();bar=document.createElement("div");bar.className="vnc-bar";sb.parentNode.insertBefore(bar,sb);}
+    var n=list(x[1]).length,h='<button type="button" class="vnc-open" title="See and move back people who are not clients">Not a client <b>'+n+'</b></button>';
+    if(bar.__h!==h){bar.__h=h;bar.innerHTML=h;bar.querySelector("button").onclick=function(){panel(x[1]);};}
+  });
+}
+/* ⋮ menu: Not a client */
+document.addEventListener("click",function(e){var m=e.target.closest&&e.target.closest(".vgc-more");if(!m)return;var card=m.closest(".vgc");if(!card)return;
+  var menu=card.querySelector(".vgc-menu");if(!menu||menu.querySelector(".vnc-mi"))return;
+  var biz=card.hasAttribute("data-bizcard"),id=biz?card.getAttribute("data-bizcard"):card.getAttribute("data-cz-card");
+  var b=document.createElement("button");b.type="button";b.className="vnc-mi";b.setAttribute("role","menuitem");b.innerHTML='<span aria-hidden="true">→</span><span>Not a client</span>';
+  b.addEventListener("click",function(ev){ev.stopPropagation();card.classList.remove("vgc-open");notClient(biz,id);});
+  var out=menu.querySelector(".vsm-out");if(out&&out.previousElementSibling)menu.insertBefore(b,out.previousElementSibling);else menu.appendChild(b);
+  var qn=document.createElement("button");qn.type="button";qn.className="vsn-mi";qn.setAttribute("role","menuitem");qn.innerHTML='<span aria-hidden="true">📝</span><span>Quote notes</span>';
+  qn.addEventListener("click",function(ev){ev.stopPropagation();card.classList.remove("vgc-open");var anchor=card.querySelector(".vgc-top")||card;editor(biz,id,anchor);});
+  var after=menu.querySelector(".pc-nt,[data-pc-notes]");if(after&&after.nextSibling)menu.insertBefore(qn,after.nextSibling);else menu.insertBefore(qn,b);
+},true);
+
+/* ══════════ 4. Marketing ══════════ */
+function num(s){var v=parseFloat(String(s||"").replace(/[^0-9.\-]/g,""));return isNaN(v)?null:v;}
+function mkt(){
+  var p=document.getElementById("p-marketing");if(!p||!p.classList.contains("active"))return;
+  var k=p.querySelector(".vg-kpis");
+  if(k){var t=k.children;
+    if(t.length>=6){var sig=k.textContent;if(k.__s!==sig){k.__s=sig;k.classList.add("vmk");
+      var L=function(i,l){var e=t[i]&&t[i].querySelector(".l");if(e)e.textContent=l;},D=function(i,d){var e=t[i]&&t[i].querySelector(".d");if(e)e.textContent=d;},V=function(i){var e=t[i]&&t[i].querySelector(".v");return e?e.textContent.trim():"";};
+      var per=t[0].querySelector(".d")?t[0].querySelector(".d").textContent:"";
+      L(0,"Spent on ads");D(0,per);
+      L(1,"Leads from ads");D(1,V(2)&&V(2)!=="–"?V(2)+" per lead":"paid channels");
+      L(3,"Sales from ads");D(3,V(5)&&V(5)!=="–"&&V(5)!=="$0/mo"?V(5)+" in premium":"closed in this period");
+      L(4,"Cost per sale");D(4,"what one sale cost you");
+      k.__s=k.textContent;}}}
+  var chan=p.querySelector(".vg-c .vg-tbl");
+  if(chan){chan.classList.add("vmk-ch");
+    var rows=[].slice.call(chan.querySelectorAll("tbody tr")),grp="",data=[];
+    rows.forEach(function(tr){if(tr.classList.contains("mk-sub")){grp=tr.textContent.trim();return;}var td=tr.children;if(td.length<6)return;
+      var d={name:td[0].textContent.trim(),spend:num(td[1].textContent),leads:num(td[2].textContent)||0,cpl:num(td[3].textContent),sales:num(td[4].textContent)||0,cps:num(td[5].textContent),paid:/paid/i.test(grp),tr:tr};data.push(d);});
+    var best=data.filter(function(d){return d.paid&&d.sales>0&&d.cps;}).sort(function(a,b){return a.cps-b.cps;})[0];
+    data.forEach(function(d){var c=d.tr.children[5];c.classList.toggle("vmk-good",!!best&&d===best);var s=d.tr.children[4];s.classList.toggle("vmk-bad",d.paid&&d.spend>0&&d.sales===0);});
+    var tips=[],sig2=JSON.stringify(data.map(function(d){return [d.name,d.spend,d.leads,d.sales,d.cps];}));
+    if(best)tips.push(["g","✓","<b>"+esc(best.name)+"</b> is your best paid channel: "+best.sales+" sale"+(best.sales===1?"":"s")+" at $"+Math.round(best.cps).toLocaleString()+" each."]);
+    data.filter(function(d){return d.paid&&d.spend>0&&d.sales===0;}).forEach(function(d){tips.push(["r","!","<b>"+esc(d.name)+"</b>: $"+Math.round(d.spend).toLocaleString()+" spent, "+d.leads+" lead"+(d.leads===1?"":"s")+", no sales yet. Keep an eye on it, or move that money to what's working."]);});
+    var free=data.filter(function(d){return !d.paid&&d.sales>0;}).sort(function(a,b){return b.sales-a.sales;});
+    if(free.length)tips.push(["b","★","Free channels brought "+free.reduce(function(s,d){return s+d.sales;},0)+" sale"+(free.reduce(function(s,d){return s+d.sales;},0)===1?"":"s")+": "+free.map(function(d){return esc(d.name)+" ("+d.sales+")";}).join(", ")+"."]);
+    var paidSpend=data.filter(function(d){return d.paid;}).reduce(function(s,d){return s+(d.spend||0);},0),paidLeads=data.filter(function(d){return d.paid;}).reduce(function(s,d){return s+d.leads;},0);
+    if(paidSpend&&!tips.length)tips.push(["b","i","You spent $"+Math.round(paidSpend).toLocaleString()+" on ads and got "+paidLeads+" leads. No sales from ads in this period yet."]);
+    var sum=document.getElementById("vmk-sum"),card=chan.closest(".vg-c");
+    if(card&&tips.length){if(!sum){sum=document.createElement("div");sum.id="vmk-sum";}
+      if(sum.parentNode!==card.parentNode||sum.nextElementSibling!==card)card.parentNode.insertBefore(sum,card);
+      if(sum.__s!==sig2){sum.__s=sig2;sum.innerHTML='<h3>What this tells you</h3><ul>'+tips.map(function(t){return '<li><i class="'+t[0]+'">'+t[1]+'</i><span>'+t[2]+'</span></li>';}).join("")+'</ul>';}}
+    else if(sum&&!tips.length)sum.remove();
+  }
+  var g=p.querySelector(".mk-grid2");if(g){var second=g.children[1];g.classList.toggle("vmk-one",!!second&&/No tagged leads/i.test(second.textContent));}
+  /* fold the spend entry */
+  var cards=[].slice.call(p.querySelectorAll(".vg-c"));var sp=cards.filter(function(c){var h=c.querySelector("h3");return h&&/Ad spend you track/i.test(h.textContent);})[0];
+  if(sp&&!(sp.parentNode&&sp.parentNode.classList&&sp.parentNode.classList.contains("vmk-add"))){
+    var dt=document.createElement("details");dt.className="vmk-add";dt.innerHTML="<summary>＋ Add or edit ad spend (Facebook, bought leads…)</summary>";
+    sp.parentNode.insertBefore(dt,sp);dt.appendChild(sp);
+  }
+}
+
+/* ══════════ wiring ══════════ */
+var tm=0;
+new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(function(){try{deco();}catch(e){}try{bars();}catch(e){}try{mkt();}catch(e){}},70);}).observe(document.body,{childList:true,subtree:true});
+function start(){if(!A()){setTimeout(start,400);return;}purge();deco();bars();mkt();}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(start,300);});else setTimeout(start,300);
+})();
+</script>
+<!-- ═══════════════ /VS SIMPLE CARDS 2026-12-15 ═══════════════ -->
+
 </body>
 </html>
