@@ -195,3 +195,10 @@ Skipped on purpose:
 - "Redirect error" (7): all are single-hop 301s to live pages (or http/non-www versions). Nothing to fix; they age out.
 Next time (optional): /blog/why-did-my-health-insurance-go-up-2027, /blog/best-health-insurance-companies-florida-2027,
   /blog/health-insurance-renewal-notice-2027, /blog/truck-driver-health-insurance-by-state (description-only updates).
+
+## 2026-12-16 (HVAC push) - request after deploy
+New: /hvac-health-insurance-florida, /hvac-turnover-cost-calculator, /hvac-technician-job-description,
+/hvac-quote, /blog/hvac-benefits-before-summer
+Recrawl: /health-insurance-for-hvac-companies, /miami-small-business-health-insurance,
+/fort-lauderdale-small-business-health-insurance, /tampa-small-business-health-insurance
+Then run: node indexnow.js
