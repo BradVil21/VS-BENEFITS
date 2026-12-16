@@ -19075,7 +19075,9 @@ function renderDash(){
 /* ══════════ wiring ══════════ */
 function active(id){var p=document.getElementById(id);return !!(p&&p.classList.contains("active"));}
 function refreshAll(){if(active("p-mytasks"))renderPage();if(active("p-dashboard"))renderDash();renderDock();badge();}
-function badge(){var n=nowList().length;var b=document.getElementById("b-mytasks");if(b){if(b.textContent!==String(n)){b.__vtk=1;b.textContent=n;}b.style.display=n?"":"none";}
+function badge(){var n=nowList().length;var b=document.getElementById("b-mytasks");if(b){if(b.textContent!==String(n)){b.__vtk=1;b.textContent=n;}b.style.display=n?"":"none";
+    if(!b.__vtkObs){b.__vtkObs=1;new MutationObserver(function(){if(b.__vtk){b.__vtk=0;return;}var m=nowList().length;if(b.textContent!==String(m)){b.__vtk=1;b.textContent=m;}b.style.display=m?"":"none";}).observe(b,{childList:true,characterData:true,subtree:true});}}
+  document.querySelectorAll('#vgt [data-go="mytasks"] .bd, #vgtm [data-go="mytasks"] .bd').forEach(function(x){if(x.textContent!==String(n))x.textContent=n;x.style.display=n?"":"none";});
   document.querySelectorAll('#vgt [data-go="mytasks"], [data-tab="mytasks"]').forEach(function(x){x.childNodes.forEach(function(c){if(c.nodeType===3&&/My Tasks/.test(c.textContent))c.textContent=c.textContent.replace("My Tasks","Tasks");else if(c.nodeType===1&&!c.children.length&&/^\s*My Tasks\s*$/.test(c.textContent))c.textContent="Tasks";});});}
 function start(){
   if(!A()){setTimeout(start,400);return;}
@@ -19391,10 +19393,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <style>
 /* ── top bar ── */
 html body #vgt{gap:12px}
-html body #vgt nav{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;flex-wrap:nowrap!important}
+html body #vgt nav{flex:1 1 auto!important;min-width:0!important;flex-wrap:nowrap!important}
 html body #vgt nav .it{white-space:nowrap;flex:0 0 auto}
 html body #vgt .right{flex:0 0 auto!important;margin-left:auto}
 html body #vgt .brand{flex:0 0 auto}
+html.vcl body #vgt .pop button:not(.it):not(.brand):not(.ham),html.vcl body #vgtm button[data-go]{border:0!important;background:transparent!important;box-shadow:none!important}
+html.vcl body #vgt .pop button:not(.it):not(.brand):not(.ham):hover,html.vcl body #vgtm button[data-go]:hover{background:#f3f4f6!important}
+html.vcl body #vgt .pop button.on:not(.it):not(.brand):not(.ham){background:#eff4ff!important;color:#2563eb!important}
 @media (max-width:1400px){html body #vgt .srch .tx,html body #vgt .srch kbd{display:none!important}html body #vgt .srch{padding:0!important;width:38px!important;min-width:38px!important;justify-content:center!important}}
 @media (max-width:1320px){html body #vgt .brand .t{display:none!important}html body #vgt nav .it{padding-left:10px!important;padding-right:10px!important}}
 @media (max-width:1240px){html body #vgt .nl .tx{display:none!important}html body #vgt .nl{padding:0!important;width:38px!important;min-width:38px!important;justify-content:center!important}}
