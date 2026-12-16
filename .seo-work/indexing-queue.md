@@ -178,3 +178,20 @@ blog/truck-driver-health-insurance-pre-existing-conditions, dental-vision-insura
 Requested: health-insurance-for-hvac-companies. Then "Quota exceeded" (yesterday's 10 still counting).
 Still to request: health-insurance-for-electricians, blog/hvac-health-insurance-florida-texas, blog/hvac-employee-benefits,
 blog/skilled-trades-health-insurance, health-insurance-for-contractors, + the 5 left from Dec 7.
+
+## 2026-12-13 (Search Console Pages report, last updated 12/6: 311 indexed, 107 not indexed)
+Requested (not indexed before):
+- [x] /lp/es/camioneros/texas (was "URL is unknown to Google")
+- [x] /how-much-does-health-insurance-cost (Crawled - not indexed, last crawl Aug 20)
+- [x] /health-insurance-for-my-employees (Crawled - not indexed, last crawl Jul 15)
+Recrawl for new titles/descriptions (already indexed):
+- [x] /blog/aca-open-enrollment-2027-guide, /blog/cigna-leaving-aca-marketplace-2027,
+      /blog/health-insurance-by-january-1, /blog/health-insurance-rate-increases-2027-by-state
+Already indexed: /lp/es/camioneros/maryland.
+Skipped on purpose:
+- Dental & vision pages (retired 2026-11-27, noindex). Google rejected /dental-vision-insurance-florida for noindex: correct.
+  /individual-dental-vision-insurance: orphan, not in sitemap, part of retired line.
+- Rest of "Crawled - not indexed" (24): old /health-insurance-{state} and dental state URLs that now 301 or are noindex.
+- "Redirect error" (7): all are single-hop 301s to live pages (or http/non-www versions). Nothing to fix; they age out.
+Next time (optional): /blog/why-did-my-health-insurance-go-up-2027, /blog/best-health-insurance-companies-florida-2027,
+  /blog/health-insurance-renewal-notice-2027, /blog/truck-driver-health-insurance-by-state (description-only updates).
