@@ -19382,5 +19382,78 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>
 <!-- ═══════════════ /VS SIMPLE CARDS 2026-12-15 ═══════════════ -->
 
+<!-- ═══════════════ VS FIT 2026-12-15 — sizes, names, same-looking cards ═══════════════
+     • Top bar never overlaps: search and New lead shrink to icons as the window narrows,
+       and below 1200px the menu folds into ☰.
+     • Card names wrap by word (2 lines max) and get the full width; the employee count moves
+       next to the city. Every card has the same parts in the same order.
+     • Pages tighten their padding on smaller windows. Remove this block to go back. -->
+<style>
+/* ── top bar ── */
+html body #vgt{gap:12px}
+html body #vgt nav{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;flex-wrap:nowrap!important}
+html body #vgt nav .it{white-space:nowrap;flex:0 0 auto}
+html body #vgt .right{flex:0 0 auto!important;margin-left:auto}
+html body #vgt .brand{flex:0 0 auto}
+@media (max-width:1400px){html body #vgt .srch .tx,html body #vgt .srch kbd{display:none!important}html body #vgt .srch{padding:0!important;width:38px!important;min-width:38px!important;justify-content:center!important}}
+@media (max-width:1320px){html body #vgt .brand .t{display:none!important}html body #vgt nav .it{padding-left:10px!important;padding-right:10px!important}}
+@media (max-width:1240px){html body #vgt .nl .tx{display:none!important}html body #vgt .nl{padding:0!important;width:38px!important;min-width:38px!important;justify-content:center!important}}
+@media (max-width:1200px){html body #vgt nav{display:none!important}html body #vgt .ham{display:inline-grid!important;place-items:center}}
+
+/* ── cards: same parts, names fit ── */
+html.vcl .vgc .vgc-top{align-items:flex-start!important;gap:6px!important}
+html.vcl .vgc .vgc-nm{flex:1 1 auto!important;min-width:0!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.3!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden!important}
+html.vcl .vgc .vgc-nm .psi-wrap{display:inline-flex!important;vertical-align:-3px;margin-right:4px}
+html.vcl .vgc.vfit-moved .vgc-top .vgc-ee{display:none!important}
+html.vcl .vgc .vgc-loc{flex-wrap:wrap;gap:4px 6px!important;align-items:center}
+html.vcl .vgc .vgc-loc .vfit-ee{margin-left:auto;font-size:11px;font-weight:700;color:#374151;background:#f3f4f6;border-radius:6px;padding:1px 7px;white-space:nowrap}
+html.vcl .vgc .vgc-loc span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.vcl .vgc .vgc-ln span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+html.vcl .vgc .vgc-tags{min-height:20px}
+html.vcl .vgc .vgc-fu{white-space:nowrap}
+html.vcl .vgc > .vsn-note .q{-webkit-line-clamp:2!important}
+html.vcl .vgc > .vsn-note.empty,html.vcl .vgc:hover > .vsn-note.empty{display:block!important;background:transparent!important;border:1px dashed transparent!important;color:#b0b7c3!important;text-align:left!important;padding:7px 10px!important}
+html.vcl .vgc:hover > .vsn-note.empty{border-color:#e5e7eb!important;color:#6b7280!important}
+html.vcl .vgc{position:relative}
+html.vcl .vgc > .lk-chip{position:absolute!important;right:12px;bottom:12px;margin:0!important}
+html.vcl .vgc .vgc-amt,html.vcl .vgc .vgc-top [class*=amt]{flex:0 0 auto;white-space:nowrap}
+
+/* ── pages on smaller windows ── */
+@media (max-width:1100px){
+  html body main#main-content{padding-left:20px!important;padding-right:20px!important}
+  html body #vdb .stats{grid-template-columns:repeat(2,1fr)!important}
+  html body #p-marketing .vg-kpis.vmk{grid-template-columns:repeat(2,1fr)!important}
+  html body #vfc .vfc-hero{grid-template-columns:1fr!important}
+}
+@media (max-width:720px){
+  html body main#main-content{padding-left:14px!important;padding-right:14px!important}
+  html body #p-bizleads .bz-kpis,html body #p-bizleads [class*=kpis]{grid-template-columns:repeat(2,1fr)!important}
+  html body #p-assist .ax-kpis{grid-template-columns:repeat(2,1fr)!important}
+  html body #p-marketing .vg-h{flex-wrap:wrap;gap:10px}
+  html body #p-marketing .vg-seg{flex-wrap:wrap}
+  html body .vnc-bar{justify-content:flex-start}
+}
+@media (max-width:480px){
+  html body #vdb .stats,html body #p-marketing .vg-kpis.vmk{grid-template-columns:1fr 1fr!important;gap:8px!important}
+  html body #vdb .st{padding:12px 14px!important}
+  html body #vdb .st b{font-size:22px!important}
+}
+</style>
+<script>
+(function(){
+  /* employee count next to the city, so the company name gets the whole line */
+  function ee(){
+    document.querySelectorAll("#vgb .vgc, .vgc[data-bizcard]").forEach(function(c){
+      var src=c.querySelector(".vgc-top .vgc-ee"),loc=c.querySelector(".vgc-loc");if(!src||!loc)return;
+      var t=src.textContent.trim(),cur=loc.querySelector(".vfit-ee");
+      c.classList.add("vfit-moved");if(cur&&cur.textContent===t)return;if(!cur){cur=document.createElement("span");cur.className="vfit-ee";loc.appendChild(cur);}cur.textContent=t;
+    });
+  }
+  var tm=0;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(ee,60);}).observe(document.body,{childList:true,subtree:true});
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ee);else ee();
+})();
+</script>
+<!-- ═══════════════ /VS FIT 2026-12-15 ═══════════════ -->
+
 </body>
 </html>
