@@ -20040,6 +20040,8 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
 #vcq input,#vcq textarea{border:1.5px solid #d0d5dd;border-radius:10px;padding:9px 11px;font:500 14px Inter,system-ui,sans-serif;color:#101828;background:#fff;box-sizing:border-box;width:100%}
 #vcq input:focus,#vcq textarea:focus{outline:none;border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.12)}
 #vcq textarea{min-height:150px;resize:vertical;line-height:1.5}
+#vcq input::placeholder,#vcq textarea::placeholder{color:#b4bcc8;font-style:italic;font-weight:400;opacity:1}
+#vcq textarea:placeholder-shown{background:#fafbfc}
 #vcq .hint{font-size:12.5px;font-weight:500;color:#667085}
 #vcq .vcq-pv{border:1px solid #eaecf0;border-radius:12px;overflow:hidden}
 #vcq .vcq-pv .ph{display:flex;align-items:center;gap:10px;padding:9px 12px;background:#f9fafb;border-bottom:1px solid #eaecf0;font-size:13px;color:#475467}
@@ -20439,7 +20441,7 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
       +'<div class="bd"><div class="row3"><label>Business name<input id="vcq-b" type="text" placeholder="e.g. Leading Edge Aero" value="'+esc(pre.business||"")+'"></label>'
       +'<label>Start date<input id="vcq-s" type="date" value="'+d.start+'"></label><label>Quote expires<input id="vcq-e" type="date" value="'+d.exp+'"></label></div>'
       +'<div class="up" id="vcq-up" role="button" tabindex="0"><span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg></span><div><b>Upload a census</b><span class="st" id="vcq-st">Photo, screenshot, PDF, Excel or CSV. Drop it here, or paste a screenshot with Ctrl/&#8984;+V.</span></div><input type="file" id="vcq-f" multiple accept="image/*,.pdf,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt" hidden></div>'
-      +'<label>Census <span class="hint">One employee per line, like "Female 47" or "Daniel Flores (04/19/1979)". Add "+ spouse" or "+ 2 kids" and it becomes Family. Check it after an upload.</span><textarea id="vcq-c" placeholder="Female 47&#10;Female 38&#10;Male 24&#10;Male 43 + spouse 40 + 2 kids&#10;Male 44">'+esc(pre.census||"")+'</textarea></label>'
+      +'<label>Census <span class="hint">One employee per line, like "Female 47" or "Daniel Flores (04/19/1979)". Add "+ spouse" or "+ 2 kids" and it becomes Family. Check it after an upload.</span><textarea id="vcq-c" placeholder="Example (type over this):&#10;Daniel Flores (04/19/1979)&#10;Steve Server (08/05/1962) + Spouse (07/23/1984)&#10;Female 42&#10;Male 38 + 2 kids">'+esc(pre.census||"")+'</textarea></label>'
       +'<div class="vcq-pv" id="vcq-pv"></div></div>'
       +'<div class="ft"><span class="msg" id="vcq-m"></span><button type="button" class="b" data-x>Cancel</button><button type="button" class="b pri" id="vcq-go">Download .xlsx</button></div></div>';
     document.body.appendChild(ov);
