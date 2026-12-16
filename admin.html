@@ -19541,5 +19541,35 @@ html body #vgt #bell-badge{top:-4px!important;right:-4px!important;left:auto!imp
 </script>
 <!-- ═══════════════ /VS FIT 2026-12-15 ═══════════════ -->
 
+<!-- ═══════════════ VS INBOUND CALL 2026-12-16 ═══════════════
+     A lead GoHighLevel made from a phone call arrives with no form and no
+     source, so it used to say "GoHighLevel". Leads whose GHL tags show the
+     phone menu (ivr / general inquiry / missed call) now read "Inbound call".
+     New ones get the label from api/lead-sync.js; this fixes the ones already
+     on the board. -->
+<script>
+(function(){
+  var TAG=/GHL tags:[^\n]*(\bivr\b|general inquiry|inbound call|missed call|phone call)/i;
+  function isGhl(s){return /^\s*(gohighlevel|ghl)\s*$/i.test(String(s||""));}
+  function hit(x){
+    if(!x||!isGhl(x.source))return false;
+    var t=String(x.notes||"")+"\n"+(Array.isArray(x.tags)?"GHL tags: "+x.tags.join(", "):"");
+    return TAG.test(t);
+  }
+  function fix(list){
+    var n=0;(list||[]).forEach(function(x){if(hit(x)){x.source="Inbound call";if(!x.sourceDetail)x.sourceDetail="GoHighLevel";n++;}});
+    return n;
+  }
+  function run(){
+    var A=window.VSAPI;if(!A||!A.getLeads)return;
+    try{var L=A.getLeads();if(fix(L)){A.saveLeads(L);if(A.refresh)A.refresh();}}catch(e){}
+    try{if(A.biz&&A.biz.get){var B=A.biz.get();if(fix(B)){A.biz.save(B);if(A.biz.render)A.biz.render();}}}catch(e){}
+  }
+  window.vsInboundCallFix=run;
+  setTimeout(run,2500);setTimeout(run,9000);setInterval(run,30000);
+})();
+</script>
+<!-- ═══════════════ /VS INBOUND CALL 2026-12-16 ═══════════════ -->
+
 </body>
 </html>

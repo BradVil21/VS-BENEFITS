@@ -398,7 +398,13 @@ function normalize(c, d) {
   const attr = (d.attribution && typeof d.attribution === "object" &&
                 !/^admin portal/i.test(formSource)) ? d.attribution : null;
   const product = clean(d.product, 40);
-  const source = webchat
+  // A contact GoHighLevel created from a phone call has no source of its own,
+  // only the IVR menu tags ("general inquiry", "ivr ...") - label it so the
+  // board says where it came from instead of "GoHighLevel" (Bradley, 2026-12-16).
+  const inboundCall = !webchat && !product && !attr &&
+    (!formSource || /^gohighlevel$/i.test(formSource)) &&
+    tags.some(function (t) { return /\bivr\b|general inquiry|inbound call|missed call|phone call/i.test(String(t)); });
+  const source = inboundCall ? "Inbound call" : webchat
     ? "Website live chat"
     : product
       ? product + ": " + (clean(attr && attr.source, 80) || "Website")
@@ -551,6 +557,7 @@ async function syncToBoards(n, opts) {
         if (n.attribution && (!existing.attribution || (n.attribution.ref && !existing.attribution.ref))) existing.attribution = n.attribution; // a creator link wins over an older, uncredited source
         // The card was opened by a pre-submit capture, whose source says
         // "(in progress)". They are not in progress any more.
+        if (n.source === "Inbound call" && /^gohighlevel$/i.test(String(existing.source || ""))) existing.source = "Inbound call";
         if (n.source && isInProgress(existing) && !isInProgress(n)) {
           existing.source = n.source;
           if (n.sourceDetail) existing.sourceDetail = n.sourceDetail;
@@ -651,6 +658,7 @@ async function syncToBoards(n, opts) {
       // looked at.
       // The card was opened by a pre-submit capture, whose source says
       // "(in progress)". They are not in progress any more.
+      if (n.source === "Inbound call" && /^gohighlevel$/i.test(String(existing.source || ""))) existing.source = "Inbound call";
       if (n.source && isInProgress(existing) && !isInProgress(n)) {
         existing.source = n.source;
         if (n.sourceDetail) existing.sourceDetail = n.sourceDetail;
