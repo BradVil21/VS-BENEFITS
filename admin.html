@@ -18608,5 +18608,109 @@ html.vcl [class*=badge-hot],html.vcl .hot{box-shadow:none!important}
 </script>
 <!-- ═══════════════ /VS CLEAN 2026-12-15 ═══════════════ -->
 
+<!-- ═══════════════ VS SIMPLE MENU 2026-12-15 — fewer dispositions ═══════════════
+     Card ⋮ menu, short and in one order:
+       ✓ Log call outcome · Open lead · Notes · Call-back reminder · Add to Closing List
+       Move to stage ›  (folded; only working stages)
+       [✓ Sold / Won]  [✕ Dead]
+     Declined, Ghosted, No Longer Interested and Disqualified leave the menu (still in the lead's
+     Pipeline stage list, now grouped). The lead window's 5 disposition buttons become one
+     "Log call outcome" button that opens the same window as the Follow-ups page.
+     Remove this whole block to go back. -->
+<style>
+.vsm-hid,html body .vgc-menu.vgc-float > button.vsm-hid,html body .vgc-menu > button.vsm-hid{display:none!important}
+html body .vgc-menu.vgc-float > .vsm-sep{height:1px;background:#eef0f3;margin:4px 2px;flex:0 0 auto}
+html body .vgc-menu.vgc-float > button.vsm-log{color:#2563eb!important;font-weight:700!important}
+html body .vgc-menu.vgc-float > button.vsm-log:hover{background:#eff4ff!important}
+html body .vgc-menu.vgc-float > button.vsm-tg{justify-content:space-between!important;color:#374151!important}
+html body .vgc-menu.vgc-float > button.vsm-tg i{font-style:normal;color:#9ca3af;transition:transform .15s}
+html body .vgc-menu.vgc-float > button.vsm-tg.open i{transform:rotate(90deg)}
+html body .vgc-menu.vgc-float > button.vgmv{padding-left:22px!important}
+html body .vgc-menu.vgc-float > .vsm-out{display:flex;gap:6px;padding:4px 2px 2px}
+html body .vgc-menu.vgc-float > .vsm-out > button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;display:flex!important;align-items:center;justify-content:center;gap:6px;padding:8px 10px!important;border-radius:8px;font:700 13px Inter,system-ui,sans-serif!important;border:1px solid #e5e7eb}
+html body .vgc-menu.vgc-float > .vsm-out > button svg{display:none}
+html body .vgc-menu.vgc-float > .vsm-out > .vsm-win{color:#047857!important;border-color:#a7f3d0!important;background:#f0fdf4!important}
+html body .vgc-menu.vgc-float > .vsm-out > .vsm-win:hover{background:#dcfce7!important}
+html body .vgc-menu.vgc-float > .vsm-out > .vsm-dead{color:#b91c1c!important;border-color:#fecaca!important;background:#fff5f5!important}
+html body .vgc-menu.vgc-float > .vsm-out > .vsm-dead:hover{background:#fee2e2!important}
+html body .vgc-menu.vgc-float > .vgmv-h{display:none!important}
+#cz-dispbtn.vsm-dispbtn{width:100%}
+</style>
+<script>
+(function(){
+var A=function(){return window.VSAPI;};
+var HIDE={declined:1,ghosted:1,no_longer_interested:1,disqualified:1,sold:1,dead:1,won:1,lost:1};
+function label(s){return String(s||"").replace(/<[^>]*>/g,"").trim();}
+function stageIds(biz){var m={};try{(biz?A().biz.stages():A().ind.stages()).forEach(function(s){m[label(s.label)]=s.id;});}catch(e){}return m;}
+function btn(cls,html,fn){var b=document.createElement("button");b.type="button";b.className=cls;b.setAttribute("role","menuitem");b.innerHTML=html;b.addEventListener("click",fn);return b;}
+function closeCard(card){card.classList.remove("vgc-open");}
+function toast(t){var o=document.getElementById("vfc-toast");if(o)o.remove();var d=document.createElement("div");d.id="vfc-toast";d.setAttribute("role","status");d.textContent=t;document.body.appendChild(d);setTimeout(function(){d.remove();},4000);}
+
+function tidy(card){
+  var menu=card.querySelector(".vgc-menu");if(!menu||menu.__vsm)return;
+  var biz=card.hasAttribute("data-bizcard"),id=biz?card.getAttribute("data-bizcard"):card.getAttribute("data-cz-card");if(!id)return;
+  menu.__vsm=1;
+  var q=function(s){return menu.querySelector(s);};
+  var open=q(".vgc-openlead")||q("[data-menu-open]"),notes=q(".pc-nt")||q("[data-pc-notes]"),cb=q(".vcb-mi"),closing=q(".pc-cl")||q("[data-pc-closing]");
+  var kill=q(".czd-kill")||q(".vbd-mi"),sold=q(".czd-sold"),hdr=q(".vgmv-h");
+  var moves=[].slice.call(menu.querySelectorAll(".vgmv")),ids=stageIds(biz);
+  /* labels */
+  if(notes){var n=notes.querySelector("b"),cnt=n?n.textContent.trim():"";notes.innerHTML=(notes.querySelector("svg")?notes.querySelector("svg").outerHTML:"")+"<span>Notes"+(cnt&&cnt!=="0"?" ("+cnt+")":"")+"</span>";}
+  if(closing){var on=/✓/.test(closing.textContent);var sv=closing.querySelector("svg");closing.innerHTML=(sv?sv.outerHTML:"")+"<span>"+(on?"✓ On Closing List":"Add to Closing List")+"</span>";}
+  var log=btn("vsm-log",'<span aria-hidden="true">✓</span><span>Log call outcome</span>',function(e){e.stopPropagation();closeCard(card);
+    if(window.vsFollowupCenter)window.vsFollowupCenter.log(id,biz);else if(open)open.click();});
+  /* outcome row */
+  var out=document.createElement("div");out.className="vsm-out";
+  var win;
+  if(biz){win=btn("vsm-win","✓ Won",function(e){e.stopPropagation();closeCard(card);try{A().biz.setStage(id,"won");}catch(_){}toast("🎉 Moved to Closed");});}
+  else if(sold){win=sold;sold.classList.add("vsm-win");sold.innerHTML="✓ Sold";}
+  else{win=btn("vsm-win","✓ Sold",function(e){e.stopPropagation();closeCard(card);try{A().ind.setStage(id,"sold");}catch(_){}});}
+  out.appendChild(win);
+  if(kill){kill.classList.add("vsm-dead");kill.innerHTML="✕ Dead";out.appendChild(kill);}
+  /* move-to toggle */
+  var shown=moves.filter(function(m){var sid=ids[label(m.textContent)];var keep=!(sid&&HIDE[sid]);if(!keep)m.classList.add("vsm-hid");return keep;});
+  var tg=null;
+  if(shown.length){
+    tg=btn("vsm-tg","<span>Move to stage</span><i aria-hidden=\"true\">›</i>",function(e){e.stopPropagation();var o=!tg.classList.contains("open");tg.classList.toggle("open",o);tg.setAttribute("aria-expanded",o?"true":"false");shown.forEach(function(m){m.classList.toggle("vsm-hid",!o);});});
+    tg.setAttribute("aria-expanded","false");shown.forEach(function(m){m.classList.add("vsm-hid");});
+  }
+  /* order */
+  var sep=function(){var d=document.createElement("div");d.className="vsm-sep";return d;};
+  [log,open,notes,cb,closing].forEach(function(x){if(x)menu.appendChild(x);});
+  [].slice.call(menu.children).forEach(function(x){if([log,open,notes,cb,closing].indexOf(x)<0&&x!==hdr&&moves.indexOf(x)<0&&x.tagName==="BUTTON")menu.appendChild(x);});
+  if(tg){menu.appendChild(sep());if(hdr)menu.appendChild(hdr);menu.appendChild(tg);moves.forEach(function(m){menu.appendChild(m);});}
+  menu.appendChild(sep());menu.appendChild(out);
+}
+/* runs after the other ⋮ handlers have filled the menu, before it floats */
+document.addEventListener("click",function(e){var m=e.target.closest&&e.target.closest(".vgc-more");if(!m)return;var c=m.closest(".vgc");if(c)tidy(c);},true);
+
+/* lead window: one "Log call outcome" button in place of the 5 disposition buttons */
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("#cz-dispbtn");if(!b)return;
+  var id=window.__czOpenId;if(!id||!window.vsFollowupCenter)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var x=document.querySelector("#modal-bg .close-x[data-close]");if(x)x.click();
+  setTimeout(function(){window.vsFollowupCenter.log(id,false);},80);
+},true);
+
+/* Pipeline stage list in the lead window: grouped */
+var OPEN_ORDER=["new_lead","follow_up","appointment_scheduled","quoted","pending_approval","open_enrollment","affordable_care_act","sixty_plus"];
+function group(sel){
+  if(!sel||sel.__vsm||sel.querySelector("optgroup"))return;sel.__vsm=1;
+  var v=sel.value,opts=[].slice.call(sel.options);
+  var g1=document.createElement("optgroup");g1.label="Working";var g2=document.createElement("optgroup");g2.label="Closed";
+  opts.forEach(function(o){(OPEN_ORDER.indexOf(o.value)>=0?g1:g2).appendChild(o);});
+  sel.appendChild(g1);sel.appendChild(g2);sel.value=v;
+}
+function deco(){
+  var d=document.getElementById("cz-dispbtn");
+  if(d&&!d.classList.contains("vsm-dispbtn")&&window.vsFollowupCenter){d.classList.add("vsm-dispbtn");d.textContent="✓ Log call outcome";d.title="Talked, no answer, voicemail, meeting, sold or dead: sets the next follow-up for you";}
+  group(document.getElementById("cz_stage"));
+}
+var tm=0;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(deco,50);}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<!-- ═══════════════ /VS SIMPLE MENU 2026-12-15 ═══════════════ -->
+
 </body>
 </html>
