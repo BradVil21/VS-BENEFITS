@@ -19315,7 +19315,16 @@ function zone(){
 document.addEventListener("dragstart",function(e){var c=e.target&&e.target.closest&&e.target.closest("[data-cz-card],[data-bizcard]");if(!c)return;
   dragBiz=c.hasAttribute("data-bizcard");dragId=dragBiz?c.getAttribute("data-bizcard"):c.getAttribute("data-cz-card");
   var r=rec(dragBiz,dragId);if(!r||kindOf(r,dragBiz))return;zone().classList.add("show");},true);
-document.addEventListener("dragend",function(){var z=document.getElementById("vnc-drop");if(z){z.classList.remove("show");z.querySelectorAll(".hot").forEach(function(x){x.classList.remove("hot");});}setTimeout(function(){dragId=null;},50);},true);
+function hideZone(){var z=document.getElementById("vnc-drop");if(z){z.classList.remove("show");z.querySelectorAll(".hot").forEach(function(x){x.classList.remove("hot");});}setTimeout(function(){dragId=null;},50);}
+/* the board sometimes redraws mid-drag, so "dragend" never arrives: hide on any drop, and when drag events stop */
+var lastOver=0;
+document.addEventListener("dragstart",function(){lastOver=Date.now();},true);
+document.addEventListener("dragover",function(){lastOver=Date.now();},true);
+document.addEventListener("dragend",hideZone,true);
+document.addEventListener("drop",function(){setTimeout(hideZone,0);},true);
+document.addEventListener("pointerdown",function(e){if(!e.target.closest||!e.target.closest("#vnc-drop"))hideZone();},true);
+document.addEventListener("keydown",function(e){if(e.key==="Escape")hideZone();},true);
+setInterval(function(){var z=document.getElementById("vnc-drop");if(z&&z.classList.contains("show")&&Date.now()-lastOver>900)hideZone();},400);
 function note(x,biz,t){if(biz)x.notes="["+stamp()+"] "+t+"\n"+(x.notes||"");else x.notes=("["+stamp()+"] "+t+"\n\n"+(x.notes||"")).replace(/\n+$/,"")+"\n";}
 function move(biz,id,kind){
   var K=KINDS[kind];if(!K)return;var r=rec(biz,id);if(!r)return;
@@ -19475,6 +19484,17 @@ html.vcl .vgc:hover > .vsn-note.empty{border-color:#e5e7eb!important;color:#6b72
 html.vcl .vgc{position:relative}
 html.vcl .vgc > .lk-chip{position:absolute!important;right:12px;bottom:12px;margin:0!important}
 html.vcl .vgc .vgc-amt,html.vcl .vgc .vgc-top [class*=amt]{flex:0 0 auto;white-space:nowrap}
+
+/* ── ultra-wide screens: use the full width ── */
+@media (min-width:1600px){
+  html body main#main-content,html body main#main-content.main{max-width:none!important;width:auto!important;padding-left:40px!important;padding-right:40px!important}
+  html body #vdb{max-width:none!important}
+  html body #vdb .cols{grid-template-columns:1fr 1.4fr!important}
+}
+@media (min-width:2200px){
+  html body main#main-content,html body main#main-content.main{padding-left:56px!important;padding-right:56px!important}
+  html body #vdb .stats{grid-template-columns:repeat(4,1fr)!important;gap:16px!important}
+}
 
 /* ── pages on smaller windows ── */
 @media (max-width:1100px){
