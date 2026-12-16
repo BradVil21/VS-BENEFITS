@@ -19571,5 +19571,117 @@ html body #vgt #bell-badge{top:-4px!important;right:-4px!important;left:auto!imp
 </script>
 <!-- ═══════════════ /VS INBOUND CALL 2026-12-16 ═══════════════ -->
 
+<!-- ═══════════════ VS NOTE TASK 2026-12-16 ═══════════════
+     Under every "Add a note" box (lead window and the full Notes window) there
+     is a "Also add to my Tasks" tick box. Tick it, and the note is saved AND a
+     task with the same words (plus the lead's name) lands in Tasks. "In one
+     hour", "tomorrow", "at 3pm" in the note fill in the due date and time.
+     Tasks made this way get an "Open lead" button on the Tasks page. -->
+<style>
+.vnt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 8px;font-size:13px;color:#374151}
+.vnt label.on{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;user-select:none}
+.vnt label.on input{width:16px;height:16px;accent-color:#2563eb;margin:0;cursor:pointer}
+.vnt .w{display:none;align-items:center;gap:6px;flex-wrap:wrap}
+.vnt.is-on .w{display:inline-flex}
+.vnt .w input{border:1.5px solid #cbd5e1;border-radius:8px;padding:4px 7px;font:inherit;font-size:12.5px;color:#0f172a;background:#fff;height:30px;box-sizing:border-box}
+.vnt .w span{color:#6b7280;font-size:12px}
+.nt-add .vnt{padding:8px 2px 0}
+.vnt-open{border:1.5px solid #dbe3ef;background:#fff;color:#1d4ed8;font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;cursor:pointer;white-space:nowrap;margin-left:6px}
+.vnt-open:hover{background:#eff6ff}
+</style>
+<script>
+(function(){
+  function pad(n){return (n<10?"0":"")+n;}
+  function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+  function hm(d){return pad(d.getHours())+":"+pad(d.getMinutes());}
+  var WORDN={one:1,an:1,a:1,two:2,three:3,four:4,five:5,six:6};
+  /* Read "in one hour", "in 30 min", "tomorrow", "at 3pm" out of the note. */
+  function guess(t){
+    t=String(t||"").toLowerCase();var now=new Date(),d=new Date(now),time="",m;
+    if((m=/\bin\s+(\d+|an?|one|two|three|four|five|six)\s*(hours?|hrs?|h)\b/.exec(t))){d=new Date(now.getTime()+(WORDN[m[1]]||Number(m[1])||1)*3600000);time=hm(d);}
+    else if((m=/\bin\s+(\d+)\s*(minutes?|mins?|m)\b/.exec(t))){d=new Date(now.getTime()+Number(m[1])*60000);time=hm(d);}
+    else if(/\bhalf an? hour\b/.test(t)){d=new Date(now.getTime()+1800000);time=hm(d);}
+    if(/\btomorrow\b/.test(t)){d=new Date(now);d.setDate(d.getDate()+1);}
+    else if(/\bnext week\b/.test(t)){d=new Date(now);d.setDate(d.getDate()+7);}
+    if((m=/\b(?:at|@)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/.exec(t))&&(m[3]||m[2]||Number(m[1])<=12)){
+      var h=Number(m[1]),mi=Number(m[2]||0),ap=m[3];
+      if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;if(!ap&&h>=1&&h<=7)h+=12;
+      if(h<24&&mi<60)time=pad(h)+":"+pad(mi);
+    }
+    return {date:ymd(d),time:time};
+  }
+  var last=null; /* the lead the full Notes window belongs to */
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-pv-notes],[data-pc-notes]");if(!b)return;
+    var pv=b.closest(".pv[data-pvk]");
+    if(pv)last={kind:pv.getAttribute("data-pvk"),id:pv.getAttribute("data-pvid"),name:(pv.querySelector(".pv-nmrow h3")||{}).textContent||""};
+    else{var id=b.getAttribute("data-pc-notes")||"",k=b.getAttribute("data-pc-kind")||"";
+      last=id?{kind:k,id:id,name:""}:null;}
+  },true);
+  function row(){
+    var g=guess("");
+    var d=document.createElement("div");d.className="vnt";
+    d.innerHTML='<label class="on"><input type="checkbox" class="vnt-on"> Also add to my Tasks</label>'
+      +'<span class="w"><span>Due</span><input type="date" class="vnt-d" value="'+g.date+'" aria-label="Task due date"><input type="time" class="vnt-t" aria-label="Task time (optional)" title="Time (optional)"></span>';
+    var on=d.querySelector(".vnt-on"),dd=d.querySelector(".vnt-d"),tt=d.querySelector(".vnt-t");
+    on.addEventListener("change",function(){d.classList.toggle("is-on",on.checked);if(on.checked)refill(d);});
+    dd.addEventListener("input",function(){d._manual=1;});tt.addEventListener("input",function(){d._manual=1;});
+    return d;
+  }
+  function refill(d){
+    if(d._manual)return;var box=d.parentNode,inp=box&&box.querySelector("[data-pvx-note],[data-nt-in]");
+    var g=guess(inp?inp.value:"");d.querySelector(".vnt-d").value=g.date;d.querySelector(".vnt-t").value=g.time;
+  }
+  function decorate(){
+    var ov=document.getElementById("pv-ov");if(!ov)return;
+    var a=ov.querySelector(".pvx-add");
+    if(a&&!(a.nextElementSibling&&a.nextElementSibling.classList.contains("vnt"))){var r=row();a.parentNode.insertBefore(r,a.nextSibling);}
+    var n=ov.querySelector(".nt-add");
+    if(n&&!n.querySelector(".vnt")){var r2=row();n.appendChild(r2);}
+    ov.querySelectorAll("[data-pvx-note],[data-nt-in]").forEach(function(i){if(i._vnt)return;i._vnt=1;
+      i.addEventListener("input",function(){var w=ov.querySelector(".vnt");if(w&&w.querySelector(".vnt-on").checked)refill(w);});});
+  }
+  function makeTask(ov){
+    var w=ov.querySelector(".vnt");if(!w||!w.querySelector(".vnt-on").checked)return;
+    var inp=ov.querySelector("[data-pvx-note],[data-nt-in]");var text=inp?String(inp.value||"").trim():"";if(!text)return;
+    var pv=ov.querySelector(".pv[data-pvk]"),lead=null,name="";
+    if(pv){lead={kind:pv.getAttribute("data-pvk"),id:pv.getAttribute("data-pvid")};name=(pv.querySelector(".pv-nmrow h3")||{}).textContent||"";}
+    else{var p=ov.querySelector(".pv.nt .pv-ttl p");name=p?p.textContent:"";if(last){lead={kind:last.kind,id:last.id};if(!name)name=last.name;}}
+    name=String(name||"").trim();if(/^\((no name|no company)\)$/i.test(name))name="";
+    var title=text.length>140?text.slice(0,137)+"…":text;if(name)title+=" — "+name;
+    var due=w.querySelector(".vnt-d").value||"",time=w.querySelector(".vnt-t").value||"";
+    if(!window.vsTasks||!window.vsTasks.add(title,due,time))return;
+    try{var A=window.VSAPI;if(lead&&A&&A.tasks){var all=A.tasks.get()||[];for(var i=all.length-1;i>=0;i--){if(all[i]&&all[i].title===title&&!all[i].lead){all[i].lead=lead;break;}}A.tasks.set(all);}}catch(e){}
+    try{if(window.vsTasks.render)window.vsTasks.render();}catch(e){}
+    setTimeout(function(){var t=document.createElement("div");t.id="vfc-toast";t.setAttribute("role","status");t.textContent="✓ Note saved and added to your Tasks";var o=document.getElementById("vfc-toast");if(o)o.remove();document.body.appendChild(t);setTimeout(function(){t.remove();},2600);},60);
+  }
+  /* capture phase: runs before the note is saved and the window redraws */
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-pvx-addnote],[data-nt-save]");if(!b)return;
+    var ov=b.closest("#pv-ov");if(ov)makeTask(ov);
+  },true);
+  document.addEventListener("keydown",function(e){
+    var i=e.target;if(!i||!i.matches)return;
+    if((i.matches("[data-pvx-note]")&&e.key==="Enter")||(i.matches("[data-nt-in]")&&e.key==="Enter"&&(e.metaKey||e.ctrlKey))){var ov=i.closest("#pv-ov");if(ov)makeTask(ov);}
+  },true);
+  /* Tasks page: "Open lead" on tasks that came from a note */
+  function taskLinks(){
+    var pg=document.getElementById("vtk-page");if(!pg||!window.VSAPI||!VSAPI.tasks)return;
+    var map={};try{(VSAPI.tasks.get()||[]).forEach(function(t){if(t&&t.lead)map[t.id]=t.lead;});}catch(e){return;}
+    pg.querySelectorAll(".vtk-row[data-id],.vh-card.next[data-id]").forEach(function(r){
+      var L=map[r.getAttribute("data-id")];if(!L||r.querySelector(".vnt-open"))return;
+      var b=document.createElement("button");b.type="button";b.className="vnt-open";b.textContent="Open lead";
+      b.addEventListener("click",function(ev){ev.stopPropagation();try{window.vsOpenLeadView(L.kind,L.id,false);}catch(e){}});
+      var at=r.querySelector(".tt")||r.querySelector("h2");if(at&&at.parentNode===r&&r.classList.contains("vtk-row"))at.insertAdjacentElement("afterend",b);
+      else{var m=r.querySelector(".meta");if(m)m.appendChild(b);else r.appendChild(b);}
+    });
+  }
+  var mo=new MutationObserver(function(){decorate();taskLinks();});
+  function start(){mo.observe(document.body,{childList:true,subtree:true});decorate();taskLinks();}
+  if(document.body)start();else document.addEventListener("DOMContentLoaded",start);
+})();
+</script>
+<!-- ═══════════════ /VS NOTE TASK 2026-12-16 ═══════════════ -->
+
 </body>
 </html>
