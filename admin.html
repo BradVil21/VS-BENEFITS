@@ -20180,14 +20180,22 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
       return s;
     }
     /* one person out of a chunk of text */
+    var STATES={AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming",PR:"Puerto Rico"};
+    var SNAMES={};Object.keys(STATES).forEach(function(k){SNAMES[STATES[k].toLowerCase()]=k;});
+    function stateOf(v){v=String(v==null?"":v).trim();if(!v)return "";var u=v.toUpperCase();if(/^[A-Z]{2}$/.test(u)&&STATES[u])return u;return SNAMES[v.toLowerCase()]||"";}
+    /* a state code in loose text: after a ZIP ("07083 NJ") or a comma ("Miami, FL") */
+    function stateIn(s){var m=/\b\d{5}(?:-\d{4})?\s+([A-Z]{2})\b/.exec(s)||/,\s*([A-Z]{2})\b(?!\s*\d)/.exec(s)||/^\s*([A-Z]{2})\s*$/.exec(s);return m&&STATES[m[1]]?m[1]:"";}
     function person(s,relHint){
       s=String(s||"");
       var ds=findDates(s),dob=ds.length?ds[0].v:"";
       var rest=s;for(var i=ds.length-1;i>=0;i--)rest=rest.slice(0,ds[i].start)+" "+rest.slice(ds[i].end);
-      var rel=relHint||relOf(rest),g=genderOf(rest.replace(/\b(m|f)\b(?=\s*\.)/gi,""));
+      var before=ds.length?s.slice(0,ds[0].start):rest,st=stateIn(s);
+      if(st)rest=rest.replace(new RegExp("\\b"+st+"\\b"),"  ");
+      var after=ds.length?s.slice(ds[0].end).replace(/[^A-Za-z\s]/g," ").replace(/\b(employee\s*\+\s*\w+|[A-Z]{2}|m|f|male|female)\b/g," ").trim():"",shortAfter=after&&after.split(/\s+/).length<=2;
+      var rel=relHint||relOf(before)||(ds.length&&before.trim()?(shortAfter?relOf(after):""):relOf(rest)),g=genderOf(rest.replace(/\b(m|f)\b(?=\s*\.)/gi,""));
       var age="";if(!dob){var am=/\b(\d{1,3})\b/.exec(rest.replace(/\b\d{5}(-\d{4})?\b/g," "));if(am&&+am[1]<=110)age=am[1];}
-      var name=cleanName(rest.replace(/\b\d+\b/g," ").replace(/\b(f|m)\b/gi," "));
-      return {name:name,dob:dob,gender:g,age:age,rel:rel};
+      var name=cleanName((ds.length?before:rest).replace(/\b\d+\b/g," ").replace(/\b(f|m)\b/gi," "));
+      return {name:name,dob:dob,gender:g,age:age,rel:rel,state:st};
     }
     function label(p,isEmp){
       var who=p.name||(p.rel==="spouse"?"Spouse":p.rel==="child"?"Child"+(p.gender?" "+(p.gender==="Female"?"Girl":"Boy"):""):(p.gender||(isEmp?"Employee":"Dependent")));
@@ -20199,15 +20207,16 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
       var out=[],cur=null;
       people.forEach(function(p){
         if(!p)return;
-        if(p.pre){cur=null;out.push({pre:p.pre,type:p.type});return;}
+        if(p.pre){cur=null;out.push({pre:p.pre,type:p.type,state:p.state});return;}
         if(!p.name&&!p.dob&&!p.age&&!p.gender)return;
         if((p.rel==="spouse"||p.rel==="child")&&cur){cur.deps.push(p);return;}
         cur={emp:p,deps:[],fam:!!p.fam};out.push(cur);
       });
       return out.map(function(g){
-        if(g.pre)return {text:g.pre,type:g.type||"Family"};
+        if(g.pre)return {text:g.pre+(g.state&&STATES[g.state]?" - "+STATES[g.state]:""),type:g.type||"Family"};
         var t=[label(g.emp,true)].concat(g.deps.map(function(d){return label(d,false);}));
-        return {text:t.join(" + "),type:(g.deps.length||g.fam)?"Family":"EO"};
+        var st=g.emp.state||(g.deps.filter(function(d){return d.state;})[0]||{}).state||"";
+        return {text:t.join(" + ")+(st&&STATES[st]?" - "+STATES[st]:""),type:(g.deps.length||g.fam)?"Family":(g.emp.eo?"EO":"EO")};
       });
     }
     /* lines of loose text (OCR / PDF / pasted) */
@@ -20230,13 +20239,14 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
         if(!/[A-Za-z]/.test(l))return;
         var fam=false,tier="";
         /* a coverage column read into the line: "Employee + Spouse", "EE+CH", "Family", "ES" */
-        l=l.replace(/\b(employee|ee)\s*\+\s*(spouse|sp|child(ren)?|ch|family|dependents?|deps?)\b/ig,function(){fam=true;return " ";});
+        l=l.replace(/\b(employee|ee)\s*\+\s*(spouse|sp|child(ren)?|ch|family|dependents?|deps?)\b/ig,function(){fam=true;tier="Family";return " ";});
+      l=l.replace(/\b(employee|ee)\s+only\b/ig,function(){if(!tier)tier="EO";return " ";});
         var tm=/\s(EO|EE|ES|EC|EF|EE\s*only|employee\s*only|single|family|fam\w*|far|fa|e)\s*$/i.exec(l);
         if(tm&&findDates(l.slice(0,tm.index)).length+(/\d/.test(l.slice(0,tm.index))?1:0)){if(/^(es|ec|ef|fam|far|fa)/i.test(tm[1])){fam=true;tier="Family";}else tier="EO";l=l.slice(0,tm.index).trim();}
         if(/\+/.test(l)){
           var parts=l.split(/\s*\+\s*/).filter(function(x){return x.trim();});
           var txt=parts.map(function(x,i){return i===0?label(person(x),true):normPart(x);});
-          people.push({pre:txt.join(" + "),type:tier||"Family"});return;
+          people.push({pre:txt.join(" + "),type:tier||"Family",state:stateIn(l)});return;
         }
         var p=person(l);
         if(!p.dob&&!p.age&&!p.gender&&!p.name)return;
@@ -20254,8 +20264,34 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
       rel:/(relation|relationship|^rel\b|member\s*type|dependent\s*type|^type$|person\s*type|role)/i,
       gender:/(gender|^sex$)/i,
       age:/^\s*age\s*$/i,
-      tier:/(tier|coverage|cov\.?\s*level|election|^plan\s*type|^level$|#\s*ee)/i
+      tier:/(tier|coverage|cov\.?\s*level|election|^plan\s*type|^level$|#\s*ee)/i,
+      state:/^\s*(state|st|state\s*code|work\s*state|resident\s*state)\s*$/i
     };
+    /* no header row: decide what each column is from its values */
+    function infer(rows){
+      var n=0;rows.forEach(function(r){n=Math.max(n,r.length);});if(rows.length<2||n<2)return null;
+      var T={
+        rel:function(v){return /^(employee|spouse|child|dependent|ee|sp|ch|dep|son|daughter|wife|husband|self|subscriber|member)$/i.test(v);},
+        dob:function(v,raw){return raw instanceof Date||(typeof raw!=="number"&&findDates(v).length>0&&v.length<=20);},
+        gender:function(v){return /^(m|f|male|female)$/i.test(v);},
+        state:function(v){return !!stateOf(v)&&v.length<=14;},
+        zip:function(v){return /^\d{5}(-\d{4})?$/.test(v);},
+        age:function(v){return /^\d{1,3}$/.test(v)&&+v<=110;},
+        tier:function(v){return /^(ee|eo|es|ec|ef|ee\s*only|employee\s*only|employee\s*\+\s*\w+|family|single)$/i.test(v);},
+        name:function(v){return /^[A-Za-zÀ-ÿ'’.\-]+(,?\s+[A-Za-zÀ-ÿ'’.\-]+){1,3}$/.test(v)&&!REL_SP.test(v)&&!REL_CH.test(v)&&!/\b(not|known|only|employee|starts|joins|is|to|the|and|yet|placeholder)\b/i.test(v);}
+      };
+      var order=["rel","dob","gender","state","zip","age","tier","name"],map={__guess:1},used={};
+      order.forEach(function(k){
+        var best=-1,bs=0;
+        for(var j=0;j<n;j++){if(used[j])continue;var tot=0,hit=0;
+          rows.forEach(function(r){var raw=r[j],v=String(raw==null?"":raw).trim();if(!v)return;tot++;if(T[k](v,raw))hit++;});
+          var sc=tot?hit/tot:0;if(tot>=Math.max(1,Math.floor(rows.length*0.2))&&sc>=0.7&&sc>bs){bs=sc;best=j;}}
+        if(best>=0){map[k]=best;used[best]=1;}
+      });
+      if(map.dob==null&&map.age==null)return null;
+      if(map.rel==null&&map.name==null&&map.gender==null)return null;
+      return map;
+    }
     function fromRows(rows){
       rows=(rows||[]).filter(function(r){return r&&r.some(function(c){return c!=null&&String(c).trim()!=="";});});
       if(!rows.length)return [];
@@ -20264,14 +20300,16 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
         var m={},hits=0;
         rows[i].forEach(function(c,j){var s=String(c==null?"":c).trim();if(!s||s.length>40)return;
           Object.keys(COLS).forEach(function(k){if(m[k]==null&&COLS[k].test(s)&&!(k==="name"&&(COLS.first.test(s)||COLS.last.test(s)))&&!(k==="tier"&&COLS.dob.test(s))){m[k]=j;hits++;}});});
-        if(hits>=2&&(m.name!=null||m.first!=null||m.last!=null||m.dob!=null||m.gender!=null||m.age!=null)){hi=i;map=m;}
+        if(hits-(m.state!=null?1:0)>=2&&(m.name!=null||m.first!=null||m.last!=null||m.dob!=null||m.gender!=null||m.age!=null)){hi=i;map=m;}
       }
-      if(hi<0)return fromLines(rows.map(function(r){return r.map(function(c){return c instanceof Date?dobOf(c):(typeof c==="number"&&c>3000&&c<80000?excelDate(c):c);}).filter(function(c){return c!=null&&String(c).trim()!=="";}).join(" ");}));
+      if(hi<0){map=infer(rows);if(map)hi=-1;}
+      if(!map)return fromLines(rows.map(function(r){return r.map(function(c){return c instanceof Date?dobOf(c):(typeof c==="number"&&c>3000&&c<80000?excelDate(c):c);}).filter(function(c){return c!=null&&String(c).trim()!=="";}).join(" ");}));
       var people=[];
       rows.slice(hi+1).forEach(function(r){
+        if(map.__guess&&r.every(function(c){return !findDates(String(c==null?"":c)).length&&!(c instanceof Date);})&&r.some(function(c){return /^(relationship|dob|date|gender|age|zip|state)/i.test(String(c||"").trim());}))return;
         function g(k){return map[k]==null?"":r[map[k]];}
         var name=map.first!=null||map.last!=null?[g("first"),g("last")].filter(function(x){return x!=null&&String(x).trim();}).join(" "):g("name");
-        var p={name:cleanName(name),dob:dobOf(g("dob")),gender:genderOf(g("gender")),age:"",rel:relOf(g("rel"))};
+        var p={name:cleanName(name),dob:dobOf(g("dob")),gender:genderOf(g("gender")),age:"",rel:relOf(g("rel")),state:stateOf(g("state"))};
         var a=g("age");if(!p.dob&&a!==""&&!isNaN(+a))p.age=String(Math.round(+a));
         var t=String(g("tier")||"").trim();
         if(t&&!/^(ee|eo|employee(\s*only)?|single|individual|emp|ee\s*only)$/i.test(t)&&/(fam|es|ec|ef|sp|ch|\+|spouse|child|dep)/i.test(t))p.fam=true;
@@ -20520,7 +20558,9 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
       if(imgs.length){e.preventDefault();take(imgs.map(function(f,i){try{return new File([f],"pasted screenshot"+(imgs.length>1?" "+(i+1):"")+".png",{type:f.type});}catch(x){return f;}}));return;}
       /* rows copied out of Excel / Google Sheets come in with tabs */
       var t=cd.getData("text/plain");
-      if(e.target===ta&&t&&/\t/.test(t)&&t.split(/\n/).length>1){var r=VCP.fromRows(csvRows(t));if(r.length){e.preventDefault();addRows(r,"what you pasted");}}
+      if(e.target===ta&&t&&t.trim().split(/\n/).length>1){
+        var r=/\t/.test(t)?VCP.fromRows(csvRows(t)):(VCP.findDates(t).length>=2?VCP.fromLines(t.split(/\r?\n/)):null);
+        if(r&&r.length){e.preventDefault();addRows(r,"what you pasted");}}
     });
     paint();setTimeout(function(){ov.querySelector(pre.business?"#vcq-c":"#vcq-b").focus();},40);
   }
