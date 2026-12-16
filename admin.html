@@ -5,6 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Admin Portal | VS Health Benefits</title>
 <meta name="robots" content="noindex,nofollow" />
+<!-- VS BOOT COVER 2026-12-16: the newest look is applied by blocks at the end
+     of this file, so the browser used to paint the old layout for a moment
+     first. Keep the page covered until everything below has run, then fade in.
+     Failsafe: it always uncovers after 5 seconds. -->
+<style id="vs-boot-css">
+html.vs-boot{background:#f7f8fa}
+html.vs-boot body{visibility:hidden}
+html.vs-boot::after{content:"";position:fixed;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid #dbe4ff;border-top-color:#1d4ed8;animation:vsBootSpin .8s linear infinite;z-index:2147483647}
+@keyframes vsBootSpin{to{transform:rotate(360deg)}}
+html.vs-boot-in body{animation:vsBootIn .18s ease-out}
+@keyframes vsBootIn{from{opacity:0}to{opacity:1}}
+</style>
+<script>
+(function(){var d=document.documentElement;d.classList.add("vs-boot");
+  window.__vsReveal=function(){if(!d.classList.contains("vs-boot"))return;d.classList.remove("vs-boot");d.classList.add("vs-boot-in");setTimeout(function(){d.classList.remove("vs-boot-in");},400);};
+  setTimeout(window.__vsReveal,5000);})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet" />
 <style>
@@ -20763,5 +20780,13 @@ try{
 </script>
 <!-- ═══════════════ /VS BIZ FILES 2026-12-16 ═══════════════ -->
 
+<!-- VS BOOT REVEAL 2026-12-16: last thing on the page. Every block above has
+     run; wait for the page to finish setting up, then show it. -->
+<script>
+(function(){
+  function go(){requestAnimationFrame(function(){requestAnimationFrame(function(){if(window.__vsReveal)window.__vsReveal();});});}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(go,30);});else setTimeout(go,30);
+})();
+</script>
 </body>
 </html>
