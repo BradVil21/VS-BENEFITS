@@ -202,3 +202,10 @@ New: /hvac-health-insurance-florida, /hvac-turnover-cost-calculator, /hvac-techn
 Recrawl: /health-insurance-for-hvac-companies, /miami-small-business-health-insurance,
 /fort-lauderdale-small-business-health-insurance, /tampa-small-business-health-insurance
 Then run: node indexnow.js
+
+## 2026-12-16 — HVAC push indexed (done)
+- Google Search Console "Request indexing" (priority crawl queue): /hvac-health-insurance-florida, /hvac-turnover-cost-calculator, /hvac-technician-job-description, /hvac-quote, /blog/hvac-benefits-before-summer (all 5 were "URL is unknown to Google").
+- GSC recrawl requested: /health-insurance-for-hvac-companies, /miami-small-business-health-insurance.
+- Sitemap resubmitted in GSC: discovered pages 298 -> 303.
+- IndexNow (Bing endpoint, HTTP 200): 19 URLs — 5 new + hvac companies/technicians, 7 FL city pages, industry hub, FL small business, 2 HVAC blogs, /blog.
+- Still open if quota allows later: GSC recrawl for Fort Lauderdale + Tampa small-business pages (IndexNow already sent).

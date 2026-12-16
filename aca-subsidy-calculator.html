@@ -1248,7 +1248,7 @@ document.addEventListener("DOMContentLoaded",function(){
   function track(n,p){try{window.vsTrack&&window.vsTrack(n,p||{});}catch(e){}}
   // Carrier logos already in /compressed. Carriers without a file get a monogram tile.
   var LOGOS={"Oscar":"logo-oscar-trim.png","UnitedHealthcare":"logo-uhc-trim.png","Florida Blue":"logo-floridablue-trim.png",
-    "Ambetter":"logo-ambetter-trim.png","Aetna CVS Health":"Aetna-Logo.png","Cigna":"Cigna-Logo.png","Humana":"Humana-logo.png","Molina":"Molina-Healthcare-Logo-320-002.png"};
+    "Ambetter":"logo-ambetter-trim.png","Cigna":"Cigna-Logo.png","Humana":"Humana-logo.png","Molina":"Molina-Healthcare-Logo-320-002.png"};
   function mono(n){var w=String(n||"?").replace(/[^A-Za-z0-9 ]/g," ").trim().split(/\s+/);return ((w[0]||"?").charAt(0)+(w[1]?w[1].charAt(0):(w[0]||"").charAt(1)||"")).toUpperCase();}
   function logo(n){var f=LOGOS[n];
     if(!f) return '<div class="hsq-logo mono" aria-hidden="true">'+esc(/^\d/.test(n)?String(n).split(" ")[0]:mono(n))+'</div>';
