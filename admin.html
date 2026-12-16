@@ -19103,7 +19103,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
      • Contact cards: name, place, phone, follow-up, and a notes box with what the quote is.
        Tap the notes box to write or change the quote details.
      • "Not a client": drag any card to the bar that appears at the bottom while dragging
-       (or ⋮ → Not a client). People: No Longer Interested. Businesses: Failed. One click brings them back.
+       (or ⋮). Two sections: Not interested (people: No Longer Interested) and Not a client
+       (people: Disqualified). Businesses use Failed for both. One click brings them back.
      Remove this whole block to go back. -->
 <script>
 /* never seed suggested tasks again (runs before the portal's own code) */
@@ -19136,14 +19137,22 @@ html body .vgc-menu.vgc-float > button.vsn-mi{color:#374151!important}
 #vsn-ed .ft .go{background:#2563eb;border-color:#2563eb;color:#fff}
 
 /* ── Not a client ── */
-#vnc-drop{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:9500;min-width:min(520px,calc(100vw - 24px));padding:18px 22px;border-radius:16px;border:2px dashed #fca5a5;background:#fff5f5;color:#b91c1c;font:700 15px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 18px 40px rgba(17,24,39,.15);transition:opacity .18s,transform .18s,background .15s}
-#vnc-drop small{display:block;font-weight:500;font-size:12.5px;color:#9f1239;margin-top:2px}
+#vnc-drop{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:9500;display:flex;gap:12px;width:min(620px,calc(100vw - 24px));transition:opacity .18s,transform .18s}
 #vnc-drop.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-#vnc-drop.hot{background:#fee2e2;border-color:#ef4444}
+#vnc-drop .vnc-t{flex:1;padding:18px 16px;border-radius:16px;border:2px dashed;text-align:center;font:700 15px Inter,system-ui,sans-serif;box-shadow:0 18px 40px rgba(17,24,39,.15);transition:background .15s,border-color .15s,transform .15s}
+#vnc-drop .vnc-t small{display:block;font-weight:500;font-size:12.5px;margin-top:2px;opacity:.85}
+#vnc-drop .vnc-t.ni{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+#vnc-drop .vnc-t.ni.hot{background:#fef3c7;border-color:#f59e0b;transform:scale(1.03)}
+#vnc-drop .vnc-t.nc{background:#fff5f5;border-color:#fca5a5;color:#b91c1c}
+#vnc-drop .vnc-t.nc.hot{background:#fee2e2;border-color:#ef4444;transform:scale(1.03)}
+#vnc-drop .vnc-t *{pointer-events:none}
 .vnc-open{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:10px;border:1px solid #e5e7eb;background:#fff;font:600 13px Inter,system-ui,sans-serif;color:#4b5563;white-space:nowrap}
 .vnc-open:hover{background:#f9fafb}
 .vnc-open b{font-size:12px;background:#f3f4f6;border-radius:99px;padding:0 7px}
-.vnc-bar{display:flex;justify-content:flex-end;margin:0 0 8px}
+.vnc-bar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+#vnc-panel .sw{padding:10px 20px;border-bottom:1px solid #f3f4f6}
+#vnc-panel .sw button{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:#2563eb}
+#vnc-panel .sw button:hover{text-decoration:underline}
 #vnc-panel{position:fixed;inset:0;z-index:100003;background:rgba(17,24,39,.35);display:flex;justify-content:flex-end;animation:vsnBg .15s ease}
 @keyframes vsnBg{from{opacity:0}to{opacity:1}}
 #vnc-panel .pn{width:min(440px,100%);height:100%;background:#fff;box-shadow:-20px 0 50px rgba(17,24,39,.2);display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif;animation:vncIn .22s ease}
@@ -19161,7 +19170,8 @@ html body .vgc-menu.vgc-float > button.vsn-mi{color:#374151!important}
 #vnc-panel .it .mv{all:unset;cursor:pointer;margin-left:auto;padding:6px 10px;border-radius:8px;border:1px solid #e5e7eb;font-size:12.5px;font-weight:600;color:#2563eb;white-space:nowrap}
 #vnc-panel .it .mv:hover{background:#eff4ff}
 #vnc-panel .empty{padding:40px 20px;text-align:center;color:#6b7280;font-size:13.5px}
-html body .vgc-menu.vgc-float > button.vnc-mi{color:#b45309!important}
+html body .vgc-menu.vgc-float > button.vnc-mi-interest{color:#b45309!important}
+html body .vgc-menu.vgc-float > button.vnc-mi-client{color:#b91c1c!important}
 
 /* ── Marketing ── */
 html body #p-marketing .vg-k,html body #p-marketing .vg-k[class]{border:1px solid #eceef2!important;border-top:1px solid #eceef2!important;box-shadow:none!important;background:#fff!important}
@@ -19263,50 +19273,89 @@ function editor(biz,id,anchor){
   };
 }
 
-/* ══════════ 3. Not a client ══════════ */
-var NC={ind:"no_longer_interested",biz:"lost"};
+/* ══════════ 3. Not interested / Not a client ══════════ */
+/* Two closed buckets on both boards.
+   People:     Not interested -> No Longer Interested · Not a client -> Disqualified
+   Businesses: both use Failed (lost); the bucket is saved in ncKind.
+   Older records: anything moved before 2026-12-15 22:00 with ncAt and no ncKind was "Not a client". */
+var KINDS={
+  interest:{label:"Not interested",ind:"no_longer_interested",biz:"lost",hint:"Talked to them and they said no.",cls:"ni"},
+  client:{label:"Not a client",ind:"disqualified",biz:"lost",hint:"Won't become a client: not a fit, wrong person, someone else's client.",cls:"nc"}
+};
 var dragId=null,dragBiz=false;
-function zone(){var z=document.getElementById("vnc-drop");if(!z){z=document.createElement("div");z.id="vnc-drop";z.innerHTML='Drop here: Not a client<small>For people who won\'t become clients. You can bring them back anytime.</small>';document.body.appendChild(z);
-  z.addEventListener("dragover",function(e){e.preventDefault();e.dataTransfer.dropEffect="move";z.classList.add("hot");});
-  z.addEventListener("dragleave",function(){z.classList.remove("hot");});
-  z.addEventListener("drop",function(e){e.preventDefault();e.stopPropagation();z.classList.remove("hot","show");if(dragId)notClient(dragBiz,dragId);dragId=null;});}
-  return z;}
+function nameOf(r,biz){return biz?(r.company||r.contact||"Business lead"):(((r.firstName||"")+" "+(r.lastName||"")).trim()||r.name||"No name given");}
+function kindOf(r,biz){
+  if(!r||r.deleted)return null;var st=r.stage;
+  if(r.ncKind&&KINDS[r.ncKind]&&st===KINDS[r.ncKind][biz?"biz":"ind"])return r.ncKind;
+  if(biz){if(st==="lost")return r.ncAt?"client":"interest";return null;}
+  if(st==="no_longer_interested")return r.ncAt?"client":"interest";
+  if(st==="disqualified")return "client";
+  return null;
+}
+/* one-time: people moved to "Not a client" before this change go to Disqualified */
+function migrate(){
+  try{if(localStorage.getItem("vnc_mig_1"))return;var a=A().getLeads(),ch=0;
+    a.forEach(function(x){if(x&&x.stage==="no_longer_interested"&&x.ncAt&&!x.ncKind){x.stage="disqualified";x.ncKind="client";ch++;}});
+    if(ch)A().saveLeads(a);
+    var b=A().biz.get(),chb=0;b.forEach(function(x){if(x&&x.stage==="lost"&&x.ncAt&&!x.ncKind){x.ncKind="client";chb++;}});if(chb)A().biz.save(b);
+    localStorage.setItem("vnc_mig_1","1");}catch(e){}
+}
+function zone(){
+  var z=document.getElementById("vnc-drop");if(z)return z;
+  z=document.createElement("div");z.id="vnc-drop";
+  z.innerHTML='<div class="vnc-t ni" data-k="interest"><b>Not interested</b><small>They said no</small></div><div class="vnc-t nc" data-k="client"><b>Not a client</b><small>Not a fit or not yours</small></div>';
+  document.body.appendChild(z);
+  z.querySelectorAll(".vnc-t").forEach(function(t){
+    t.addEventListener("dragover",function(e){e.preventDefault();e.dataTransfer.dropEffect="move";t.classList.add("hot");});
+    t.addEventListener("dragleave",function(){t.classList.remove("hot");});
+    t.addEventListener("drop",function(e){e.preventDefault();e.stopPropagation();t.classList.remove("hot");z.classList.remove("show");if(dragId)move(dragBiz,dragId,t.getAttribute("data-k"));dragId=null;});
+  });
+  return z;
+}
 document.addEventListener("dragstart",function(e){var c=e.target&&e.target.closest&&e.target.closest("[data-cz-card],[data-bizcard]");if(!c)return;
   dragBiz=c.hasAttribute("data-bizcard");dragId=dragBiz?c.getAttribute("data-bizcard"):c.getAttribute("data-cz-card");
-  var r=rec(dragBiz,dragId);if(!r||(r.stage===(dragBiz?NC.biz:NC.ind)))return;zone().classList.add("show");},true);
-document.addEventListener("dragend",function(){var z=document.getElementById("vnc-drop");if(z)z.classList.remove("show","hot");setTimeout(function(){dragId=null;},50);},true);
-function nameOf(r,biz){return biz?(r.company||r.contact||"Business lead"):(((r.firstName||"")+" "+(r.lastName||"")).trim()||r.name||"No name given");}
-function notClient(biz,id){
-  var r=rec(biz,id);if(!r)return;var prev=r.stage||(biz?"prospect":"new_lead");if(prev===NC[biz?"biz":"ind"])return;
-  if(biz){try{A().biz.setStage(id,NC.biz);}catch(e){}}else{try{A().ind.setStage(id,NC.ind);}catch(e){}}
-  var arr=biz?A().biz.get():A().getLeads();
-  arr.forEach(function(x){if(x.id!==id)return;x.ncFrom=prev;x.ncAt=Date.now();if(biz){x.nextFollowUp="";x.notes="["+stamp()+"] Not a client\n"+(x.notes||"");}else{x.followUpDue="";x.fuCleared=true;x.notes=("["+stamp()+"] Not a client\n\n"+(x.notes||"")).replace(/\n+$/,"")+"\n";}});
-  if(biz){A().biz.save(arr);try{A().biz.render();}catch(e){}}else A().saveLeads(arr);
-  try{A().refresh();}catch(e){}
-  bars();toast(nameOf(r,biz)+" moved to Not a client",function(){back(biz,id);});
-}
-function back(biz,id){
-  var r=rec(biz,id);if(!r)return;var to=r.ncFrom&&r.ncFrom!==NC.biz&&r.ncFrom!==NC.ind?r.ncFrom:(biz?"prospect":"follow_up");
+  var r=rec(dragBiz,dragId);if(!r||kindOf(r,dragBiz))return;zone().classList.add("show");},true);
+document.addEventListener("dragend",function(){var z=document.getElementById("vnc-drop");if(z){z.classList.remove("show");z.querySelectorAll(".hot").forEach(function(x){x.classList.remove("hot");});}setTimeout(function(){dragId=null;},50);},true);
+function note(x,biz,t){if(biz)x.notes="["+stamp()+"] "+t+"\n"+(x.notes||"");else x.notes=("["+stamp()+"] "+t+"\n\n"+(x.notes||"")).replace(/\n+$/,"")+"\n";}
+function move(biz,id,kind){
+  var K=KINDS[kind];if(!K)return;var r=rec(biz,id);if(!r)return;
+  var cur=kindOf(r,biz);if(cur===kind)return;
+  var prev=cur?(r.ncFrom||(biz?"prospect":"follow_up")):(r.stage||(biz?"prospect":"new_lead"));
+  var to=K[biz?"biz":"ind"];
   if(biz){try{A().biz.setStage(id,to);}catch(e){}}else{try{A().ind.setStage(id,to);}catch(e){}}
   var arr=biz?A().biz.get():A().getLeads();
-  arr.forEach(function(x){if(x.id!==id)return;x.ncAt=0;if(biz){if(!x.nextFollowUp)x.nextFollowUp=new Date().toISOString().slice(0,10);x.notes="["+stamp()+"] Back from Not a client\n"+(x.notes||"");}else{x.fuCleared=false;var d=new Date();x.followUpDue=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);x.notes=("["+stamp()+"] Back from Not a client\n\n"+(x.notes||"")).replace(/\n+$/,"")+"\n";}});
+  arr.forEach(function(x){if(x.id!==id)return;x.stage=to;x.ncFrom=prev;x.ncAt=Date.now();x.ncKind=kind;if(biz){x.nextFollowUp="";}else{x.followUpDue="";x.fuCleared=true;}note(x,biz,K.label);});
   if(biz){A().biz.save(arr);try{A().biz.render();}catch(e){}}else A().saveLeads(arr);
   try{A().refresh();}catch(e){}
-  bars();var p=document.getElementById("vnc-panel");if(p)panel(biz);
+  bars();toast(nameOf(r,biz)+" moved to "+K.label,function(){back(biz,id);});
+}
+function back(biz,id){
+  var r=rec(biz,id);if(!r)return;var bad={lost:1,dead:1,no_longer_interested:1,disqualified:1};
+  var to=r.ncFrom&&!bad[r.ncFrom]?r.ncFrom:(biz?"prospect":"follow_up");
+  if(biz){try{A().biz.setStage(id,to);}catch(e){}}else{try{A().ind.setStage(id,to);}catch(e){}}
+  var d=new Date(),T=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+  var arr=biz?A().biz.get():A().getLeads();
+  arr.forEach(function(x){if(x.id!==id)return;x.stage=to;x.ncAt=0;x.ncKind="";if(biz){if(!x.nextFollowUp)x.nextFollowUp=T;}else{x.fuCleared=false;x.followUpDue=T;}note(x,biz,"Back in the pipeline");});
+  if(biz){A().biz.save(arr);try{A().biz.render();}catch(e){}}else A().saveLeads(arr);
+  try{A().refresh();}catch(e){}
+  bars();var p=document.getElementById("vnc-panel");if(p)panel(biz,p.getAttribute("data-k"));
   toast(nameOf(r,biz)+" is back in the pipeline");
 }
-function list(biz){try{return (biz?A().biz.get():A().getLeads()).filter(function(x){return x&&!x.deleted&&x.stage===(biz?NC.biz:NC.ind);}).sort(function(a,b){return (Number(b.ncAt)||Number(b.updated)||0)-(Number(a.ncAt)||Number(a.updated)||0);});}catch(e){return [];}}
-function panel(biz){
-  var o=document.getElementById("vnc-panel");if(o)o.remove();
-  var L=list(biz),p=document.createElement("div");p.id="vnc-panel";
-  p.innerHTML='<div class="pn" role="dialog" aria-modal="true" aria-label="Not a client"><div class="hd"><div><h3>Not a client <span style="color:#9ca3af">'+L.length+'</span></h3><p>'+(biz?"Businesses":"People")+' who won\'t become clients. Move anyone back with one click.</p></div><button type="button" aria-label="Close">✕</button></div><div class="bd">'+
-    (L.length?L.map(function(x){var when=Number(x.ncAt)||Number(x.updated)||0;return '<div class="it"><div><button type="button" class="nm" data-o="'+esc(x.id)+'">'+esc(nameOf(x,biz))+'</button><small>'+esc(x.phone||"")+(when?" · moved "+new Date(when).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")+'</small></div><button type="button" class="mv" data-b="'+esc(x.id)+'">Move back</button></div>';}).join(""):'<div class="empty">Nobody here yet. Drag a card to the bar at the bottom of the screen, or use ⋮ → Not a client.</div>')+'</div></div>';
+function list(biz,kind){try{return (biz?A().biz.get():A().getLeads()).filter(function(x){return kindOf(x,biz)===kind;}).sort(function(a,b){return (Number(b.ncAt)||Number(b.updated)||0)-(Number(a.ncAt)||Number(a.updated)||0);});}catch(e){return [];}}
+function panel(biz,kind){
+  var o=document.getElementById("vnc-panel");if(o)o.remove();var K=KINDS[kind];
+  var L=list(biz,kind),p=document.createElement("div");p.id="vnc-panel";p.setAttribute("data-k",kind);
+  var other=kind==="interest"?"client":"interest";
+  p.innerHTML='<div class="pn" role="dialog" aria-modal="true" aria-label="'+K.label+'"><div class="hd"><div><h3>'+K.label+' <span style="color:#9ca3af">'+L.length+'</span></h3><p>'+(biz?"Businesses":"People")+': '+esc(K.hint)+'</p></div><button type="button" aria-label="Close">✕</button></div>'+
+    '<div class="sw"><button type="button" data-sw="'+other+'">See '+KINDS[other].label+' ('+list(biz,other).length+') →</button></div><div class="bd">'+
+    (L.length?L.map(function(x){var when=Number(x.ncAt)||Number(x.updated)||0;return '<div class="it"><div><button type="button" class="nm" data-o="'+esc(x.id)+'">'+esc(nameOf(x,biz))+'</button><small>'+esc(x.phone||"")+(when?" · moved "+new Date(when).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"")+'</small></div><button type="button" class="mv" data-b="'+esc(x.id)+'">Move back</button></div>';}).join(""):'<div class="empty">Nobody here yet. Drag a card to the bar at the bottom of the screen, or use ⋮ → '+K.label+'.</div>')+'</div></div>';
   document.body.appendChild(p);
   function close(){p.remove();document.removeEventListener("keydown",k,true);}
   function k(e){if(e.key==="Escape"){e.stopPropagation();close();}}
   document.addEventListener("keydown",k,true);
   p.addEventListener("mousedown",function(e){if(e.target===p)close();});
   p.querySelector(".hd button").onclick=close;
+  p.querySelector("[data-sw]").onclick=function(){close();panel(biz,other);};
   p.querySelectorAll("[data-b]").forEach(function(b){b.onclick=function(){back(biz,b.getAttribute("data-b"));};});
   p.querySelectorAll("[data-o]").forEach(function(b){b.onclick=function(){close();var id=b.getAttribute("data-o");if(biz)A().biz.open(id);else A().openLead(id);};});
 }
@@ -19316,20 +19365,24 @@ function bars(){
     var sb=p.querySelector(".vgsb");if(!sb||!sb.parentNode)return;
     var bar=p.querySelector(".vnc-bar");
     if(!bar||bar.nextElementSibling!==sb){if(bar)bar.remove();bar=document.createElement("div");bar.className="vnc-bar";sb.parentNode.insertBefore(bar,sb);}
-    var n=list(x[1]).length,h='<button type="button" class="vnc-open" title="See and move back people who are not clients">Not a client <b>'+n+'</b></button>';
-    if(bar.__h!==h){bar.__h=h;bar.innerHTML=h;bar.querySelector("button").onclick=function(){panel(x[1]);};}
+    var h='<button type="button" class="vnc-open ni" data-k="interest" title="People who said no">Not interested <b>'+list(x[1],"interest").length+'</b></button><button type="button" class="vnc-open nc" data-k="client" title="Not a fit or not your client">Not a client <b>'+list(x[1],"client").length+'</b></button>';
+    if(bar.__h!==h){bar.__h=h;bar.innerHTML=h;bar.querySelectorAll("button").forEach(function(b){b.onclick=function(){panel(x[1],b.getAttribute("data-k"));};});}
   });
 }
-/* ⋮ menu: Not a client */
+/* ⋮ menu: Not interested / Not a client */
 document.addEventListener("click",function(e){var m=e.target.closest&&e.target.closest(".vgc-more");if(!m)return;var card=m.closest(".vgc");if(!card)return;
   var menu=card.querySelector(".vgc-menu");if(!menu||menu.querySelector(".vnc-mi"))return;
   var biz=card.hasAttribute("data-bizcard"),id=biz?card.getAttribute("data-bizcard"):card.getAttribute("data-cz-card");
-  var b=document.createElement("button");b.type="button";b.className="vnc-mi";b.setAttribute("role","menuitem");b.innerHTML='<span aria-hidden="true">→</span><span>Not a client</span>';
-  b.addEventListener("click",function(ev){ev.stopPropagation();card.classList.remove("vgc-open");notClient(biz,id);});
-  var out=menu.querySelector(".vsm-out");if(out&&out.previousElementSibling)menu.insertBefore(b,out.previousElementSibling);else menu.appendChild(b);
+  var out=menu.querySelector(".vsm-out"),anchor=out&&out.previousElementSibling?out.previousElementSibling:null;
+  var first=null;
+  ["interest","client"].forEach(function(k){
+    var b=document.createElement("button");b.type="button";b.className="vnc-mi vnc-mi-"+k;b.setAttribute("role","menuitem");b.innerHTML='<span aria-hidden="true">→</span><span>'+KINDS[k].label+'</span>';
+    b.addEventListener("click",function(ev){ev.stopPropagation();card.classList.remove("vgc-open");move(biz,id,k);});
+    if(anchor)menu.insertBefore(b,anchor);else menu.appendChild(b);if(!first)first=b;
+  });
   var qn=document.createElement("button");qn.type="button";qn.className="vsn-mi";qn.setAttribute("role","menuitem");qn.innerHTML='<span aria-hidden="true">📝</span><span>Quote notes</span>';
-  qn.addEventListener("click",function(ev){ev.stopPropagation();card.classList.remove("vgc-open");var anchor=card.querySelector(".vgc-top")||card;editor(biz,id,anchor);});
-  var after=menu.querySelector(".pc-nt,[data-pc-notes]");if(after&&after.nextSibling)menu.insertBefore(qn,after.nextSibling);else menu.insertBefore(qn,b);
+  qn.addEventListener("click",function(ev){ev.stopPropagation();card.classList.remove("vgc-open");var a2=card.querySelector(".vgc-top")||card;editor(biz,id,a2);});
+  var after=menu.querySelector(".pc-nt,[data-pc-notes]");if(after&&after.nextSibling)menu.insertBefore(qn,after.nextSibling);else menu.insertBefore(qn,first);
 },true);
 
 /* ══════════ 4. Marketing ══════════ */
@@ -19378,7 +19431,7 @@ function mkt(){
 /* ══════════ wiring ══════════ */
 var tm=0;
 new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(function(){try{deco();}catch(e){}try{bars();}catch(e){}try{mkt();}catch(e){}},70);}).observe(document.body,{childList:true,subtree:true});
-function start(){if(!A()){setTimeout(start,400);return;}purge();deco();bars();mkt();}
+function start(){if(!A()){setTimeout(start,400);return;}purge();deco();bars();mkt();setTimeout(function(){migrate();bars();},3000);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(start,300);});else setTimeout(start,300);
 })();
 </script>
