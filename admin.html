@@ -17917,5 +17917,522 @@ html body .vgc-menu.vgc-float > button.vbd-mi:hover{background:#fef3f2!important
 </script>
 <!-- ═══════════════ /VS BIZ DEAD 2026-12-15 ═══════════════ -->
 
+<!-- ═══════════════ VS FOLLOW-UP CENTER 2026-12-15 ═══════════════
+     Replaces the Follow-ups page with one place to work everyone you need to reach, people and businesses:
+       Missed · Today · Spoken to · Not reached yet · No next step · Coming up
+     Automation (all inside the portal, nothing is sent to clients):
+       • every outcome you log schedules the next follow-up for you
+       • unanswered calls follow a 6-try cadence (next day, next day, 2, 3, 5, 7 days), then it offers to close them out
+       • new leads (last 3 days) with no follow-up date go on today's list automatically
+       • people you talked to who have no next step are flagged so nobody slips
+     The old page is one click away ("Classic view"). Remove this whole block to go back. -->
+<style>
+#p-followups.vfc-on > #cz-followups{display:none!important}
+#p-followups.vfc-classic > #vfc{display:none!important}
+#vfc{--n:#0b2346;--b:#16447f;--t:#0d9488;--r:#d92d20;--a:#dc6803;--g:#079455;--mut:#667085;--ln:#eaecf0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#101828;animation:vfcIn .35s ease backwards}
+@keyframes vfcIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#vfc *{box-sizing:border-box}
+#vfc .vfc-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+#vfc .vfc-top h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;color:#0b2346}
+#vfc .vfc-top span{font-size:13.5px;color:#667085}
+#vfc .vfc-hero{display:grid;grid-template-columns:1.25fr 2fr;gap:16px;margin-bottom:16px}
+#vfc .vfc-today{background:linear-gradient(135deg,#0b2346,#16447f 55%,#0d9488);color:#fff;border-radius:18px;padding:20px 22px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(11,35,70,.18)}
+#vfc .vfc-today:after{content:"";position:absolute;right:-50px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.06)}
+#vfc .vfc-today .d{font-size:12.5px;font-weight:600;opacity:.8;letter-spacing:.02em;text-transform:uppercase}
+#vfc .vfc-today h2{margin:6px 0 4px;font-size:22px;font-weight:800;letter-spacing:-.02em;color:#fff!important}
+#vfc .vfc-today p{margin:0;font-size:14px;opacity:.88;line-height:1.45}
+#vfc .vfc-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.18);margin:14px 0 6px;overflow:hidden}
+#vfc .vfc-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5eead4,#a7f3d0);transition:width .5s ease}
+#vfc .vfc-today small{font-size:12.5px;opacity:.85}
+#vfc .vfc-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#vfc .vfc-tile{all:unset;box-sizing:border-box;cursor:pointer;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;transition:transform .15s,box-shadow .15s,border-color .15s;position:relative}
+#vfc .vfc-tile:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(16,24,40,.08)}
+#vfc .vfc-tile.on{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent)}
+#vfc .vfc-tile:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+#vfc .vfc-tile b{font-size:24px;font-weight:800;color:var(--c);line-height:1.1}
+#vfc .vfc-tile span{font-size:13px;font-weight:700;color:#101828}
+#vfc .vfc-tile em{font-style:normal;font-size:12px;color:var(--mut)}
+#vfc .vfc-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+#vfc .vfc-seg{display:inline-flex;background:#f2f4f7;border-radius:10px;padding:3px}
+#vfc .vfc-seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;color:#475467}
+#vfc .vfc-seg button.on{background:#fff;color:var(--n);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+#vfc .vfc-q{flex:1;min-width:180px;max-width:360px;padding:8px 12px;border:1px solid #d0d5dd;border-radius:10px;font:inherit;font-size:13.5px;background:#fff}
+#vfc .vfc-q:focus{outline:none;border-color:var(--b);box-shadow:0 0 0 3px rgba(22,68,127,.12)}
+#vfc .vfc-sp{flex:1}
+#vfc .vfc-lnk{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--b)}
+#vfc .vfc-lnk:hover{text-decoration:underline}
+#vfc .vfc-list{background:#fff;border:1px solid var(--ln);border-radius:16px;overflow:hidden}
+#vfc .vfc-lh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--ln);background:#fcfcfd}
+#vfc .vfc-lh h3{margin:0;font-size:15px;font-weight:800;color:var(--n)}
+#vfc .vfc-lh p{margin:0;font-size:12.5px;color:var(--mut)}
+#vfc .vfc-lh .vfc-act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+#vfc .vfc-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:9px;font-size:13px;font-weight:700;border:1px solid #d0d5dd;background:#fff;color:#344054;white-space:nowrap;transition:background .15s,transform .1s}
+#vfc .vfc-btn:hover{background:#f9fafb}
+#vfc .vfc-btn:active{transform:scale(.97)}
+#vfc .vfc-btn.call{background:#079455;border-color:#079455;color:#fff}
+#vfc .vfc-btn.call:hover{background:#067647}
+#vfc .vfc-btn.log{background:#16447f;border-color:#16447f;color:#fff}
+#vfc .vfc-btn.log:hover{background:#0b2346}
+#vfc .vfc-btn.off{opacity:.45;pointer-events:none}
+#vfc .vfc-row{display:grid;grid-template-columns:42px minmax(0,1fr) 150px auto;gap:14px;align-items:center;padding:13px 18px;border-bottom:1px solid #f2f4f7;animation:vfcIn .3s ease backwards;transition:background .15s}
+#vfc .vfc-row:last-child{border-bottom:0}
+#vfc .vfc-row:hover{background:#fafbfc}
+#vfc .vfc-av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;background:var(--avc,#16447f)}
+#vfc .vfc-nm{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#vfc .vfc-nm a{all:unset;cursor:pointer;font-weight:700;font-size:14.5px;color:#101828}
+#vfc .vfc-nm a:hover{color:var(--b);text-decoration:underline}
+#vfc .vfc-chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#f2f4f7;color:#475467;white-space:nowrap}
+#vfc .vfc-chip.biz{background:#eef4ff;color:#3538cd}
+#vfc .vfc-chip.st{background:color-mix(in srgb,var(--sc,#98a2b3) 14%,#fff);color:color-mix(in srgb,var(--sc,#475467) 80%,#000)}
+#vfc .vfc-chip.cb{background:#fff4e5;color:#b54708}
+#vfc .vfc-why{font-size:12.5px;color:#475467;margin-top:3px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#vfc .vfc-why q{quotes:"\201C" "\201D";font-style:italic;color:#344054}
+#vfc .vfc-dots{display:inline-flex;gap:3px;vertical-align:middle;margin-left:2px}
+#vfc .vfc-dots i{width:7px;height:7px;border-radius:50%;background:#e4e7ec}
+#vfc .vfc-dots i.f{background:#f79009}
+#vfc .vfc-when{font-size:12.5px;line-height:1.4}
+#vfc .vfc-when b{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;margin-bottom:3px}
+#vfc .vfc-when b.late{background:#fef3f2;color:#b42318}
+#vfc .vfc-when b.tod{background:#fffaeb;color:#b54708}
+#vfc .vfc-when b.up{background:#eff8ff;color:#175cd3}
+#vfc .vfc-when b.none{background:#f2f4f7;color:#475467}
+#vfc .vfc-when small{display:block;color:var(--mut);font-size:12px}
+#vfc .vfc-acts{display:flex;gap:6px;justify-content:flex-end}
+#vfc .vfc-empty{padding:44px 20px;text-align:center;color:var(--mut)}
+#vfc .vfc-empty b{display:block;font-size:30px;margin-bottom:6px}
+#vfc .vfc-empty strong{display:block;color:#101828;font-size:15px;margin-bottom:4px}
+#vfc .vfc-more{all:unset;display:block;width:100%;box-sizing:border-box;text-align:center;padding:12px;cursor:pointer;font-weight:700;font-size:13px;color:var(--b);background:#fcfcfd}
+#vfc .vfc-tip{display:flex;gap:10px;align-items:flex-start;background:#f0fdf9;border:1px solid #99f6e0;color:#125d56;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.45;margin:0 0 12px}
+@media(max-width:1100px){#vfc .vfc-hero{grid-template-columns:1fr}}
+@media(max-width:760px){
+  #vfc .vfc-tiles{grid-template-columns:repeat(2,1fr)}
+  #vfc .vfc-row{grid-template-columns:38px minmax(0,1fr);gap:10px;padding:12px 14px}
+  #vfc .vfc-av{width:38px;height:38px}
+  #vfc .vfc-when{grid-column:2}
+  #vfc .vfc-acts{grid-column:1/-1;justify-content:stretch}
+  #vfc .vfc-acts .vfc-btn{flex:1}
+  #vfc .vfc-lh{flex-wrap:wrap}#vfc .vfc-lh .vfc-act{margin-left:0;width:100%}
+}
+/* outcome sheet */
+#vfs{position:fixed;inset:0;z-index:100002;background:rgba(11,35,70,.45);display:flex;align-items:center;justify-content:center;padding:16px;animation:vfsBg .2s ease}
+@keyframes vfsBg{from{opacity:0}to{opacity:1}}
+#vfs .vfs-sh{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 30px 80px rgba(11,35,70,.35);font-family:Inter,system-ui,sans-serif;animation:vfsUp .25s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes vfsUp{from{opacity:0;transform:translateY(20px) scale(.98)}to{opacity:1;transform:none}}
+#vfs .vfs-hd{padding:18px 20px 12px;border-bottom:1px solid #f2f4f7;position:relative}
+#vfs .vfs-hd h3{margin:0;font-size:17px;font-weight:800;color:#0b2346}
+#vfs .vfs-hd p{margin:3px 0 0;font-size:13px;color:#667085}
+#vfs .vfs-x{all:unset;cursor:pointer;position:absolute;right:14px;top:14px;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#667085;font-size:18px}
+#vfs .vfs-x:hover{background:#f2f4f7}
+#vfs .vfs-bd{padding:16px 20px 20px}
+#vfs .vfs-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#vfs .vfs-op{all:unset;box-sizing:border-box;cursor:pointer;border:1.5px solid #eaecf0;border-radius:14px;padding:14px;display:flex;gap:10px;align-items:flex-start;transition:border-color .15s,background .15s,transform .1s}
+#vfs .vfs-op:hover{border-color:#98a2b3;background:#fcfcfd}
+#vfs .vfs-op:active{transform:scale(.98)}
+#vfs .vfs-op i{font-style:normal;font-size:20px;line-height:1}
+#vfs .vfs-op b{display:block;font-size:14px;color:#101828}
+#vfs .vfs-op small{display:block;font-size:12px;color:#667085;margin-top:2px;line-height:1.35}
+#vfs .vfs-op.good{border-color:#abefc6;background:#f6fef9}
+#vfs .vfs-op.bad b{color:#b42318}
+#vfs label.vfs-l{display:block;font-size:12.5px;font-weight:700;color:#344054;margin:14px 0 6px}
+#vfs .vfs-picks{display:flex;flex-wrap:wrap;gap:8px}
+#vfs .vfs-pk{all:unset;cursor:pointer;padding:8px 12px;border-radius:10px;border:1.5px solid #d0d5dd;font-size:13px;font-weight:700;color:#344054}
+#vfs .vfs-pk.on{border-color:#16447f;background:#16447f;color:#fff}
+#vfs input[type=date],#vfs input[type=datetime-local],#vfs textarea{width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #d0d5dd;border-radius:10px;font:inherit;font-size:14px}
+#vfs textarea{min-height:76px;resize:vertical}
+#vfs .vfs-ft{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#vfs .vfs-ft button{all:unset;cursor:pointer;padding:10px 16px;border-radius:10px;font-size:14px;font-weight:700}
+#vfs .vfs-ft .vfs-cx{border:1px solid #d0d5dd;color:#344054}
+#vfs .vfs-ft .vfs-go{background:#16447f;color:#fff}
+#vfs .vfs-ft .vfs-go:hover{background:#0b2346}
+#vfs .vfs-ft .vfs-warn{background:#d92d20;color:#fff}
+#vfs .vfs-back{all:unset;cursor:pointer;font-size:13px;font-weight:600;color:#16447f;margin-bottom:6px;display:inline-block}
+#vfs .vfs-note{background:#fffaeb;border:1px solid #fedf89;color:#93370d;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;margin-top:12px}
+#vfs .vfs-info{background:#eff8ff;border:1px solid #b2ddff;color:#194185;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;margin-top:12px}
+@media(max-width:520px){#vfs{align-items:flex-end;padding:0}#vfs .vfs-sh{border-radius:20px 20px 0 0;max-height:92vh}#vfs .vfs-opts{grid-template-columns:1fr}}
+#vfc-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:100003;display:flex;gap:14px;align-items:center;background:#0b2346;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 14px 40px rgba(11,35,70,.3);font:600 14px Inter,system-ui,sans-serif;max-width:calc(100vw - 32px);animation:vfsUp .25s ease}
+#vfc-toast button{all:unset;cursor:pointer;color:#7dd3fc;font-weight:800}
+</style>
+<script>
+(function(){
+var A=function(){return window.VSAPI;};
+var CLOSED_IND={sold:1,no_longer_interested:1,disqualified:1,dead:1,declined:1},SKIP_IND={appointment_scheduled:1,sixty_plus:1};
+var CLOSED_BIZ={won:1,lost:1,dead:1};
+var CADENCE=[1,1,2,3,5,7],MAX_TRIES=6;
+var view="missed",kind="all",query="",shown=40,lastHash="";
+var STAGE_COLOR={new_lead:"#2e90fa",follow_up:"#0d9488",quoted:"#7a5af8",pending_approval:"#dc6803",open_enrollment:"#16447f",affordable_care_act:"#16447f",ghosted:"#98a2b3",
+  prospect:"#2e90fa",working:"#0d9488",contacted:"#0ba5ec",quoting:"#7a5af8",proposal:"#dc6803",meeting:"#079455"};
+
+/* ── dates ── */
+function pad(n){return (n<10?"0":"")+n;}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function today(){return ymd(new Date());}
+function addDays(n,from){var d=from?new Date(from+"T12:00:00"):new Date();d.setDate(d.getDate()+n);return ymd(d);}
+function dayDiff(a,b){return Math.round((new Date(a+"T12:00:00")-new Date(b+"T12:00:00"))/864e5);}
+function pretty(s){if(!s)return "";var d=new Date(String(s).slice(0,10)+"T12:00:00");if(isNaN(d))return "";return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});}
+function short(s){if(!s)return "";var d=new Date(String(s).slice(0,10)+"T12:00:00");if(isNaN(d))return "";return d.toLocaleDateString("en-US",{month:"short",day:"numeric"});}
+function msToYmd(ms){return ms?ymd(new Date(ms)):"";}
+function stamp(){return new Date().toLocaleString(undefined,{month:"numeric",day:"numeric",hour:"numeric",minute:"2-digit"});}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+/* ── records ── */
+function created(r){var n=Number(r.created);if(n>0)return n;var t=Date.parse(r.createdAt||"");return isNaN(t)?0:t;}
+var AUTO=/^(GHL|Source:|Landed on|Referrer|Came from|Referred by|Auto-captured|Est\. subsidy|DOB:|Household income|Situation:|No answer|Snoozed|Removed from|Follow-up|Restored|Marked dead|Called from|Texted from|No show|Updated|Appointment set|Logged contact|Pulled from|Moved|Call-back|⏰|Left voicemail|Not reached|Added to follow-ups|Meeting booked|Closed \/ won|One more try|No answer again)/i;
+function humanNote(r){
+  var lines=String(r.notes||"").split("\n").map(function(l){return l.replace(/^\s*\[[^\]]*\]\s*/,"").trim();}).filter(function(l){return l&&l.length>3&&!AUTO.test(l);});
+  return (lines[0]||"").replace(/^Talked:\s*/i,"").replace(/\s*·\s*next follow-up.*$/i,"");
+}
+var TALK=/\b(talked|spoke|said|says|wants|wanted|interested|asked|told|discussed|budget|husband|wife|spouse|kids|doctor|meds|call (him|her|them) back|will call|thinking about|send (him|her|them))\b/i;
+function talkedAt(r){
+  var t=Number(r.lastTalkedAt)||0;
+  if(!t){var hn=humanNote(r);if(hn&&TALK.test(hn)){var lc=r.lastContact?Date.parse(String(r.lastContact).slice(0,10)+"T12:00:00"):0;t=lc||Number(r.updated)||created(r)||0;}}
+  (r.activity||[]).forEach(function(a){if(a&&a.ts>t&&/talked|follow-up completed|logged contact|spoke|call logged/i.test(a.text||"")&&!/no answer|voicemail/i.test(a.text||""))t=a.ts;});
+  return t;
+}
+function nameOf(r,biz){
+  if(biz)return String(r.company||r.contact||"Business lead").trim();
+  var n=((r.firstName||"")+" "+(r.lastName||"")).trim()||r.name||"";return n||"No name given";
+}
+function stageLabel(r,biz){var st=r.stage||(biz?"prospect":"new_lead");try{var a=biz?A().biz.stages():A().ind.stages();for(var i=0;i<a.length;i++)if(a[i].id===st)return String(a[i].label).replace(/<[^>]*>/g,"");}catch(e){}return st;}
+function isOpen(r,biz){
+  if(!r||r.deleted||r.linkedUnder)return false;
+  var st=r.stage||(biz?"prospect":"new_lead");
+  if(biz)return !CLOSED_BIZ[st];
+  if(CLOSED_IND[st]||SKIP_IND[st])return false;
+  return true;
+}
+function items(){
+  var out=[];var T=today();
+  try{(A().getLeads()||[]).forEach(function(r){if(isOpen(r,false))out.push(make(r,false,T));});}catch(e){}
+  try{(A().biz.get()||[]).forEach(function(r){if(isOpen(r,true))out.push(make(r,true,T));});}catch(e){}
+  return out;
+}
+function make(r,biz,T){
+  var due=biz?(r.nextFollowUp||""):(r.fuCleared&&!r.followUpDue?"":(r.followUpDue||""));
+  var cb=r.callbackPending&&r.callbackAt?Number(r.callbackAt):0;
+  var cbDay=cb?msToYmd(cb):"";
+  var eff=due;if(cbDay&&(!eff||cbDay<eff))eff=cbDay;
+  var talk=talkedAt(r),tries=Number(r.fuAttempts)||0;
+  var it={r:r,biz:biz,id:r.id,name:nameOf(r,biz),due:eff,cb:cb,talk:talk,tries:tries,created:created(r),note:humanNote(r),
+    reached:!!talk,quote:Number(r.quoteValue)||0,stage:r.stage||(biz?"prospect":"new_lead")};
+  it.diff=eff?dayDiff(eff,T):null;
+  it.score=(it.stage==="quoted"||it.stage==="proposal"||it.stage==="quoting"?40:0)+Math.min(25,it.quote/60)+(it.reached?20:0)+(it.created&&Date.now()-it.created<7*864e5?25:0)+(biz?10:0)+(cb?30:0)-(tries>=4?15:0);
+  return it;
+}
+function bucket(it){
+  if(it.diff!==null&&it.diff<0)return "missed";
+  if(it.diff===0)return "today";
+  return null;
+}
+function inKind(it){return kind==="all"||(kind==="biz")===it.biz;}
+function inQuery(it){if(!query)return true;var r=it.r;return [it.name,r.contact,r.phone,r.email,r.company].join(" ").toLowerCase().indexOf(query)>=0;}
+function lists(all){
+  var L={missed:[],today:[],spoken:[],unreached:[],nostep:[],upcoming:[]};
+  var T=today();
+  all.forEach(function(it){
+    var b=bucket(it);if(b)L[b].push(it);
+    if(it.reached&&Date.now()-it.talk<60*864e5)L.spoken.push(it);
+    if(!it.reached)L.unreached.push(it);
+    if(!it.due)L.nostep.push(it);
+    if(it.diff!==null&&it.diff>0&&it.diff<=7)L.upcoming.push(it);
+  });
+  L.missed.sort(function(a,b){return (b.score-a.score)||(a.diff-b.diff);});
+  L.today.sort(function(a,b){return (b.cb-a.cb)||(b.score-a.score);});
+  L.spoken.sort(function(a,b){return ((a.due?0:-1)-(b.due?0:-1))||((a.diff==null?999:a.diff)-(b.diff==null?999:b.diff));});
+  L.unreached.sort(function(a,b){return ((a.diff==null?999:a.diff)-(b.diff==null?999:b.diff))||(b.created-a.created);});
+  L.nostep.sort(function(a,b){return (b.reached-a.reached)||(b.score-a.score);});
+  L.upcoming.sort(function(a,b){return a.diff-b.diff;});
+  return L;
+}
+
+/* ── writes ── */
+function write(it,fn){
+  var arr=it.biz?A().biz.get():A().getLeads();var hit=null;
+  for(var i=0;i<arr.length;i++)if(arr[i]&&arr[i].id===it.id){hit=arr[i];break;}
+  if(!hit)return null;fn(hit);hit.updated=Date.now();
+  if(it.biz){A().biz.save(arr);try{A().biz.render();}catch(e){}}else{A().saveLeads(arr);}
+  try{A().refresh();}catch(e){}
+  return hit;
+}
+function addNote(r,biz,txt){
+  if(!txt)return;
+  if(biz)r.notes="["+stamp()+"] "+txt+"\n"+(r.notes||"");
+  else r.notes=("["+stamp()+"] "+txt+"\n\n"+(r.notes||"")).replace(/\n+$/,"")+"\n";
+}
+function addAct(r,txt){if(!Array.isArray(r.activity))r.activity=[];r.activity.unshift({id:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:"call",text:txt,ts:Date.now()});}
+function setDue(r,biz,d){if(biz)r.nextFollowUp=d;else{r.followUpDue=d;r.fuCleared=!d;}}
+function clearCb(r){if(r.callbackPending&&Number(r.callbackAt)<=Date.now()+864e5){r.callbackPending=false;r.callbackReminded=true;}}
+
+/* ── auto-schedule brand-new leads that have no follow-up date ── */
+function autoCatch(){
+  var cut=Date.now()-3*864e5,T=today(),n=0;
+  try{var a=A().getLeads()||[],ch=false;a.forEach(function(r){if(isOpen(r,false)&&!r.followUpDue&&!r.fuCleared&&!r.vfcAuto&&created(r)>cut){r.followUpDue=T;r.vfcAuto=Date.now();ch=true;n++;}});if(ch)A().saveLeads(a);}catch(e){}
+  try{var b=A().biz.get()||[],chb=false;b.forEach(function(r){if(isOpen(r,true)&&!r.nextFollowUp&&!r.vfcAuto&&created(r)>cut){r.nextFollowUp=T;r.vfcAuto=Date.now();chb=true;n++;}});if(chb)A().biz.save(b);}catch(e){}
+  return n;
+}
+
+/* ── toast ── */
+function toast(msg,undo){
+  var o=document.getElementById("vfc-toast");if(o)o.remove();
+  var t=document.createElement("div");t.id="vfc-toast";t.setAttribute("role","status");t.innerHTML="<span></span>"+(undo?'<button type="button">Undo</button>':"");t.firstChild.textContent=msg;
+  if(undo)t.querySelector("button").onclick=function(){t.remove();undo();};
+  document.body.appendChild(t);setTimeout(function(){if(t.parentNode)t.remove();},6500);
+}
+function snapshot(it){var src=it.biz?A().biz.get():A().getLeads();for(var i=0;i<src.length;i++)if(src[i].id===it.id)return JSON.parse(JSON.stringify(src[i]));return null;}
+function restore(it,snap){if(!snap)return;var arr=it.biz?A().biz.get():A().getLeads();for(var i=0;i<arr.length;i++)if(arr[i].id===it.id){arr[i]=snap;break;}if(it.biz){A().biz.save(arr);try{A().biz.render();}catch(e){}}else A().saveLeads(arr);try{A().refresh();}catch(e){}render(true);}
+
+/* ── outcome sheet ── */
+function suggestDays(it){var s=it.stage;if(s==="quoted"||s==="proposal"||s==="quoting")return 2;if(s==="pending_approval")return 3;if(s==="new_lead"||s==="prospect")return 1;return 3;}
+function sheet(it){
+  var o=document.getElementById("vfs");if(o)o.remove();
+  var ov=document.createElement("div");ov.id="vfs";document.body.appendChild(ov);
+  function close(){ov.remove();document.removeEventListener("keydown",key,true);}
+  function key(e){if(e.key==="Escape"){e.stopPropagation();close();}}
+  document.addEventListener("keydown",key,true);
+  ov.addEventListener("mousedown",function(e){if(e.target===ov)close();});
+  var tries=it.tries,next=tries+1;
+  var sub=(it.r.phone?esc(it.r.phone)+" · ":"")+esc(stageLabel(it.r,it.biz))+(it.reached?" · last talked "+esc(short(msToYmd(it.talk))):" · not reached yet")+(tries?" · "+tries+" unanswered tr"+(tries===1?"y":"ies"):"");
+  function frame(title,body){
+    ov.innerHTML='<div class="vfs-sh" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="vfs-hd"><h3>'+esc(title)+'</h3><p>'+esc(it.name)+" · "+sub+'</p><button type="button" class="vfs-x" aria-label="Close">✕</button></div><div class="vfs-bd">'+body+'</div></div>';
+    ov.querySelector(".vfs-x").onclick=close;
+  }
+  function step1(){
+    frame("How did it go?",
+      '<div class="vfs-opts">'+
+      '<button type="button" class="vfs-op good" data-k="talked"><i>🗣</i><span><b>We talked</b><small>Log it and pick when to follow up</small></span></button>'+
+      '<button type="button" class="vfs-op" data-k="noanswer"><i>📵</i><span><b>No answer</b><small>Try '+Math.min(next,MAX_TRIES)+' of '+MAX_TRIES+' · next try set for you</small></span></button>'+
+      '<button type="button" class="vfs-op" data-k="vm"><i>💬</i><span><b>Left voicemail or text</b><small>Counts as a try · next try set for you</small></span></button>'+
+      '<button type="button" class="vfs-op" data-k="appt"><i>📅</i><span><b>Booked a meeting</b><small>Set the date and time</small></span></button>'+
+      '<button type="button" class="vfs-op good" data-k="sold"><i>✅</i><span><b>'+(it.biz?"Closed / won":"Sold")+'</b><small>Moves them to '+(it.biz?"Closed":"Sold")+'</small></span></button>'+
+      '<button type="button" class="vfs-op bad" data-k="dead"><i>✕</i><span><b>Not interested / dead</b><small>Pick a reason, stops follow-ups</small></span></button>'+
+      '</div>');
+    ov.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-k");
+      if(k==="talked")talked();else if(k==="noanswer"||k==="vm")miss(k);else if(k==="appt")appt();else if(k==="sold")sold();else dead();};});
+    var f=ov.querySelector(".vfs-op");if(f)f.focus();
+  }
+  function picks(def){
+    var P=[[1,"Tomorrow"],[2,"In 2 days"],[3,"In 3 days"],[7,"Next week"],[14,"In 2 weeks"],[30,"In a month"]];
+    return '<div class="vfs-picks">'+P.map(function(p){return '<button type="button" class="vfs-pk'+(p[0]===def?" on":"")+'" data-d="'+p[0]+'">'+p[1]+'</button>';}).join("")+'</div>'+
+      '<label class="vfs-l" for="vfs-date">Or pick a date</label><input type="date" id="vfs-date" min="'+today()+'" value="'+addDays(def)+'">';
+  }
+  function wirePicks(){
+    var di=ov.querySelector("#vfs-date");
+    ov.querySelectorAll(".vfs-pk").forEach(function(p){p.onclick=function(){ov.querySelectorAll(".vfs-pk").forEach(function(x){x.classList.remove("on");});p.classList.add("on");di.value=addDays(Number(p.getAttribute("data-d")));};});
+    di.addEventListener("change",function(){ov.querySelectorAll(".vfs-pk").forEach(function(x){x.classList.toggle("on",addDays(Number(x.getAttribute("data-d")))===di.value);});});
+  }
+  function talked(){
+    var def=suggestDays(it);
+    frame("We talked",'<button type="button" class="vfs-back">← Back</button>'+
+      '<label class="vfs-l" for="vfs-n">What did you talk about?</label><textarea id="vfs-n" placeholder="e.g. Wants a quote for his wife too. Call after he checks his budget Friday."></textarea>'+
+      '<label class="vfs-l">When should you follow up?</label>'+picks(def)+
+      '<div class="vfs-ft"><button type="button" class="vfs-cx">Cancel</button><button type="button" class="vfs-go">Save</button></div>');
+    ov.querySelector(".vfs-back").onclick=step1;ov.querySelector(".vfs-cx").onclick=close;wirePicks();
+    setTimeout(function(){var t=ov.querySelector("#vfs-n");if(t)t.focus();},30);
+    ov.querySelector(".vfs-go").onclick=function(){
+      var d=ov.querySelector("#vfs-date").value||addDays(def),n=ov.querySelector("#vfs-n").value.trim();
+      var snap=snapshot(it);
+      write(it,function(r){r.lastContact=today();r.lastTalkedAt=Date.now();r.talkCount=(Number(r.talkCount)||0)+1;r.fuAttempts=0;r.lastOutcome="talked";
+        if(!r.firstDialAt)r.firstDialAt=Date.now();setDue(r,it.biz,d);clearCb(r);
+        addNote(r,it.biz,"Talked"+(n?": "+n:"")+" · next follow-up "+pretty(d));if(!it.biz)addAct(r,"Talked"+(n?": "+n:"")+". Next follow-up "+pretty(d)+".");
+        if(it.biz&&(r.stage||"prospect")==="prospect")r.stage="contacted";});
+      close();bump();render(true);toast("Logged · "+it.name+" comes back "+pretty(d),function(){restore(it,snap);});
+    };
+  }
+  function miss(k){
+    var t=Math.min(next,MAX_TRIES);
+    if(next>MAX_TRIES)return giveUp(k);
+    var gap=CADENCE[t-1]||7,d=addDays(gap);
+    frame(k==="vm"?"Left voicemail or text":"No answer",'<button type="button" class="vfs-back">← Back</button>'+
+      '<div class="vfs-info">This is try <b>'+t+' of '+MAX_TRIES+'</b>. Next try: <b>'+esc(pretty(d))+'</b>. You can change it.</div>'+
+      '<label class="vfs-l">Next try</label>'+picks(gap)+
+      '<label class="vfs-l" for="vfs-n">Note (optional)</label><textarea id="vfs-n" placeholder="e.g. Voicemail full"></textarea>'+
+      '<div class="vfs-ft"><button type="button" class="vfs-cx">Cancel</button><button type="button" class="vfs-go">Save</button></div>');
+    ov.querySelector(".vfs-back").onclick=step1;ov.querySelector(".vfs-cx").onclick=close;wirePicks();
+    ov.querySelector(".vfs-go").onclick=function(){
+      var dd=ov.querySelector("#vfs-date").value||d,n=ov.querySelector("#vfs-n").value.trim(),snap=snapshot(it);
+      var what=(k==="vm"?"Left voicemail / text":"No answer")+" (try "+t+" of "+MAX_TRIES+")";
+      write(it,function(r){r.lastContact=today();r.fuAttempts=(Number(r.fuAttempts)||0)+1;r.lastOutcome=k;if(!r.firstDialAt)r.firstDialAt=Date.now();setDue(r,it.biz,dd);clearCb(r);
+        addNote(r,it.biz,what+(n?": "+n:"")+" · next try "+pretty(dd));if(!it.biz)addAct(r,what+(n?": "+n:"")+". Retry "+pretty(dd)+".");});
+      close();bump();render(true);toast(what+" · next try "+pretty(dd),function(){restore(it,snap);});
+    };
+  }
+  function giveUp(k){
+    frame("That's "+MAX_TRIES+" tries",'<button type="button" class="vfs-back">← Back</button>'+
+      '<div class="vfs-note">You have tried '+esc(it.name)+' '+it.tries+' times with no answer. Close them out so they stop piling up, or give it one more week.</div>'+
+      '<div class="vfs-ft"><button type="button" class="vfs-cx">Try again in a week</button><button type="button" class="vfs-warn">Close out as dead</button></div>');
+    ov.querySelector(".vfs-back").onclick=step1;
+    ov.querySelector(".vfs-cx").onclick=function(){var d=addDays(7),snap=snapshot(it);
+      write(it,function(r){r.lastContact=today();r.fuAttempts=(Number(r.fuAttempts)||0)+1;r.lastOutcome=k;setDue(r,it.biz,d);clearCb(r);addNote(r,it.biz,"No answer again (try "+r.fuAttempts+") · one more try "+pretty(d));if(!it.biz)addAct(r,"No answer (try "+r.fuAttempts+"). One more try "+pretty(d)+".");});
+      close();render(true);toast("One more try "+pretty(d),function(){restore(it,snap);});};
+    ov.querySelector(".vfs-warn").onclick=function(){close();dead();};
+  }
+  function appt(){
+    var d=new Date();d.setDate(d.getDate()+1);d.setHours(10,0,0,0);var v=ymd(d)+"T10:00";
+    frame("Booked a meeting",'<button type="button" class="vfs-back">← Back</button>'+
+      '<label class="vfs-l" for="vfs-dt">Date and time</label><input type="datetime-local" id="vfs-dt" value="'+v+'">'+
+      '<label class="vfs-l" for="vfs-n">Note (optional)</label><textarea id="vfs-n" placeholder="e.g. Zoom, bring census"></textarea>'+
+      '<div class="vfs-ft"><button type="button" class="vfs-cx">Cancel</button><button type="button" class="vfs-go">Save meeting</button></div>');
+    ov.querySelector(".vfs-back").onclick=step1;ov.querySelector(".vfs-cx").onclick=close;
+    ov.querySelector(".vfs-go").onclick=function(){
+      var dt=ov.querySelector("#vfs-dt").value,n=ov.querySelector("#vfs-n").value.trim();if(!dt)return;
+      var when=new Date(dt),lbl=when.toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}),snap=snapshot(it);
+      if(!it.biz){try{A().ind.setStage(it.id,"appointment_scheduled");}catch(e){}}
+      write(it,function(r){r.lastContact=today();r.lastTalkedAt=Date.now();r.talkCount=(Number(r.talkCount)||0)+1;r.fuAttempts=0;r.lastOutcome="appt";if(!r.firstDialAt)r.firstDialAt=Date.now();clearCb(r);
+        if(it.biz){r.stage="meeting";r.stageAt=Date.now();r.nextFollowUp=dt.slice(0,10);r.meetingAt=dt;}else{r.apptDate=dt;r.stage="appointment_scheduled";}
+        addNote(r,it.biz,"Meeting booked for "+lbl+(n?": "+n:""));if(!it.biz)addAct(r,"Appointment set for "+lbl+(n?": "+n:"")+".");});
+      close();bump();render(true);toast("Meeting saved · "+lbl,function(){restore(it,snap);});
+    };
+  }
+  function sold(){
+    close();
+    if(it.biz){try{A().biz.setStage(it.id,"won");}catch(e){}write(it,function(r){r.wonAt=r.wonAt||Date.now();r.lastTalkedAt=Date.now();r.lastContact=today();addNote(r,true,"Closed / won");});toast("🎉 "+it.name+" moved to Closed");}
+    else{try{A().ind.setStage(it.id,"sold");}catch(e){}toast("🎉 "+it.name+" marked Sold");}
+    bump();render(true);
+  }
+  function dead(){
+    close();
+    if(it.biz){if(window.vsBzAskDead)window.vsBzAskDead(it.id);}
+    else{if(window.vsCzPickDead)window.vsCzPickDead(it.id);else try{A().ind.setStage(it.id,"dead");}catch(e){}}
+    var iv=setInterval(function(){if(document.getElementById("bzd-pick")||document.getElementById("bzd-pick"))return;clearInterval(iv);render(true);},300);
+  }
+  step1();
+}
+
+/* worked-today counter (per day, per browser) */
+function wkKey(){return "vfc_worked_"+today();}
+function worked(){try{return Number(localStorage.getItem(wkKey()))||0;}catch(e){return 0;}}
+function bump(){try{localStorage.setItem(wkKey(),String(worked()+1));}catch(e){}}
+
+/* ── render ── */
+var COLORS=["#16447f","#0d9488","#7a5af8","#dc6803","#0ba5ec","#c11574","#079455","#475467"];
+function avc(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return COLORS[h%COLORS.length];}
+function ini(s){var p=String(s).replace(/[^A-Za-z0-9 ]/g,"").trim().split(/\s+/);return ((p[0]||"?")[0]+((p[1]||"")[0]||"")).toUpperCase();}
+function whyLine(it){
+  var bits=[],r=it.r;
+  if(it.cb){bits.push("⏰ Call-back"+(r.callbackNote?": <q>"+esc(String(r.callbackNote).slice(0,90))+"</q>":""));}
+  if(it.reached){bits.push("Talked "+esc(short(msToYmd(it.talk))));}
+  else if(it.tries){bits.push(it.tries+" unanswered tr"+(it.tries===1?"y":"ies")+' <span class="vfc-dots">'+[1,2,3,4,5,6].map(function(n){return '<i class="'+(n<=it.tries?"f":"")+'"></i>';}).join("")+'</span>');}
+  else bits.push("Not called yet");
+  if(it.quote)bits.push("Quote $"+Math.round(it.quote).toLocaleString());
+  if(it.biz&&r.employees)bits.push(esc(r.employees)+" employees");
+  if(it.note&&!it.cb)bits.push("<q>"+esc(it.note.slice(0,110))+"</q>");
+  else if(it.created&&Date.now()-it.created<7*864e5)bits.push("Came in "+esc(short(msToYmd(it.created))));
+  return bits.join(" · ");
+}
+function whenCell(it){
+  if(!it.due)return '<b class="none">No next step</b><small>'+(it.reached?"You talked, nothing scheduled":"Nothing scheduled")+'</small>';
+  var d=it.diff;
+  if(d<0)return '<b class="late">'+(-d)+(d===-1?" day":" days")+' late</b><small>Was due '+esc(short(it.due))+'</small>';
+  if(d===0)return '<b class="tod">Today</b><small>'+(it.cb?"Call-back "+new Date(it.cb).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"Due today")+'</small>';
+  return '<b class="up">'+(d===1?"Tomorrow":"In "+d+" days")+'</b><small>'+esc(pretty(it.due))+'</small>';
+}
+function row(it,i){
+  var r=it.r,tel=String(r.phone||"").replace(/[^0-9+]/g,"");
+  var sc=STAGE_COLOR[it.stage]||"#98a2b3";
+  return '<div class="vfc-row" style="animation-delay:'+Math.min(i,12)*25+'ms" data-k="'+(it.biz?"b":"i")+'" data-id="'+esc(it.id)+'">'+
+    '<div class="vfc-av" style="--avc:'+avc(it.name)+'">'+esc(ini(it.name))+'</div>'+
+    '<div><div class="vfc-nm"><a data-open>'+esc(it.name)+'</a>'+(it.biz?'<span class="vfc-chip biz">Business</span>':'')+'<span class="vfc-chip st" style="--sc:'+sc+'">'+esc(stageLabel(r,it.biz))+'</span>'+(it.cb?'<span class="vfc-chip cb">⏰ Call-back</span>':'')+'</div>'+
+    '<div class="vfc-why">'+whyLine(it)+'</div></div>'+
+    '<div class="vfc-when">'+whenCell(it)+'</div>'+
+    '<div class="vfc-acts"><a class="vfc-btn call'+(tel?"":" off")+'" href="'+(tel?"tel:"+esc(tel):"#")+'" data-call>📞 Call</a><a class="vfc-btn'+(tel?"":" off")+'" href="'+(tel?"sms:"+esc(tel):"#")+'">Text</a><button type="button" class="vfc-btn log" data-log>Log it</button></div>'+
+  '</div>';
+}
+var META={
+  missed:{t:"Missed",s:"Follow-ups and call-backs whose day already passed. Reach these first.",c:"#d92d20",e:["🎉","Nobody missed","Every follow-up is on time."]},
+  today:{t:"Today",s:"Due today. Call, then tap Log it so the next follow-up is set for you.",c:"#dc6803",e:["☕","Nothing due today","Work Missed or Not reached yet."]},
+  spoken:{t:"Spoken to",s:"People you talked to in the last 60 days. Anyone with no next step is at the top.",c:"#0d9488",e:["🗣","No conversations logged yet","When you tap Log it → We talked, they show up here."]},
+  unreached:{t:"Not reached yet",s:"Open leads you haven't had a conversation with. Each try moves them along the 6-try plan.",c:"#7a5af8",e:["✅","Everyone has been reached","Nice work."]},
+  nostep:{t:"No next step",s:"Open leads with no follow-up date. These are the ones that slip through the cracks.",c:"#475467",e:["🧹","Every open lead has a next step","Nothing is slipping."]},
+  upcoming:{t:"Coming up",s:"Follow-ups in the next 7 days.",c:"#175cd3",e:["📭","Nothing in the next 7 days",""]}
+};
+var ORDER=["missed","today","spoken","unreached","nostep","upcoming"];
+function render(force){
+  var p=document.getElementById("p-followups");if(!p||!A())return;
+  if(!p.classList.contains("vfc-classic")&&!p.classList.contains("vfc-on"))p.classList.add("vfc-on");
+  var box=document.getElementById("vfc");
+  if(!box){box=document.createElement("div");box.id="vfc";p.insertBefore(box,p.firstChild);}
+  var all=items(),f=all.filter(inKind);var L=lists(f);
+  var hash=JSON.stringify([view,kind,query,shown,worked(),today(),all.map(function(x){return x.id+x.due+x.tries+x.talk+x.stage+x.cb;}).join("|")]);
+  if(!force&&hash===lastHash&&box.childNodes.length)return;lastHash=hash;
+  var todo=L.missed.length+L.today.length,done=worked(),pct=Math.round(100*done/Math.max(1,done+todo));
+  var d=new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"});
+  var q=box.querySelector(".vfc-q"),hadFocus=q&&document.activeElement===q,caret=q?q.selectionStart:0;
+  var list=L[view].filter(inQuery);
+  var nostepAct=view==="nostep"&&list.length?'<div class="vfc-act"><button type="button" class="vfc-btn" data-spread>Spread over the next 5 days</button><button type="button" class="vfc-btn log" data-alltoday>Add all to today</button></div>':
+    view==="today"&&window.vsAddCallback?'<div class="vfc-act"><button type="button" class="vfc-btn" data-addcb>⏰ Add call-back</button></div>':"";
+  var m=META[view];
+  box.innerHTML='<div class="vfc-top"><h1>Follow-ups</h1><span>Everyone you need to reach, people and businesses, in one place.</span></div>'+
+    '<div class="vfc-hero"><div class="vfc-today"><div class="d">'+esc(d)+'</div><h2>'+(todo?todo+" "+(todo===1?"person":"people")+" to reach":"You're all caught up")+'</h2>'+
+      '<p>'+(L.missed.length?'<b>'+L.missed.length+'</b> missed · ':'')+(L.today.length?'<b>'+L.today.length+'</b> due today · ':'')+(L.nostep.length?'<b>'+L.nostep.length+'</b> with no next step':'every open lead has a next step')+'</p>'+
+      '<div class="vfc-bar"><i style="width:'+pct+'%"></i></div><small>Worked today: <b>'+done+'</b>'+(todo?" · "+todo+" left":"")+'</small></div>'+
+    '<div class="vfc-tiles">'+ORDER.map(function(k){var M=META[k];return '<button type="button" class="vfc-tile'+(view===k?" on":"")+'" style="--c:'+M.c+'" data-v="'+k+'"><b>'+L[k].length+'</b><span>'+M.t+'</span><em>'+({missed:"past due",today:"due today",spoken:"last 60 days",unreached:"no conversation yet",nostep:"could slip",upcoming:"next 7 days"})[k]+'</em></button>';}).join("")+'</div></div>'+
+    '<div class="vfc-tools"><div class="vfc-seg" role="group" aria-label="Show">'+[["all","Everyone"],["ind","People"],["biz","Businesses"]].map(function(x){return '<button type="button" data-kind="'+x[0]+'" class="'+(kind===x[0]?"on":"")+'">'+x[1]+'</button>';}).join("")+'</div>'+
+      '<input class="vfc-q" type="search" placeholder="Search name, phone, email…" value="'+esc(query)+'" aria-label="Search follow-ups"><span class="vfc-sp"></span><button type="button" class="vfc-lnk" data-classic>Classic view</button></div>'+
+    (view==="missed"&&L.missed.length?'<div class="vfc-tip">💡 <span>Work from the top: the list puts quotes, call-backs and people you already talked to first. Tap <b>Log it</b> after every call and the portal books the next follow-up for you.</span></div>':"")+
+    '<div class="vfc-list"><div class="vfc-lh" style="border-left:4px solid '+m.c+'"><div><h3>'+m.t+' <span style="color:#98a2b3;font-weight:700">'+list.length+'</span></h3><p>'+m.s+'</p></div>'+nostepAct+'</div>'+
+    (list.length?list.slice(0,shown).map(row).join("")+(list.length>shown?'<button type="button" class="vfc-more" data-more>Show '+Math.min(40,list.length-shown)+' more</button>':""):
+      '<div class="vfc-empty"><b>'+m.e[0]+'</b><strong>'+m.e[1]+'</strong>'+esc(m.e[2])+'</div>')+'</div>';
+  wire(box,list);
+  if(hadFocus){var q2=box.querySelector(".vfc-q");q2.focus();try{q2.setSelectionRange(caret,caret);}catch(e){}}
+  setBadge();
+}
+function find(id,b){var all=items();for(var i=0;i<all.length;i++)if(all[i].id===id&&all[i].biz===b)return all[i];return null;}
+function wire(box,list){
+  box.querySelectorAll("[data-v]").forEach(function(t){t.onclick=function(){view=t.getAttribute("data-v");shown=40;render(true);};});
+  box.querySelectorAll("[data-kind]").forEach(function(t){t.onclick=function(){kind=t.getAttribute("data-kind");render(true);};});
+  var q=box.querySelector(".vfc-q");q.oninput=function(){query=q.value.trim().toLowerCase();render(true);};
+  box.querySelector("[data-classic]").onclick=function(){var p=document.getElementById("p-followups");p.classList.remove("vfc-on");p.classList.add("vfc-classic");try{localStorage.setItem("vfc_classic","1");}catch(e){}showBack();try{A().refresh();}catch(e){}};
+  var mo=box.querySelector("[data-more]");if(mo)mo.onclick=function(){shown+=40;render(true);};
+  var ac=box.querySelector("[data-addcb]");if(ac)ac.onclick=function(){window.vsAddCallback();};
+  var sp=box.querySelector("[data-spread]");if(sp)sp.onclick=function(){schedule(list,true);};
+  var at=box.querySelector("[data-alltoday]");if(at)at.onclick=function(){schedule(list,false);};
+  box.querySelectorAll(".vfc-row").forEach(function(rw){
+    var b=rw.getAttribute("data-k")==="b",id=rw.getAttribute("data-id");
+    rw.querySelector("[data-open]").onclick=function(){if(b)A().biz.open(id);else A().openLead(id);};
+    rw.querySelector("[data-log]").onclick=function(){var it=find(id,b);if(it)sheet(it);};
+    var c=rw.querySelector("[data-call]");if(c)c.addEventListener("click",function(){var it=find(id,b);if(it)setTimeout(function(){sheet(it);},600);});
+  });
+}
+function schedule(list,spread){
+  var ids={},n=0;list.forEach(function(it){ids[(it.biz?"b:":"i:")+it.id]=n++;});
+  var per=Math.max(1,Math.ceil(n/5));
+  function apply(arr,biz){arr.forEach(function(r){var k=(biz?"b:":"i:")+r.id;if(!(k in ids))return;var d=spread?addDays(Math.floor(ids[k]/per)):today();setDue(r,biz,d);addNote(r,biz,"Added to follow-ups for "+pretty(d));});}
+  var a=A().getLeads();apply(a,false);A().saveLeads(a);
+  var b=A().biz.get();apply(b,true);A().biz.save(b);try{A().biz.render();}catch(e){}
+  try{A().refresh();}catch(e){}
+  view=spread?"upcoming":"today";if(!spread)view="today";render(true);
+  toast(spread?n+" leads spread over the next 5 days (about "+per+" a day)":n+" leads added to today");
+}
+function showBack(){
+  var p=document.getElementById("p-followups");if(!p||p.querySelector("#vfc-back"))return;
+  var b=document.createElement("button");b.id="vfc-back";b.type="button";b.textContent="← Back to the new Follow-up Center";
+  b.style.cssText="all:unset;cursor:pointer;display:inline-block;margin:0 0 12px;padding:8px 14px;border-radius:10px;background:#16447f;color:#fff;font:700 13px Inter,system-ui,sans-serif";
+  b.onclick=function(){p.classList.remove("vfc-classic");p.classList.add("vfc-on");b.remove();try{localStorage.removeItem("vfc_classic");}catch(e){}render(true);};
+  p.insertBefore(b,p.firstChild);
+}
+/* nav badge: missed + today for people and businesses */
+function setBadge(){
+  var x=lists(items()),n=x.missed.length+x.today.length;
+  var bf=document.getElementById("b-followups");if(!bf)return;
+  if(bf.textContent!==String(n)){bf.__vfc=1;bf.textContent=n;}bf.style.display=n>0?"":"none";
+}
+function active(){var p=document.getElementById("p-followups");return !!(p&&p.classList.contains("active"));}
+function start(){
+  if(!A()){setTimeout(start,400);return;}
+  try{if(localStorage.getItem("vfc_classic")==="1"){var p=document.getElementById("p-followups");if(p){p.classList.add("vfc-classic");showBack();}}}catch(e){}
+  autoCatch();
+  var p=document.getElementById("p-followups");
+  if(p)new MutationObserver(function(){if(active())render();}).observe(p,{attributes:true,attributeFilter:["class"]});
+  setInterval(function(){if(active()&&!document.getElementById("vfs"))render();else setBadge();},4000);
+  setInterval(autoCatch,5*60000);
+  window.addEventListener("vs-callbacks",function(){if(active())render(true);});
+  var bf=document.getElementById("b-followups");if(bf)new MutationObserver(function(){if(bf.__vfc){bf.__vfc=0;return;}setBadge();}).observe(bf,{childList:true,characterData:true,subtree:true});
+  if(active())render(true);else setBadge();
+}
+window.vsFollowupCenter={render:function(){render(true);},log:function(id,biz){var it=find(id,!!biz);if(it)sheet(it);}};
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(start,300);});else setTimeout(start,300);
+})();
+</script>
+<!-- ═══════════════ /VS FOLLOW-UP CENTER 2026-12-15 ═══════════════ -->
+
 </body>
 </html>
