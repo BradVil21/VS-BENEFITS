@@ -19329,7 +19329,10 @@ function zone(){
   z.querySelectorAll(".vnc-t").forEach(function(t){
     t.addEventListener("dragover",function(e){e.preventDefault();e.dataTransfer.dropEffect="move";t.classList.add("hot");});
     t.addEventListener("dragleave",function(){t.classList.remove("hot");});
-    t.addEventListener("drop",function(e){e.preventDefault();e.stopPropagation();t.classList.remove("hot");z.classList.remove("show");if(dragId)move(dragBiz,dragId,t.getAttribute("data-k"));dragId=null;});
+    t.addEventListener("drop",function(e){e.preventDefault();e.stopPropagation();t.classList.remove("hot");z.classList.remove("show");
+      var id=dragId,bz=dragBiz;
+      if(!id){try{var d=e.dataTransfer.getData("text/plain");if(d){if(rec(true,d)){id=d;bz=true;}else if(rec(false,d)){id=d;bz=false;}}}catch(_){}}
+      if(id)move(bz,id,t.getAttribute("data-k"));dragId=null;});
   });
   return z;
 }
@@ -19343,7 +19346,8 @@ document.addEventListener("dragstart",function(){lastOver=Date.now();},true);
 document.addEventListener("dragover",function(){lastOver=Date.now();},true);
 document.addEventListener("dragend",hideZone,true);
 document.addEventListener("drop",function(){setTimeout(hideZone,0);},true);
-document.addEventListener("pointerdown",function(e){if(!e.target.closest||!e.target.closest("#vnc-drop"))hideZone();},true);
+/* 2026-12-17: pointerdown runs just before a drag starts, so it only hides the zone; it must not forget which card is being dragged */
+document.addEventListener("pointerdown",function(e){if(e.target.closest&&e.target.closest("#vnc-drop"))return;var z=document.getElementById("vnc-drop");if(z){z.classList.remove("show");z.querySelectorAll(".hot").forEach(function(x){x.classList.remove("hot");});}},true);
 document.addEventListener("keydown",function(e){if(e.key==="Escape")hideZone();},true);
 setInterval(function(){var z=document.getElementById("vnc-drop");if(z&&z.classList.contains("show")&&Date.now()-lastOver>900)hideZone();},400);
 function note(x,biz,t){if(biz)x.notes="["+stamp()+"] "+t+"\n"+(x.notes||"");else x.notes=("["+stamp()+"] "+t+"\n\n"+(x.notes||"")).replace(/\n+$/,"")+"\n";}
