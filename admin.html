@@ -20042,7 +20042,8 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
     if(document.getElementById("cz_stage")&&window.__czOpenId){kind="leads";id=window.__czOpenId;}
     else if(document.getElementById("bz_stage")&&window.__bzOpenId){kind="biz";id=window.__bzOpenId;}
     if(!id||!rec(kind,id))return;
-    bg.classList.remove("open");try{mc.innerHTML="";}catch(e){}
+    /* 2026-12-18: openModal() froze page scrolling; hiding the old form here must unfreeze it too, or the page stays stuck after the card closes */
+    bg.classList.remove("open");document.body.style.overflow="";try{mc.innerHTML="";}catch(e){}
     if(kind==="leads")window.__czOpenId=null;else window.__bzOpenId=null;
     window.vsOpenLeadView(kind,id,false);
   }
@@ -20820,6 +20821,28 @@ try{
 (function(){
   function go(){requestAnimationFrame(function(){requestAnimationFrame(function(){if(window.__vsReveal)window.__vsReveal();});});}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(go,30);});else setTimeout(go,30);
+})();
+</script>
+<script>
+/* 2026-12-18 SCROLL GUARD: pop-ups freeze page scrolling while they're open. If scrolling is still
+   frozen but no pop-up is actually showing, unfreeze it, so the page can never get stuck. */
+(function(){
+  function popupOpen(){
+    if(document.querySelector("#modal-bg.open,#bday-modal-bg.open,.vs-cal-ov,#pv-ov"))return true;
+    /* any other full-screen overlay that is visible right now */
+    var w=innerWidth,h=innerHeight,els=document.elementsFromPoint?document.elementsFromPoint(w/2,h/2):[];
+    for(var i=0;i<els.length;i++){var el=els[i];if(el===document.body||el===document.documentElement)break;
+      var cs=getComputedStyle(el);if(cs.position!=="fixed"||cs.display==="none"||cs.visibility==="hidden"||+cs.opacity<.05)continue;
+      var r=el.getBoundingClientRect();if(r.width>=w*.9&&r.height>=h*.9)return true;}
+    return false;
+  }
+  function check(){
+    var b=document.body,d=document.documentElement;if(!b)return;
+    var frozen=b.style.overflow==="hidden"||d.style.overflow==="hidden";
+    if(frozen&&!popupOpen()){b.style.overflow="";if(d.style.overflow==="hidden")d.style.overflow="";}
+  }
+  ["wheel","touchstart","keydown"].forEach(function(t){document.addEventListener(t,check,{capture:true,passive:true});});
+  setInterval(check,1000);
 })();
 </script>
 </body>
