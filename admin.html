@@ -16495,7 +16495,7 @@ var tm={};function later(k,fn,ms){clearTimeout(tm[k]);tm[k]=setTimeout(fn,ms||80
 function start(){
   if(!A()||!$("main-content")||!$("sidebar-nav")){setTimeout(start,300);return;}
   mountTab();
-  var pp=$("p-pipeline");if(pp)new MutationObserver(function(ms){if(pfBusy)return;for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t.id==="vgf"||(t.closest&&t.closest("#vgf")))continue;if(ms[i].type==="childList"){later("pf",applyPipeline);return;}}}).observe(pp,{childList:true,subtree:true});
+  var pp=$("p-pipeline");if(pp)new MutationObserver(function(ms){if(pfBusy)return;for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t.id==="vgf"||(t.closest&&t.closest("#vgf")))continue;if(ms[i].type==="childList"){/* 2026-12-18: restyle now, before the browser paints, so the old card design never shows */try{applyPipeline();}catch(e){}later("pf",applyPipeline);return;}}}).observe(pp,{childList:true,subtree:true});
   var pd=$("p-dashboard");if(pd)new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t.id==="vg-dash"||(t.closest&&t.closest("#vg-dash")))continue;later("dash",renderDash,120);return;}}).observe(pd,{childList:true,subtree:true});
   var pf=$("p-followups");if(pf)new MutationObserver(function(){later("fu",decorateFollowups,60);}).observe(pf,{childList:true,subtree:true});
   applyPipeline();renderDash();decorateFollowups();
@@ -17241,7 +17241,7 @@ function start(){
     new MutationObserver(function(){if(busy)return;later(x[0],function(){busy=true;try{x[1]();}catch(e){}setTimeout(function(){busy=false;},0);},60);}).observe(el,{childList:true,subtree:true});});
   tidyPipeline();tidyLeads();tidyBiz();boards();
   var k=0,iv=setInterval(function(){mountMk();tidyPipeline();tidyLeads();tidyBiz();boards();if(++k>12)clearInterval(iv);},600);
-  ["p-pipeline","p-bizleads"].forEach(function(id){var el=$(id);if(!el)return;new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t.closest&&t.closest(".vgsb"))continue;later("bd"+id,boards,120);return;}}).observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});});
+  ["p-pipeline","p-bizleads"].forEach(function(id){var el=$(id);if(!el)return;new MutationObserver(function(ms){/* 2026-12-18: put the board scrollbar back right away after a redraw so the board doesn't jump */if(el.classList.contains("active")&&el.querySelector(".cz-col,.biz-col,[data-bizcard]")&&!el.querySelector(".vgsb"))try{boards();}catch(e){}for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t.closest&&t.closest(".vgsb"))continue;later("bd"+id,boards,120);return;}}).observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});});
   window.vsMarketing={render:renderMk};
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
@@ -18626,7 +18626,7 @@ html.vcl [class*=badge-hot],html.vcl .hot{box-shadow:none!important}
       b.appendChild(o);
     });
   }
-  var tm=0;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(deco,60);}).observe(document.body,{childList:true,subtree:true});
+  var tm=0;new MutationObserver(function(){/* 2026-12-18: add the icons before paint too */if(document.querySelector(".vgc .vgc-btns:not([data-vcl])"))try{deco();}catch(e){}clearTimeout(tm);tm=setTimeout(deco,60);}).observe(document.body,{childList:true,subtree:true});
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",deco);else deco();
 })();
 </script>
@@ -19494,7 +19494,15 @@ function mkt(){
 
 /* ══════════ wiring ══════════ */
 var tm=0;
-new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(function(){try{deco();}catch(e){}try{bars();}catch(e){}try{mkt();}catch(e){}},70);}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(function(){
+  /* 2026-12-18: when a board was just redrawn, add the quote notes and the Not interested / Not a client bar
+     before the browser paints, so cards don't jump around after a refresh */
+  try{var need=false,cs=document.querySelectorAll("#p-pipeline.active .vgc, #p-bizleads.active .vgc");
+    for(var i=0;i<cs.length;i++){if(!cs[i].querySelector(":scope > .vsn-note")){need=true;break;}}
+    if(need)deco();
+    var ab=document.querySelector("#p-pipeline.active .vgsb, #p-bizleads.active .vgsb");if(ab){var pb=ab.previousElementSibling;if(!pb||!pb.classList.contains("vnc-bar"))bars();}
+  }catch(e){}
+  clearTimeout(tm);tm=setTimeout(function(){try{deco();}catch(e){}try{bars();}catch(e){}try{mkt();}catch(e){}},70);}).observe(document.body,{childList:true,subtree:true});
 function start(){if(!A()){setTimeout(start,400);return;}purge();deco();bars();mkt();setTimeout(function(){migrate();bars();},3000);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(start,300);});else setTimeout(start,300);
 })();
