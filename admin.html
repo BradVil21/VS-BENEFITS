@@ -8559,7 +8559,7 @@ if(btn)btn.addEventListener("click",function(){window.scrollTo({top:0,behavior:"
         var acts=row.querySelector(".acts"); if(!acts||acts.querySelector("[data-sched-btn]"))return;
         var b=el("button",{type:"button",class:"btn btn-ghost btn-sm"}); b.setAttribute("data-sched-btn","1");
         b.innerHTML="📅 Schedule";
-        b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();window.vsSchedule((typeof fullName==="function"?fullName(a):(a.firstName||"")),a.email||"");});
+        b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();window.vsSchedule((typeof fullName==="function"?fullName(a):(a.firstName||"")),a.email||"",{phone:a.phone||""});});
         acts.appendChild(b);
       });
     }
@@ -8798,8 +8798,15 @@ if(btn)btn.addEventListener("click",function(){window.scrollTo({top:0,behavior:"
     if(!document.querySelector('script[data-calendly]')){var s=document.createElement("script");s.src="https://assets.calendly.com/assets/external/widget.js";s.async=true;s.setAttribute("data-calendly","1");document.head.appendChild(s);}
     var n=0;(function poll(){ if(window.Calendly&&window.Calendly.initInlineWidget){cb();} else if(n++<80){setTimeout(poll,100);} else {cb(true);} })();
   }
-  window.vsSchedule=function(name,email){
+  /* 2026-12-18: vsSchedule(name,email,{phone,note}) also fills the phone number and the
+     "Please share anything…" box on the Calendly form, so nothing has to be typed. */
+  function vsE164(p){var d=String(p||"").replace(/\D/g,"");if(!d)return "";if(d.length===10)return "+1"+d;if(d.length===11&&d[0]==="1")return "+"+d;return /^\s*\+/.test(String(p))?"+"+d:"";}
+  window.vsScheduleE164=vsE164;
+  window.vsSchedule=function(name,email,opts){
+    opts=opts||{};
     var url="https://calendly.com/"+SLUG+"?hide_gdpr_banner=1";
+    var ph=vsE164(opts.phone);if(ph)url+="&location="+encodeURIComponent(ph);
+    if(opts.note)url+="&a1="+encodeURIComponent(String(opts.note).slice(0,480));
     var ov=document.createElement("div"); ov.className="vs-cal-ov";
     ov.innerHTML='<div class="vs-cal-box"><button class="vs-cal-x" aria-label="Close">✕</button><div class="vs-cal-mount"><div style="padding:48px;text-align:center;color:#5a6b80;font-weight:600">Loading scheduler…</div></div></div>';
     document.body.appendChild(ov);
@@ -20035,7 +20042,13 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
     var r=rec(kind,id);if(!r)return;
     var nm=isBiz(kind)?(String(r.contact||"").trim()||String(r.company||"").trim()):nameOf(kind,r);
     pending={kind:kind,id:id,name:nm,email:String(r.email||"").trim().toLowerCase(),at:Date.now()};
-    if(typeof window.vsSchedule==="function")window.vsSchedule(nm,r.email||"");
+    var where=[r.city,[r.state,r.zip||r.zipCode].filter(Boolean).join(" ")].filter(function(x){return x&&String(x).trim();}).join(", ");
+    var cs=r.coverageStart?(/^\d{4}-\d{2}-\d{2}/.test(r.coverageStart)?dShort(r.coverageStart):String(r.coverageStart)):"";
+    var bits=isBiz(kind)
+      ?["Group health insurance for "+(String(r.company||"").trim()||"your business"),r.employees?r.employees+" employees":"",r.niche||"",where?"Location: "+where:"",cs?"Coverage start: "+cs:""]
+      :["Health insurance"+(r.product?": "+r.product:""),r.household?"Household: "+r.household:"",where?"Location: "+where:"",cs?"Coverage start: "+cs:""];
+    var note=bits.filter(function(x){return x&&String(x).trim();}).join(" · ");
+    if(typeof window.vsSchedule==="function")window.vsSchedule(nm,r.email||"",{phone:r.phone||r.phone2||"",note:note});
     else window.open("https://calendly.com/bvilsaint-vshealthbenefits?name="+encodeURIComponent(nm)+(r.email?"&email="+encodeURIComponent(r.email):""),"_blank","noopener");
   }
   function localDT(iso){var d=new Date(iso);if(isNaN(d))return "";var p=function(n){return String(n).padStart(2,"0");};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());}
