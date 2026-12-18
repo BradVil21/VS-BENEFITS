@@ -15143,6 +15143,8 @@ try{(function(){
    the same getLeads/saveLeads the portal uses, so the Firebase sync is unchanged. */
 /* Marketing spend you type in (2026-12-11): synced like everything else */
 try{if(!LOCAL_TO_REMOTE["vs_mkt_spend"]){LOCAL_TO_REMOTE["vs_mkt_spend"]="mkt_spend";REMOTE_KEYS.push("mkt_spend");REMOTE_TO_LOCAL.mkt_spend="vs_mkt_spend";}}catch(e){}
+/* Marketing Notes (2026-12-18): shared with Grok Bot and Claude, synced like everything else */
+try{if(!LOCAL_TO_REMOTE["vs_mkt_notes"]){LOCAL_TO_REMOTE["vs_mkt_notes"]="mkt_notes";REMOTE_KEYS.push("mkt_notes");REMOTE_TO_LOCAL.mkt_notes="vs_mkt_notes";}}catch(e){}
 /* Tasks you add by hand (2026-12-15): synced so they show on every device */
 try{if(!LOCAL_TO_REMOTE["vs_my_tasks"]){LOCAL_TO_REMOTE["vs_my_tasks"]="my_tasks";REMOTE_KEYS.push("my_tasks");REMOTE_TO_LOCAL.my_tasks="vs_my_tasks";}}catch(e){}
 try{window.VSAPI={
@@ -15158,6 +15160,7 @@ try{window.VSAPI={
   isGoogle:function(x){try{return typeof adsIsGoogle==="function"?adsIsGoogle(x):false;}catch(e){return false;}},
   spend:{get:function(){return asArr("vs_mkt_spend");},set:function(v){return setArr("vs_mkt_spend",v,true);}},
   tasks:{get:function(){return asArr("vs_my_tasks");},set:function(v){return setArr("vs_my_tasks",v,true);}},
+  mknotes:{get:function(){return asArr("vs_mkt_notes");},set:function(v){return setArr("vs_mkt_notes",v,true);}},
   ind:{stages:function(){return czSTAGES;},setStage:function(id,st){czSetStage(id,st);}},
   biz:{get:function(){return getBizLeads();},save:function(v){saveBizLeads(v);},render:function(){try{renderBizLeads();}catch(e){}},stages:function(){return BIZ_STAGES;},setStage:function(id,st){bizSetStage(id,st);},open:function(id){var b=getBizLeads().filter(function(x){return x.id===id;})[0];if(b)openBizLeadForm(b);}},
   cs:{tickets:{get:function(){return getTickets();},set:function(v){saveTickets(v);try{renderSupport();}catch(e){}}},accounts:{get:function(){return getAccounts();},set:function(v){saveAccounts(v);}},
@@ -17517,7 +17520,7 @@ var isMac=/Mac|iPhone|iPad/.test(navigator.platform);
 var TOP=[{t:"dashboard"},{t:"mytasks"},
   {g:"Leads",tabs:["followups","pipeline","bizleads","leads"]},
   {g:"Clients",tabs:["accounts","custsupport","applist"]},
-  {g:"Marketing",tabs:["marketing","insights","ads","affiliates","partners"]},
+  {g:"Marketing",tabs:["marketing","insights","ads","affiliates","partners"]},{t:"mktnotes"},
   {g:"More",tabs:["apps","milestones","bonus","winback","trash","blocked","settings"],extra:true}];
 var RED={followups:1,custsupport:1,mytasks:1};
 var SVG={cv:'<span class="cv" aria-hidden="true">▾</span>',
@@ -21994,6 +21997,319 @@ window.vsAdsMoney={render:function(){render(true);}};
 })();
 </script>
 <!-- ═══════════════ /VS ADS MONEY ═══════════════ -->
+
+<!-- ═══════════════ VS MARKETING NOTES 2026-12-18 ═══════════════
+     Marketing Notes tab: a shared list of marketing findings and fixes for Bradley, Grok Bot and Claude.
+     • Stored in vs_state/mkt_notes (same Firebase sync and admin login as leads, via VSAPI.mknotes).
+     • Each note: id, created_at, updated_at, title, author, category, priority, status, body, replies[].
+     • Filters (status, category), sorted High → Low, then newest.
+     • "Copy for Claude" (one note, or all open notes) builds a markdown prompt with the last 30 days of
+       numbers (spend, cost per lead, close rate by source, top lost reasons). No names, phones or emails.
+     • "Copy for Grok Bot" lists what was finished or changed recently, so the next audit can check impact.
+     Remove this block to take the tab away; saved notes stay in the database. -->
+<style>
+#p-mktnotes{--n:#0b2346;--b:#16447f;--mut:#667085;--ln:#eaecf0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#101828}
+#p-mktnotes *{box-sizing:border-box}
+#vmn .hd{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+#vmn .hd h2{margin:0;font:800 24px/1.2 Inter,system-ui,sans-serif;color:var(--n);letter-spacing:-.01em}
+#vmn .hd p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+#vmn .sp{flex:1}
+#vmn .btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;font-size:13.5px;font-weight:700;border:1px solid #d0d5dd;background:#fff;color:#344054;white-space:nowrap}
+#vmn .btn:hover{background:#f9fafb}
+#vmn .btn.pri{background:var(--b);border-color:var(--b);color:#fff}
+#vmn .btn.pri:hover{background:#123a6c}
+#vmn .btn.sm{padding:6px 11px;font-size:12.5px;border-radius:8px}
+#vmn .btn:focus-visible,#vmn select:focus-visible,#vmn input:focus-visible,#vmn textarea:focus-visible,#vmn .seg button:focus-visible{outline:2px solid #2e90fa;outline-offset:2px}
+#vmn .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}
+#vmn .stat{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:14px 16px}
+#vmn .stat small{display:block;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+#vmn .stat b{display:block;font:800 26px/1.15 Inter,system-ui,sans-serif;color:var(--n);margin-top:4px;font-variant-numeric:tabular-nums}
+#vmn .stat.hi b{color:#b42318}
+#vmn .lay{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+#vmn .card{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:16px 18px}
+#vmn .card h3{margin:0 0 4px;font:800 16px Inter,system-ui,sans-serif;color:var(--n)}
+#vmn .card .sub{margin:0 0 12px;font-size:13px;color:var(--mut)}
+#vmn .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+#vmn .seg{display:inline-flex;background:#f2f4f7;border-radius:10px;padding:3px}
+#vmn .seg button{all:unset;cursor:pointer;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:700;color:#475467}
+#vmn .seg button.on{background:#fff;color:var(--n);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+#vmn .seg button i{font-style:normal;font-weight:600;color:var(--mut);margin-left:4px}
+#vmn label.f{display:block;font-size:13px;font-weight:700;color:#344054;margin:0 0 5px}
+#vmn select,#vmn input[type=text],#vmn textarea{font:inherit;font-size:14px;color:#101828;border:1px solid #d0d5dd;border-radius:9px;padding:9px 11px;background:#fff;width:100%}
+#vmn .bar select{width:auto;padding:7px 10px;font-size:13.5px}
+#vmn textarea{resize:vertical;min-height:120px;line-height:1.5}
+#vmn .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#vmn .fld{margin:0 0 12px}
+#vmn .hint{font-size:12.5px;color:var(--mut);margin-top:5px}
+#vmn .list{display:flex;flex-direction:column;gap:12px}
+#vmn .note{background:#fff;border:1px solid var(--ln);border-left:4px solid #98a2b3;border-radius:14px;padding:14px 16px}
+#vmn .note.p-High{border-left-color:#f04438}#vmn .note.p-Medium{border-left-color:#f79009}#vmn .note.p-Low{border-left-color:#98a2b3}
+#vmn .note.s-Done{opacity:.8}
+#vmn .nh{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+#vmn .nh h4{margin:0;font:800 16px/1.35 Inter,system-ui,sans-serif;color:#101828;flex:1;min-width:200px}
+#vmn .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0}
+#vmn .chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#f2f4f7;color:#344054;white-space:nowrap}
+#vmn .chip.High{background:#fef3f2;color:#b42318}#vmn .chip.Medium{background:#fffaeb;color:#b54708}#vmn .chip.Low{background:#f2f4f7;color:#475467}
+#vmn .chip.Open{background:#eff8ff;color:#175cd3}#vmn .chip.InProgress{background:#f4f3ff;color:#5925dc}#vmn .chip.Done{background:#ecfdf3;color:#067647}
+#vmn .meta{font-size:12.5px;color:var(--mut);margin-top:6px}
+#vmn .stsel{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#344054}
+#vmn .stsel select{width:auto;padding:6px 9px;font-size:13px}
+#vmn .body{font-size:14px;line-height:1.55;color:#1d2939;margin:10px 0 0;overflow-wrap:anywhere}
+#vmn .body p{margin:0 0 8px}#vmn .body ul,#vmn .body ol{margin:0 0 8px;padding-left:20px}#vmn .body li{margin:2px 0}
+#vmn .body .h{font-weight:800;color:var(--n);margin:10px 0 4px}
+#vmn .body code{background:#f2f4f7;border-radius:5px;padding:1px 5px;font-size:12.5px}
+#vmn .body a{color:#175cd3}
+#vmn .clip .body{max-height:220px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+#vmn .more{all:unset;cursor:pointer;color:#175cd3;font-weight:700;font-size:13px;margin-top:4px;display:inline-block}
+#vmn .acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0;align-items:center}
+#vmn .vmn-th{display:block;margin:12px 0 0;border-top:1px solid #f2f4f7;padding-top:10px}
+#vmn .vmn-th h5{margin:0 0 8px;font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+#vmn .vmn-rp{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;margin:0 0 10px}
+#vmn .vmn-rp .who{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;background:#667085}
+#vmn .vmn-rp .who.Grok{background:#101828}#vmn .vmn-rp .who.Claude{background:#c4673f}#vmn .vmn-rp .who.Bradley{background:var(--b)}
+#vmn .vmn-rp .tx{font-size:13.5px;line-height:1.5;color:#1d2939}
+#vmn .vmn-rp .tx small{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+#vmn .vmn-rp.sys .tx{color:#475467;font-style:italic}
+#vmn form.rf{display:grid;grid-template-columns:150px 1fr auto;gap:8px;align-items:start;margin-top:6px}
+#vmn form.rf textarea{min-height:42px;padding:8px 10px;font-size:13.5px}
+#vmn form.rf select{padding:8px 9px;font-size:13px}
+#vmn .empty{padding:28px;text-align:center;color:var(--mut);font-size:14px;background:#fff;border:1px dashed #d0d5dd;border-radius:14px}
+#vmn .side{position:sticky;top:76px;display:flex;flex-direction:column;gap:14px}
+#vmn .out{margin:0 0 14px}
+#vmn .out textarea{font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:260px;background:#f9fafb}
+#vmn .ok{color:#067647;font-weight:700;font-size:13px}
+#vmn .del{color:#b42318;border-color:#fecdca}
+#vmn .warn{background:#fffaeb;border:1px solid #fedf89;color:#93370d;border-radius:10px;padding:9px 12px;font-size:13px;margin:0 0 12px}
+@media(max-width:1100px){#vmn .lay{grid-template-columns:1fr}#vmn .side{position:static;order:-1}}
+@media(max-width:700px){#vmn .stats{grid-template-columns:repeat(2,minmax(0,1fr))}#vmn form.rf{grid-template-columns:1fr}#vmn .row2{grid-template-columns:1fr}}
+</style>
+<script>
+(function(){
+"use strict";
+var A=function(){return window.VSAPI;};
+var D=864e5;
+var AUTHORS=["Bradley","Grok Bot","Claude"],CATS=["Google Ads","Landing Page","Lead Quality","Follow-Up","Competitor","Other"],PRI=["High","Medium","Low"],STS=["Open","In Progress","Done"];
+var PRANK={High:0,Medium:1,Low:2};
+var st={status:"Open",cat:"All",open:{},out:null,del:null,msg:""};
+var lastSig="";
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function me(){var a=lsGet("vmn_author","Bradley");return AUTHORS.indexOf(a)>=0?a:"Bradley";}
+function notes(){var v=[];try{v=A().mknotes.get()||[];}catch(e){}return Array.isArray(v)?v.filter(function(n){return n&&n.id;}):[];}
+function save(arr){
+  var size=JSON.stringify(arr).length;
+  if(size>900000){st.msg="Marketing Notes are close to the database's size limit, so this wasn't saved. Delete some old Done notes first.";render(true);return false;}
+  try{A().mknotes.set(arr);}catch(e){st.msg="Couldn't save. Check your connection and try again.";render(true);return false;}
+  return true;}
+/* change one note by id on the freshest copy, so two people editing at once don't overwrite each other */
+function update(id,fn){var arr=notes(),hit=null;arr.forEach(function(n){if(n.id===id){fn(n);n.updated_at=Date.now();hit=n;}});if(hit&&save(arr))render(true);return hit;}
+function uid(){return "mn_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function when(ms){if(!ms)return "";return new Date(ms).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});}
+function day(ms){return new Date(ms).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});}
+function ini(a){return a==="Grok Bot"?"GB":a==="Claude"?"C":a==="Bradley"?"B":String(a||"?").slice(0,2).toUpperCase();}
+function opt(list,v){return list.map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>';}).join("");}
+
+/* tiny, safe markdown: everything is escaped first */
+function inline(t){return t.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g,function(m,p,u){return p+'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+(u.length>60?u.slice(0,57)+"…":u)+'</a>';});}
+function md(src){
+  var L=esc(src).replace(/\r/g,"").split("\n"),h="",list=null,para=[];
+  function flushP(){if(para.length){h+="<p>"+inline(para.join("<br>"))+"</p>";para=[];}}
+  function flushL(){if(list){h+="<"+list.t+">"+list.items.map(function(i){return "<li>"+inline(i)+"</li>";}).join("")+"</"+list.t+">";list=null;}}
+  L.forEach(function(l){var m;
+    if(/^\s*$/.test(l)){flushP();flushL();return;}
+    if((m=/^\s*#{1,6}\s+(.*)$/.exec(l))){flushP();flushL();h+='<div class="h">'+inline(m[1])+'</div>';return;}
+    if((m=/^\s*[-*•]\s+(.*)$/.exec(l))){flushP();if(!list||list.t!=="ul"){flushL();list={t:"ul",items:[]};}list.items.push(m[1]);return;}
+    if((m=/^\s*\d+[.)]\s+(.*)$/.exec(l))){flushP();if(!list||list.t!=="ol"){flushL();list={t:"ol",items:[]};}list.items.push(m[1]);return;}
+    flushL();para.push(l);});
+  flushP();flushL();return h;}
+
+/* ───── last-30-day numbers (aggregates only: no names, phones or emails) ───── */
+function created(c){return Number(c.created)||(c.createdAt?Date.parse(c.createdAt):0)||0;}
+function isSold(c){return c.stage==="sold"||c.stage==="won"||!!c.soldAt||!!c.wonAt;}
+function chanOf(c){
+  try{if(A().isGoogle(c))return "Google Ads";}catch(e){}
+  var a=c.attribution||{},s=[c.source,c.sourceDetail,Array.isArray(c.tags)?c.tags.join(" "):c.tags,a.utm_source,a.utm_medium,a.source].join(" ").toLowerCase();
+  if(/gclid|google ads|google_ads|adwords|\bcpc\b|ppc/.test(s))return "Google Ads";
+  if(/facebook|instagram|\bmeta\b|\bfb\b|\big\b/.test(s))return "Facebook & Instagram";
+  if(/tiktok/.test(s))return "TikTok";
+  if(/bought|agency|dialer|transfer|aged lead/.test(s))return "Bought & agency leads";
+  if(/referral|partner|creator|affiliate|repeat client/.test(s))return "Referrals & partners";
+  if(/phone|call|voice|walk-in/.test(s))return "Phone calls";
+  if(/organic|website|seo|google|bing|duckduckgo|quote|calculator|blog|gohighlevel|web/.test(s))return "Website & search";
+  return "Other / no source";}
+var SPENDKEY={"Google Ads":"google","Facebook & Instagram":"meta","TikTok":"tiktok","Bought & agency leads":"bought"};
+function metrics(){
+  var to=Date.now(),from=to-30*D,out={from:from,to:to,rows:[],lost:[],lostTotal:0,g:null};
+  var S=null;try{S=A().ads();}catch(e){}
+  var dayMs=function(d){var x=String(d||"").split("-");return new Date(+x[0],(+x[1]||1)-1,+x[2]||1).getTime();};
+  var gSpend=0,gClk=0;if(S&&S.daily)S.daily.forEach(function(r){var t=dayMs(r.d);if(t>=from-D/2&&t<=to){gSpend+=+r.cost||0;gClk+=+r.clk||0;}});
+  /* typed-in spend from the Marketing tab (whole months, counted by the share inside the 30 days) */
+  var manual={};try{(A().spend.get()||[]).forEach(function(e){var p=String(e.month||"").split("-");if(p.length<2)return;var ms=new Date(+p[0],+p[1]-1,1).getTime(),me2=new Date(+p[0],+p[1],1).getTime();var ov=Math.max(0,Math.min(me2,to)-Math.max(ms,from));if(!ov)return;if(S&&S.daily&&e.channel==="google")return;manual[e.channel]=(manual[e.channel]||0)+(Number(e.amount)||0)*ov/(me2-ms);});}catch(e){}
+  var all=[];try{all=(A().getLeads()||[]).map(function(x){return {r:x,biz:false};}).concat(((A().biz&&A().biz.get())||[]).map(function(x){return {r:x,biz:true};}));}catch(e){}
+  all=all.filter(function(x){return x.r&&!x.r.deleted;});
+  var by={};
+  all.forEach(function(x){var t=created(x.r);if(t<from||t>to)return;var k=chanOf(x.r);var o=by[k]=by[k]||{src:k,leads:0,sold:0,spend:0};o.leads++;if(isSold(x.r))o.sold++;});
+  Object.keys(SPENDKEY).forEach(function(k){var sp=(manual[SPENDKEY[k]]||0)+(k==="Google Ads"?gSpend:0);if(sp>0){var o=by[k]=by[k]||{src:k,leads:0,sold:0,spend:0};o.spend=sp;}});
+  out.rows=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return (b.spend-a.spend)||(b.leads-a.leads);});
+  out.g={spend:gSpend,clk:gClk,leads:(by["Google Ads"]||{}).leads||0,sold:(by["Google Ads"]||{}).sold||0,synced:S&&S.syncedAt||0};
+  /* lost reasons: leads closed out as dead / ghosted / no longer interested / disqualified in the 30 days */
+  var label={};try{(A().ind.stages()||[]).forEach(function(s){label[s.id]=s.label;});}catch(e){}
+  var LOST={ghosted:1,no_longer_interested:1,disqualified:1},cnt={};
+  all.forEach(function(x){var r=x.r,why=null,at=0;
+    if(r.stage==="dead"){why=r.deadReason||"Other";at=Number(r.deadAt)||Number(r.updated)||0;}
+    else if(!x.biz&&LOST[r.stage]){why=label[r.stage]||r.stage;at=Number(r.updated)||Number(r.stageAt)||0;}
+    if(!why||at<from||at>to)return;cnt[why]=(cnt[why]||0)+1;out.lostTotal++;});
+  out.lost=Object.keys(cnt).map(function(k){return {why:k,n:cnt[k]};}).sort(function(a,b){return b.n-a.n;});
+  return out;}
+function $f(n){n=Number(n)||0;return "$"+(Math.abs(n)>=100?Math.round(n).toLocaleString("en-US"):n.toFixed(2));}
+function pc(a,b){return b?Math.round(a/b*100)+"%":"–";}
+function metricsMd(){
+  var M=metrics(),h="## Last 30 days ("+day(M.from)+" – "+day(M.to)+")\n";
+  var g=M.g;
+  h+="- Google Ads: "+(g.synced?$f(g.spend)+" spent, "+Math.round(g.clk)+" clicks, "+g.leads+" leads in the portal"+(g.leads?", "+$f(g.spend/g.leads)+" per lead":"")+", "+g.sold+" sold"+(g.sold?", "+$f(g.spend/g.sold)+" per sale":""):"no Google Ads sync yet")+"\n";
+  var paidSp=0,paidL=0,paidS=0;M.rows.forEach(function(r){if(r.spend>0){paidSp+=r.spend;paidL+=r.leads;paidS+=r.sold;}});
+  h+="- All paid ads: "+$f(paidSp)+" spent, "+paidL+" leads"+(paidL?", "+$f(paidSp/paidL)+" per lead":"")+", "+paidS+" sold\n\n";
+  h+="| Source | Spend | Leads | Cost per lead | Sold | Close rate |\n|---|---|---|---|---|---|\n";
+  M.rows.forEach(function(r){h+="| "+r.src+" | "+(r.spend?$f(r.spend):"–")+" | "+r.leads+" | "+(r.spend&&r.leads?$f(r.spend/r.leads):"–")+" | "+r.sold+" | "+pc(r.sold,r.leads)+" |\n";});
+  if(!M.rows.length)h+="| (no leads in the last 30 days) | | | | | |\n";
+  h+="\nClose rate = leads from the last 30 days that are already sold.\n\n";
+  h+="Top lost reasons ("+M.lostTotal+" leads closed out as lost):\n";
+  if(M.lost.length)M.lost.slice(0,6).forEach(function(l){h+="- "+l.why+": "+l.n+" ("+pc(l.n,M.lostTotal)+")\n";});else h+="- none recorded\n";
+  return h;}
+var RULES="## Ground rules\n- VS Health Benefits sells private-market health insurance only: truckers, owner-operators, self-employed, families and small businesses.\n- Never add ACA, Marketplace, subsidy, Medicaid, Medicare or Open Enrollment wording.\n- Not appointed in NJ or PA: leave them out of targeting and copy.\n- For any Google Ads change, follow GOOGLE-ADS-PLAYBOOK.md in the repo.\n- Don't change live public pages, forms or conversion tracking without Bradley's OK.\n";
+function noteMd(n,i){
+  var h="### "+(i!=null?(i+1)+". ":"")+n.title+"\n"+"["+n.priority+" · "+n.category+" · "+n.status+"] posted by "+n.author+", "+day(n.created_at)+" (note id "+n.id+")\n\n"+String(n.body||"").trim()+"\n";
+  var r=(n.replies||[]);if(r.length){h+="\nUpdates so far:\n";r.forEach(function(x){h+="- "+day(x.ts)+" · "+x.author+": "+String(x.text||"").replace(/\n+/g," ").trim()+"\n";});}
+  return h;}
+function claudePrompt(list){
+  var h="# VS Health Benefits: marketing notes for Claude\nFrom Admin → Marketing Notes, "+when(Date.now())+".\n\n"+RULES+"\n"+metricsMd()+"\n";
+  h+="## "+(list.length===1?"Note to work on":"Open notes to work on ("+list.length+")")+"\n\n";
+  list.forEach(function(n,i){h+=noteMd(n,list.length>1?i:null)+"\n";});
+  h+="## What I need from you\nFor each note: make the fix or tell me exactly what you need from me. Then give me a one-line update to post on the note in Admin → Marketing Notes and say whether it's Done or still In Progress.\n";
+  return h;}
+function grokSummary(){
+  var since=Date.now()-14*D,arr=sorted();
+  var done=arr.filter(function(n){return n.status==="Done"&&(Number(n.done_at)||n.updated_at)>=since;}).sort(function(a,b){return (b.done_at||b.updated_at)-(a.done_at||a.updated_at);});
+  var prog=arr.filter(function(n){return n.status==="In Progress";});
+  var open=arr.filter(function(n){return n.status==="Open";});
+  var h="# VS Health Benefits: changes since your last audit (last 14 days)\nFrom Admin → Marketing Notes, "+when(Date.now())+".\n\n"+RULES+"\n";
+  function blk(n){var r=(n.replies||[]).filter(function(x){return !x.sys;}),last=r[r.length-1];
+    return "- **"+n.title+"** ["+n.category+", "+n.priority+"] "+(n.status==="Done"?"done "+day(n.done_at||n.updated_at):"in progress")+(last?". Latest update ("+last.author+", "+day(last.ts)+"): "+String(last.text||"").replace(/\n+/g," ").trim():"")+" (note id "+n.id+")\n";}
+  h+="## Done ("+done.length+")\n"+(done.length?done.map(blk).join(""):"- nothing marked done yet\n");
+  h+="\n## In progress ("+prog.length+")\n"+(prog.length?prog.map(blk).join(""):"- none\n");
+  h+="\n## Still open ("+open.length+")\n"+(open.length?open.map(function(n){return "- "+n.title+" ["+n.category+", "+n.priority+"] (note id "+n.id+")\n";}).join(""):"- none\n");
+  h+="\n"+metricsMd()+"\n## Next audit\nCheck whether the Done items moved the numbers above. Don't repeat items that are Done or In Progress; add new findings as new notes in Admin → Marketing Notes.\n";
+  return h;}
+function copy(text,what){
+  st.out={what:what,text:text,copied:false};
+  var done=function(ok){st.out.copied=ok;render(true);var t=document.querySelector("#vmn .out textarea");if(t&&!ok){t.focus();t.select();}};
+  try{if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(function(){done(true);},function(){done(false);});else done(false);}catch(e){done(false);}
+}
+
+/* ───── page ───── */
+function sorted(){return notes().slice().sort(function(a,b){return ((PRANK[a.priority]!=null?PRANK[a.priority]:3)-(PRANK[b.priority]!=null?PRANK[b.priority]:3))||((b.created_at||0)-(a.created_at||0));});}
+function shown(){return sorted().filter(function(n){return (st.status==="All"||n.status===st.status)&&(st.cat==="All"||n.category===st.cat);});}
+function noteHtml(n){
+  var long=String(n.body||"").length>700||String(n.body||"").split("\n").length>14,clip=long&&!st.open[n.id];
+  var r=n.replies||[];
+  var h='<article class="note p-'+esc(n.priority)+' s-'+esc(String(n.status).replace(/\s/g,""))+(clip?" clip":"")+'" data-id="'+esc(n.id)+'" aria-label="'+esc(n.title)+'">'+
+    '<div class="nh"><h4>'+esc(n.title)+'</h4>'+
+    '<label class="stsel">Status <select data-st aria-label="Status for '+esc(n.title)+'">'+opt(STS,n.status)+'</select></label></div>'+
+    '<div class="chips"><span class="chip '+esc(n.priority)+'">'+esc(n.priority)+'</span><span class="chip">'+esc(n.category)+'</span><span class="chip '+esc(String(n.status).replace(/\s/g,""))+'">'+esc(n.status)+'</span></div>'+
+    '<div class="meta">Posted by <b>'+esc(n.author)+'</b> · '+esc(when(n.created_at))+(n.updated_at&&n.updated_at-n.created_at>6e4?' · updated '+esc(when(n.updated_at)):'')+'</div>'+
+    '<div class="body">'+md(n.body||"")+'</div>'+(long?'<button type="button" class="more" data-more>'+(clip?"Show all":"Show less")+'</button>':'')+
+    '<div class="acts"><button type="button" class="btn sm" data-cc>Copy for Claude</button>'+
+    (st.del===n.id?'<span style="font-size:13px;font-weight:700;color:#b42318">Delete this note?</span><button type="button" class="btn sm del" data-delyes>Delete</button><button type="button" class="btn sm" data-delno>Keep</button>':'<button type="button" class="btn sm del" data-del>Delete</button>')+'</div>'+
+    '<div class="vmn-th"><h5>Updates ('+r.length+')</h5>'+
+    r.map(function(x){return '<div class="vmn-rp'+(x.sys?" sys":"")+'"><div class="who '+esc(String(x.author).split(" ")[0])+'" aria-hidden="true">'+esc(ini(x.author))+'</div><div class="tx"><small>'+esc(x.author)+' · '+esc(when(x.ts))+'</small>'+(x.sys?esc(x.text):md(x.text))+'</div></div>';}).join("")+
+    '<form class="rf" data-rf><label class="sr" style="position:absolute;left:-9999px" for="rfa-'+esc(n.id)+'">Update by</label><select id="rfa-'+esc(n.id)+'" name="author">'+opt(AUTHORS,me())+'</select>'+
+    '<label style="position:absolute;left:-9999px" for="rft-'+esc(n.id)+'">Update text</label><textarea id="rft-'+esc(n.id)+'" name="text" placeholder="What changed or what was decided…" rows="2"></textarea>'+
+    '<button type="submit" class="btn sm pri">Add update</button></form></div></article>';
+  return h;}
+function render(force){
+  var p=document.getElementById("p-mktnotes");if(!p||!p.classList.contains("active"))return;
+  var all=notes(),sig=JSON.stringify(all)+JSON.stringify(st);
+  if(!force&&sig===lastSig)return;
+  /* don't redraw over something being typed */
+  var ae=document.activeElement;if(!force&&ae&&p.contains(ae)&&/^(TEXTAREA|INPUT|SELECT)$/.test(ae.tagName))return;
+  lastSig=sig;
+  var draft={};p.querySelectorAll("form [name]").forEach(function(i){var f=i.closest("form");var k=(f.getAttribute("data-rf")!=null?"r:"+f.closest(".note").getAttribute("data-id"):"add")+":"+i.name;draft[k]=i.value;});
+  var cnt={Open:0,"In Progress":0,Done:0,All:all.length},hiOpen=0,doneWk=0;
+  all.forEach(function(n){cnt[n.status]=(cnt[n.status]||0)+1;if(n.status==="Open"&&n.priority==="High")hiOpen++;if(n.status==="Done"&&(n.done_at||0)>Date.now()-7*D)doneWk++;});
+  var list=shown();
+  var h='<div id="vmn"><div class="hd"><div><h2>Marketing Notes</h2><p>What needs improving, who\'s on it and what\'s been fixed. Shared by you, Grok Bot and Claude.</p></div><span class="sp"></span>'+
+    '<button type="button" class="btn" data-grok>Copy for Grok Bot</button><button type="button" class="btn pri" data-ccall>Copy all open notes for Claude</button></div>';
+  if(st.msg)h+='<div class="warn" role="alert">'+esc(st.msg)+'</div>';
+  if(st.out)h+='<div class="card out"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px"><h3 style="margin:0">'+esc(st.out.what)+'</h3>'+(st.out.copied?'<span class="ok">✓ Copied. Paste it into '+(/Grok/.test(st.out.what)?"Grok Bot":"Claude")+'.</span>':'<span class="hint" style="margin:0">Select all the text below and copy it.</span>')+'<span class="sp"></span><button type="button" class="btn sm" data-recopy>Copy again</button><button type="button" class="btn sm" data-outx>Close</button></div><textarea readonly aria-label="'+esc(st.out.what)+'">'+esc(st.out.text)+'</textarea></div>';
+  h+='<div class="stats"><div class="stat"><small>Open</small><b>'+cnt.Open+'</b></div><div class="stat hi"><small>High priority open</small><b>'+hiOpen+'</b></div><div class="stat"><small>In progress</small><b>'+cnt["In Progress"]+'</b></div><div class="stat"><small>Done this week</small><b>'+doneWk+'</b></div></div>';
+  h+='<div class="lay"><div><div class="bar"><div class="seg" role="group" aria-label="Filter by status">'+["Open","In Progress","Done","All"].map(function(s){return '<button type="button" data-fs="'+s+'" class="'+(st.status===s?"on":"")+'" aria-pressed="'+(st.status===s)+'">'+s+'<i>'+(cnt[s]||0)+'</i></button>';}).join("")+'</div>'+
+    '<label class="stsel" for="vmn-cat">Category <select id="vmn-cat" data-fc><option'+(st.cat==="All"?" selected":"")+'>All</option>'+opt(CATS,st.cat)+'</select></label></div>';
+  h+='<div class="list">'+(list.length?list.map(noteHtml).join(""):'<div class="empty">'+(all.length?"No notes match these filters.":"No marketing notes yet. Add the first one on the right.")+'</div>')+'</div></div>';
+  h+='<div class="side"><form class="card" id="vmn-add" data-add aria-labelledby="vmn-add-h"><h3 id="vmn-add-h">Add note</h3><p class="sub">A finding, a fix to make, or a prompt for Claude.</p>'+
+    '<div class="fld"><label class="f" for="vmn-title">Title</label><input type="text" id="vmn-title" name="title" maxlength="140" required placeholder="e.g. Cut “cheap health insurance” keyword"></div>'+
+    '<div class="row2"><div class="fld"><label class="f" for="vmn-author">Author</label><select id="vmn-author" name="author">'+opt(AUTHORS,me())+'</select></div>'+
+    '<div class="fld"><label class="f" for="vmn-priority">Priority</label><select id="vmn-priority" name="priority">'+opt(PRI,"Medium")+'</select></div></div>'+
+    '<div class="fld"><label class="f" for="vmn-category">Category</label><select id="vmn-category" name="category">'+opt(CATS,"Google Ads")+'</select></div>'+
+    '<div class="fld"><label class="f" for="vmn-body">Details</label><textarea id="vmn-body" name="body" rows="8" required placeholder="What you found, why it matters, and what to change. Lists with - and **bold** work."></textarea></div>'+
+    '<button type="submit" class="btn pri" style="width:100%;justify-content:center">Submit note</button><div class="hint">Notes are saved to your portal and show on every device.</div></form></div></div></div>';
+  p.innerHTML=h;
+  Object.keys(draft).forEach(function(k){var parts=k.split(":"),el=null;if(parts[0]==="add")el=p.querySelector('#vmn-add [name="'+parts[1]+'"]');else{var nt=p.querySelector('.note[data-id="'+parts[1]+'"] form [name="'+parts[2]+'"]');el=nt;}if(el&&draft[k]&&el.tagName!=="SELECT")el.value=draft[k];});
+  wire(p);}
+function wire(p){
+  p.querySelectorAll("[data-fs]").forEach(function(b){b.onclick=function(){st.status=b.getAttribute("data-fs");lsSet("vmn_status",st.status);render(true);};});
+  var fc=p.querySelector("[data-fc]");if(fc)fc.onchange=function(){st.cat=fc.value;render(true);};
+  var add=p.querySelector("[data-add]");if(add)add.onsubmit=function(e){e.preventDefault();
+    var f=add.elements,t=String(f.title.value||"").trim(),b=String(f.body.value||"").trim();if(!t||!b){(t?f.body:f.title).focus();return;}
+    var now=Date.now(),n={id:uid(),created_at:now,updated_at:now,title:t.slice(0,140),author:f.author.value,category:f.category.value,priority:f.priority.value,status:"Open",body:b.slice(0,20000),replies:[]};
+    lsSet("vmn_author",f.author.value);var arr=notes();arr.push(n);if(save(arr)){st.msg="";if(st.status!=="Open"&&st.status!=="All")st.status="Open";if(st.cat!=="All"&&st.cat!==n.category)st.cat="All";add.reset();render(true);
+      var el=document.querySelector('#vmn .note[data-id="'+n.id+'"]');if(el)el.scrollIntoView({block:"center",behavior:"smooth"});}};
+  p.querySelectorAll(".note").forEach(function(el){var id=el.getAttribute("data-id");
+    var s=el.querySelector("[data-st]");if(s)s.onchange=function(){var to=s.value;update(id,function(n){var from=n.status;if(from===to)return;n.status=to;if(to==="Done")n.done_at=Date.now();else delete n.done_at;
+      var who=(el.querySelector("form [name=author]")||{}).value||me();
+      (n.replies=n.replies||[]).push({id:uid(),ts:Date.now(),author:who,text:"Status changed from "+from+" to "+to+".",sys:true});});};
+    var mo=el.querySelector("[data-more]");if(mo)mo.onclick=function(){st.open[id]=!st.open[id];render(true);};
+    var cc=el.querySelector("[data-cc]");if(cc)cc.onclick=function(){var n=notes().filter(function(x){return x.id===id;})[0];if(n)copy(claudePrompt([n]),"Copied for Claude: "+n.title);};
+    var d=el.querySelector("[data-del]");if(d)d.onclick=function(){st.del=id;render(true);};
+    var dn=el.querySelector("[data-delno]");if(dn)dn.onclick=function(){st.del=null;render(true);};
+    var dy=el.querySelector("[data-delyes]");if(dy)dy.onclick=function(){st.del=null;var arr=notes().filter(function(x){return x.id!==id;});if(save(arr))render(true);};
+    var rf=el.querySelector("[data-rf]");if(rf){rf.onsubmit=function(e){e.preventDefault();var t=String(rf.elements.text.value||"").trim();if(!t){rf.elements.text.focus();return;}var a=rf.elements.author.value;lsSet("vmn_author",a);
+      update(id,function(n){(n.replies=n.replies||[]).push({id:uid(),ts:Date.now(),author:a,text:t.slice(0,8000)});});};
+      rf.elements.text.addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();rf.requestSubmit?rf.requestSubmit():rf.onsubmit(e);}});}
+  });
+  var all=p.querySelector("[data-ccall]");if(all)all.onclick=function(){var list=sorted().filter(function(n){return n.status==="Open"||n.status==="In Progress";});copy(claudePrompt(list),"Copied for Claude: "+list.length+" open note"+(list.length===1?"":"s")+" + last 30 days");};
+  var gk=p.querySelector("[data-grok]");if(gk)gk.onclick=function(){copy(grokSummary(),"Copied for Grok Bot: recent changes");};
+  var rc=p.querySelector("[data-recopy]");if(rc)rc.onclick=function(){copy(st.out.text,st.out.what);};
+  var ox=p.querySelector("[data-outx]");if(ox)ox.onclick=function(){st.out=null;render(true);};
+}
+
+/* ───── tab + menu item ───── */
+function ensurePanel(){
+  var main=document.getElementById("main-content");if(!main)return null;
+  var p=document.getElementById("p-mktnotes");
+  if(!p){p=document.createElement("div");p.id="p-mktnotes";p.className="panel";main.appendChild(p);try{A().addTab("mktnotes","Marketing Notes");}catch(e){}
+    new MutationObserver(function(){if(p.classList.contains("active"))render(true);}).observe(p,{attributes:true,attributeFilter:["class"]});}
+  return p;}
+function ensureNav(){
+  var ref=document.querySelector('.sidebar-nav-item[data-tab="ads"]')||document.querySelector('.sidebar-nav-item[data-tab="marketing"]');if(!ref)return;
+  var b=document.querySelector('.sidebar-nav-item[data-tab="mktnotes"]');
+  if(!b){b=document.createElement("button");b.type="button";b.className="sidebar-nav-item";b.setAttribute("data-tab","mktnotes");
+    b.innerHTML='<span class="sni-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span><span class="sni-label">Marketing Notes</span><span class="sni-badge" id="b-mn" style="display:none">0</span>';
+    b.addEventListener("click",function(){ensurePanel();try{A().go("mktnotes");}catch(e){}render(true);window.scrollTo({top:0});});
+    ref.parentNode.insertBefore(b,ref.nextSibling);}
+  var n=notes().filter(function(x){return x.status==="Open";}).length,x=document.getElementById("b-mn");
+  if(x){var t=String(n);if(x.textContent!==t)x.textContent=t;var d=n?"":"none";if(x.style.display!==d)x.style.display=d;}}
+function start(){
+  if(!A()||!A().mknotes||!document.getElementById("main-content")||!document.querySelector('.sidebar-nav-item[data-tab="ads"],.sidebar-nav-item[data-tab="marketing"]')){setTimeout(start,300);return;}
+  st.status=lsGet("vmn_status","Open");if(["Open","In Progress","Done","All"].indexOf(st.status)<0)st.status="Open";
+  ensurePanel();ensureNav();
+  setInterval(function(){ensureNav();render(false);},2000);
+  window.vsMarketingNotes={render:function(){render(true);},go:function(){ensurePanel();try{A().go("mktnotes");}catch(e){}render(true);}};
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+</script>
+<!-- ═══════════════ /VS MARKETING NOTES ═══════════════ -->
 
 <script>
 /* 2026-12-18 SCROLL GUARD: pop-ups freeze page scrolling while they're open. If scrolling is still
