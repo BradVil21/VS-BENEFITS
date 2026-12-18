@@ -21799,29 +21799,38 @@ function undoAll(){
 function download(){var bk=backup();if(!bk)return;var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(bk,null,1)],{type:"application/json"}));
   a.download="notes-backup-"+new Date(bk.at).toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);}
 
-/* ── the Dashboard card ── */
+/* ── the Dashboard card (2026-12-18 v2): only shows up when saved notes actually look messy.
+   After a cleanup it says so for a few seconds (with Undo) and then goes away. ── */
+var mc={sig:"",n:0,at:0},justDone=null,doneT=0;
+function messy(){
+  var L=[],B=[];try{L=A().getLeads()||[];B=A().biz.get()||[];}catch(e){}
+  var sig=L.length+":"+B.length+":"+L.concat(B).reduce(function(s,r){return s+(Number(r&&r.updated)||0)%100000+String(r&&r.notes||"").length;},0);
+  if(sig===mc.sig&&Date.now()-mc.at<120000)return mc.n;
+  var n=0;L.concat(B).forEach(function(r){if(!r)return;
+    if(typeof r.notes==="string"&&r.notes.trim()&&cleanNotes(r.notes)!==r.notes.trim())n++;
+    else if(typeof r.quoteNote==="string"&&r.quoteNote.trim()&&tidy(r.quoteNote.trim())!==r.quoteNote)n++;});
+  mc={sig:sig,n:n,at:Date.now()};return n;}
 function card(){
   var p=document.getElementById("p-dashboard");if(!p||!p.classList.contains("active")||!A())return;
   var c=document.getElementById("vncu");
-  var bk=backup(),done=0;try{done=Number(localStorage.getItem(DONE))||0;}catch(e){}
-  var recent=bk&&Date.now()-bk.at<7*864e5;
-  if(done&&!recent){if(c)c.remove();return;}
-  var key=(done?"d":"n")+(recent?"r":"");if(c&&c.__k===key)return;
+  if(justDone){
+    if(!c){c=document.createElement("div");c.id="vncu";var h0=document.getElementById("vdb")||p;h0.insertBefore(c,h0.firstChild);}
+    if(c.__k==="done")return;c.__k="done";
+    c.innerHTML='<div><b>✓ '+(justDone.undone?justDone.undone+" notes put back the way they were":justDone.touched+" notes cleaned up")+'</b><p>'+(justDone.undone?"":"New notes get cleaned up as you type, so this card only comes back if saved notes start looking messy again.")+'</p></div><span class="sp"></span>'+(justDone.undone?'':'<button type="button" data-undo>Undo</button>')+'<button type="button" data-ok aria-label="Close">Done</button>';
+    var u=c.querySelector("[data-undo]");if(u)u.onclick=function(){var n=undoAll();mc.sig="";justDone={undone:n};c.__k="";clearTimeout(doneT);doneT=setTimeout(close,4000);card();};
+    c.querySelector("[data-ok]").onclick=close;return;}
+  var n=messy();
+  if(n<3){if(c)c.remove();return;}
+  var key="m"+n;if(c&&c.__k===key)return;
   if(!c){c=document.createElement("div");c.id="vncu";var host=document.getElementById("vdb")||p;host.insertBefore(c,host.firstChild);}
   c.__k=key;
-  if(done&&recent){var cnt=Object.keys(bk.leads).length+Object.keys(bk.biz).length;
-    c.innerHTML='<div><b>✨ Your notes are cleaned up</b><p>'+cnt+' leads and businesses were tidied on '+esc(new Date(bk.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}))+'. New notes get tidied as you type. Not happy with it? Undo puts every note back.</p></div><span class="sp"></span><button type="button" data-dl>Download backup</button><button type="button" data-undo>Undo</button><button type="button" data-hide>Hide</button>';
-  }else{
-    c.innerHTML='<div><b>✨ Clean up all your saved notes</b><p>Tidies every note on your people and business leads in one click: capital letters, periods, spelled-out shorthand, phone numbers, times, money, and bullet lists. Dates stay and nothing is deleted. Auto-captured details (Source, Landed on, DOB…) are kept word for word. You can undo it for 7 days.</p></div><span class="sp"></span><button type="button" class="pri" data-go>Clean up all notes</button>';
-  }
-  var g=c.querySelector("[data-go]");if(g)g.onclick=function(){g.textContent="Cleaning…";setTimeout(function(){var r=cleanAll();
-    if(r.err){c.querySelector("p").textContent=r.err;g.textContent="Clean up all notes";return;}
-    if(!r.touched){c.querySelector("p").textContent="All "+r.n+" notes already look neat. Nothing to change.";g.remove();try{localStorage.setItem(DONE,String(Date.now()));}catch(e){}return;}
-    c.__k="";card();},30);};
-  var u=c.querySelector("[data-undo]");if(u)u.onclick=function(){if(!confirm("Put every note back the way it was before the cleanup?"))return;var n=undoAll();c.__k="";card();c.querySelector("p").textContent="Undone: "+n+" notes put back.";};
-  var d=c.querySelector("[data-dl]");if(d)d.onclick=download;
-  var h=c.querySelector("[data-hide]");if(h)h.onclick=function(){c.remove();try{localStorage.setItem(BK,JSON.stringify(Object.assign(backup()||{},{at:0})));}catch(e){}};
+  c.innerHTML='<div><b>✨ '+n+' saved notes look messy</b><p>One click tidies them: capital letters, periods, spelled-out shorthand, phone numbers, times, money and bullet lists. Dates and auto-captured details stay word for word, nothing is deleted, and you can undo it.</p></div><span class="sp"></span><button type="button" class="pri" data-go>Clean up notes</button>';
+  var g=c.querySelector("[data-go]");g.onclick=function(){g.textContent="Cleaning…";setTimeout(function(){var r=cleanAll();
+    if(r.err){c.querySelector("p").textContent=r.err;g.textContent="Clean up notes";return;}
+    mc.sig="";justDone={touched:r.touched};c.__k="";clearTimeout(doneT);doneT=setTimeout(close,10000);card();},30);};
 }
+function close(){justDone=null;clearTimeout(doneT);var c=document.getElementById("vncu");if(c)c.remove();}
+window.vsNotesUndo=function(){var n=undoAll();mc.sig="";return n;};
 setInterval(card,1500);
 })();
 </script>
