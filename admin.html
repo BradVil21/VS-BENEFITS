@@ -18801,6 +18801,10 @@ var tm=0;new MutationObserver(function(){clearTimeout(tm);tm=setTimeout(deco,50)
 #vtk-page .vtk-row.dn .tt{color:#9ca3af;text-decoration:line-through}
 #vtk-page .vtk-row .ic{all:unset;cursor:pointer;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#9ca3af;font-size:14px}
 #vtk-page .vtk-row .ic:hover{background:#f3f4f6;color:#374151}
+/* 2026-12-18: View profile button on tasks that name a lead or business */
+#vtk-page .vtk-prof{all:unset;cursor:pointer;flex:none;font-size:12.5px;font-weight:600;color:#1d4ed8;background:#eff6ff;border:1px solid #dbeafe;border-radius:999px;padding:4px 10px;white-space:nowrap}
+#vtk-page .vtk-prof:hover{background:#dbeafe}
+#vtk-page .vtk-prof:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 #vtk-page .vtk-row .num{font-size:12px;color:#9ca3af;width:18px;text-align:right}
 #vtk-page .vtk-row input.ed{flex:1;font:inherit;font-size:14px;padding:6px 8px;border:1px solid #2563eb;border-radius:8px}
 #vtk-page .banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;margin:0 0 16px;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;font-size:13.5px;color:#92400e}
@@ -18944,6 +18948,31 @@ function add(title,due,time){title=String(title||"").trim();if(!title)return fal
 function del(id){update(id,function(t){t.deleted=Date.now();});toast("Task deleted");}
 function doNext(id){update(id,function(t){t.pin=Date.now();t.snoozeUntil=0;});}
 
+/* ══════════ TASK → PROFILE MATCH (2026-12-18) ══════════
+   If a task's title names an individual lead (first + last name), a business (company name)
+   or a business contact, show a "View profile" button that opens that record. */
+var STRIP=/\b(llc|l l c|inc|corp|corporation|co|company|group|pllc|pa|ltd|the)\b/g;
+function norm(x){return " "+String(x||"").toLowerCase().replace(/[’']s\b/g,"").replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()+" ";}
+function profIndex(){
+  var ix=[],A0=A();if(!A0)return ix;
+  try{(A0.getLeads()||[]).forEach(function(r){var f=String(r.firstName||"").trim(),l=String(r.lastName||"").trim();
+    var full=(f&&l)?f+" "+l:(String(r.name||"").trim().split(/\s+/).length>1?r.name:"");
+    if(full){var n=norm(full);if(n.length>6)ix.push({n:n,k:"lead",id:r.id,nm:full.trim(),u:Number(r.updated)||Number(r.created)||0});}});}catch(e){}
+  try{(A0.biz.get()||[]).forEach(function(b){var u=Number(b.updated)||Number(b.created)||0;
+    if(b.company){var c=norm(String(b.company).toLowerCase().replace(STRIP," "));if(c.replace(/ /g,"").length>=4)ix.push({n:c,k:"biz",id:b.id,nm:String(b.company).trim(),u:u+1});}
+    var ct=String(b.contact||"").trim();if(ct.split(/\s+/).length>1){var n=norm(ct);if(n.length>6)ix.push({n:n,k:"biz",id:b.id,nm:b.company||ct,u:u});}});}catch(e){}
+  return ix;
+}
+function profFor(t,ix){
+  if(t.leadId)return {k:"lead",id:t.leadId,nm:""};if(t.bizId)return {k:"biz",id:t.bizId,nm:""};
+  var tt=norm(t.title),tb=norm(String(t.title||"").toLowerCase().replace(STRIP," ")),best=null;
+  ix.forEach(function(e){var hit=(e.k==="biz"?tb:tt).indexOf(e.n)>=0||tt.indexOf(e.n)>=0;
+    if(hit&&(!best||e.n.length>best.n.length||(e.n.length===best.n.length&&e.u>best.u)))best=e;});
+  return best;
+}
+function profBtn(p){if(!p)return "";return '<button type="button" class="vtk-prof" data-prof="'+esc(p.k)+'" data-prof-id="'+esc(p.id)+'" title="Open '+esc(p.nm||"this")+(p.k==="biz"?" (business)":"")+' profile">View profile</button>';}
+function openProf(k,id){try{if(k==="biz")A().biz.open(id);else A().openLead(id);}catch(e){toast("Couldn't open that profile");}}
+
 /* ══════════ TASKS PAGE ══════════ */
 var showDone=false,editing=null;
 function laterMenu(id){return '<span class="later"><button type="button" class="vh-btn" data-later-tg>Later ▾</button><span class="mn"><button type="button" data-later="hour" data-id="'+esc(id)+'">In an hour</button><button type="button" data-later="tomorrow" data-id="'+esc(id)+'">Tomorrow</button><button type="button" data-later="week" data-id="'+esc(id)+'">Next week</button><button type="button" data-later="bottom" data-id="'+esc(id)+'">Move down the list</button></span></span>';}
@@ -18953,18 +18982,18 @@ function renderPage(){
   if(!p.classList.contains("vtk-on"))p.classList.add("vtk-on");
   var box=document.getElementById("vtk-page");if(!box){box=document.createElement("div");box.id="vtk-page";box.className="vh";p.insertBefore(box,p.firstChild);}
   var keepT=box.querySelector(".add .t"),tv=keepT?keepT.value:"",focus=keepT&&document.activeElement===keepT;
-  var q=queue(),first=q[0],rest=q.slice(1),nowN=nowList().length;
+  var q=queue(),first=q[0],rest=q.slice(1),nowN=nowList().length,pix=profIndex();
   var done=all().filter(function(t){return !t.deleted&&t.status==="completed";}).sort(function(a,b){return (b.doneAt||0)-(a.doneAt||0);}).slice(0,25);
   var rm=roadmapOpen(),rmHide=localStorage.getItem("vtk_rm_keep")==="1";
   var h='<div class="vh-head"><div><h1>Tasks</h1><p>'+(q.length?nowN+" to do now"+(q.length>nowN?" · "+(q.length-nowN)+" scheduled later":""):"Add what you need to get done. Work them one at a time.")+'</p></div></div>'+
     '<div class="vh-card add"><input class="t" type="text" placeholder="Add a task, e.g. Send Coastal HVAC the proposal" aria-label="New task" value="'+esc(tv)+'"><input class="d" type="date" aria-label="Due date (optional)" title="Due date (optional)"><input class="h" type="time" aria-label="Reminder time (optional)" title="Reminder time (optional)"><button type="button" class="vh-btn pri" data-add>Add task</button></div>'+
     (rm.length>2&&!rmHide?'<div class="banner"><span>'+rm.length+' tasks from your old growth roadmap ("Wk 1 · …", "Phase 2 · …") are on this list.</span><button type="button" class="vh-btn sm" data-rm-archive>Clear them off</button><button type="button" class="vh-btn sm" data-rm-keep>Keep them</button></div>':"")+
     (first?'<div class="vh-card next" data-id="'+esc(first.id)+'"><div class="lab">Up next</div><h2>'+esc(first.title)+'</h2><div class="meta">'+dueChip(first)+(rest.length?'<span>'+rest.length+' more after this</span>':'<span>Last one</span>')+'</div>'+
-      '<div class="acts"><button type="button" class="vh-btn pri" data-done="'+esc(first.id)+'">✓ Done</button>'+laterMenu(first.id)+'<button type="button" class="vh-btn" data-edit="'+esc(first.id)+'">Edit</button><button type="button" class="vh-btn" data-del="'+esc(first.id)+'">Delete</button></div></div>':
+      '<div class="acts"><button type="button" class="vh-btn pri" data-done="'+esc(first.id)+'">✓ Done</button>'+laterMenu(first.id)+'<button type="button" class="vh-btn" data-edit="'+esc(first.id)+'">Edit</button>'+profBtn(profFor(first,pix))+'<button type="button" class="vh-btn" data-del="'+esc(first.id)+'">Delete</button></div></div>':
       '<div class="vh-card done-all"><b>🎉</b><strong>Nothing left to do</strong><span style="color:#6b7280;font-size:13.5px">Add a task above whenever something comes up.</span></div>')+
     (rest.length?'<div class="vh-card"><h3>Then <span class="c">'+rest.length+'</span></h3>'+rest.map(function(t,i){
       return '<div class="vtk-row" style="animation-delay:'+Math.min(i,10)*20+'ms" data-id="'+esc(t.id)+'"><span class="num">'+(i+2)+'</span><button type="button" class="ck" data-done="'+esc(t.id)+'" aria-label="Mark done"></button>'+
-        (editing===t.id?'<input class="ed" value="'+esc(t.title)+'" aria-label="Edit task">':'<span class="tt">'+esc(t.title)+'</span>')+dueChip(t)+
+        (editing===t.id?'<input class="ed" value="'+esc(t.title)+'" aria-label="Edit task">':'<span class="tt">'+esc(t.title)+'</span>')+profBtn(profFor(t,pix))+dueChip(t)+
         '<button type="button" class="ic" data-next="'+esc(t.id)+'" title="Do this next">↑</button><button type="button" class="ic" data-edit="'+esc(t.id)+'" title="Edit">✎</button><button type="button" class="ic" data-del="'+esc(t.id)+'" title="Delete">✕</button></div>';}).join("")+'</div>':"")+
     (done.length?'<details'+(showDone?" open":"")+'><summary>Completed ('+done.length+')</summary><div class="vh-card">'+done.map(function(t){return '<div class="vtk-row dn" data-id="'+esc(t.id)+'"><button type="button" class="ck on" data-undo="'+esc(t.id)+'" aria-label="Mark not done">✓</button><span class="tt">'+esc(t.title)+'</span><button type="button" class="ic" data-del="'+esc(t.id)+'" title="Delete">✕</button></div>';}).join("")+'</div></details>':"");
   box.innerHTML=h;
@@ -18988,6 +19017,7 @@ function wirePage(box){
     if(card){card.classList.add("out");setTimeout(function(){complete(id);},220);}else{b.classList.add("on");b.textContent="✓";setTimeout(function(){complete(id);},180);}};});
   box.querySelectorAll("[data-undo]").forEach(function(b){b.onclick=function(){showDone=true;undo(b.getAttribute("data-undo"));};});
   box.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){del(b.getAttribute("data-del"));};});
+  box.querySelectorAll("[data-prof]").forEach(function(b){b.onclick=function(){openProf(b.getAttribute("data-prof"),b.getAttribute("data-prof-id"));};});
   box.querySelectorAll("[data-next]").forEach(function(b){b.onclick=function(){doNext(b.getAttribute("data-next"));toast("Moved to Up next");};});
   box.querySelectorAll("[data-edit]").forEach(function(b){b.onclick=function(){editing=b.getAttribute("data-edit");renderPage();};});
   var ed=box.querySelector("input.ed");
