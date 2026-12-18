@@ -13734,7 +13734,7 @@ try{(function(){
     }
     /* notes: quick add + the latest three */
     var nHtml='<div class="pvx-add"><input class="pvx-in" data-pvx-note placeholder="Add a note…"><button type="button" class="pvx-btn" data-pvx-addnote>Add</button></div>'
-      +(notes.length?notes.slice(0,3).map(function(n){var m=/^\[([^\]]+)\]\s*([\s\S]*)$/.exec(n),tx=m?m[2]:n;return '<div class="pvx-note">'+(m?'<b>'+esc(m[1])+'</b>':'')+esc(tx.length>400?tx.slice(0,397)+"…":tx)+'</div>';}).join(""):'<div class="pvx-note pvx-empty">No notes yet.</div>')
+      +(notes.length?notes.slice(0,3).map(function(n){var m=/^\[([^\]]+)\]\s*([\s\S]*)$/.exec(n),tx=m?m[2]:n;var t2=tx.length>400?tx.slice(0,397)+"…":tx;return '<div class="pvx-note">'+(m?'<b>'+esc(m[1])+'</b>':'')+(window.vsNoteNeat?window.vsNoteNeat(t2):esc(t2))+'</div>';}).join(""):'<div class="pvx-note pvx-empty">No notes yet.</div>')
       +'<button type="button" class="pv-lnk" data-pv-notes style="margin-top:6px">'+(notes.length>3?"All "+notes.length+" notes":"Open notes")+'</button>';
     var tags=biz?chip(srcLabel(r.source))+chip(r.niche)+chip(r.state):chip(srcLabel(r.source))+chip(r.state)+(r.reworkedAt?chip("Reworked"):"");
     try{var aref=String((r.attribution&&r.attribution.ref)||"").toLowerCase().replace(/[^a-z0-9-]/g,"");if(aref){var cr=(typeof window.vsAffList==="function"?window.vsAffList():[]).filter(function(x){return String(x.code||"").toLowerCase()===aref;})[0];tags='<span class="pv-chip" style="background:#ede9fe;color:#5b21b6">&#127909; Creator: '+esc(cr?tc(((cr.firstName||"")+" "+(cr.lastName||"")).trim())||aref:aref)+'</span>'+tags;}}catch(e){}
@@ -13811,7 +13811,7 @@ try{(function(){
   function openNotes(kind,id,back){
     var r=rec(kind,id);if(!r)return;closeAll();
     var name=kind==="biz"?(tc(r.company)||"(no company)"):tc(czName(r));
-    var list=noteEntries(r).map(function(n){var m=/^\[([^\]]+)\]\s*([\s\S]*)$/.exec(n);return '<div class="nt-item">'+(m?'<span class="nt-when">'+esc(m[1])+'</span><div>'+esc(m[2]).replace(/\n/g,"<br>")+'</div>':'<div>'+esc(n).replace(/\n/g,"<br>")+'</div>')+'</div>';}).join("");
+    var list=noteEntries(r).map(function(n){var m=/^\[([^\]]+)\]\s*([\s\S]*)$/.exec(n);var H=window.vsNoteNeat;return '<div class="nt-item">'+(m?'<span class="nt-when">'+esc(m[1])+'</span>'+(H?H(m[2]):'<div>'+esc(m[2]).replace(/\n/g,"<br>")+'</div>'):(H?H(n):'<div>'+esc(n).replace(/\n/g,"<br>")+'</div>'))+'</div>';}).join("");
     var ov=document.createElement("div");ov.className="pv-ov";ov.id="pv-ov";
     ov.innerHTML='<div class="pv nt" role="dialog" aria-label="Notes for '+esc(name)+'">'
       +'<div class="pv-hd"><div class="pv-ttl"><div class="pv-nmrow">'+(back?'<button type="button" class="nt-back" data-nt-back title="Back">‹</button>':'')+'<span class="nt-ic">'+I.note+'</span><h3>Notes</h3></div><p>'+esc(name)+'</p></div>'
@@ -19965,7 +19965,7 @@ html body #pv-ov .pv.vcc .pv-body,html body #pv-ov .pv.vcc .pv-ft{display:none!i
     /* latest note */
     var ns=notesOf(r),last=ns[0]||"",m=/^\[([^\]]+)\]\s*([\s\S]*)$/.exec(last);
     h+='<div class="vcc-card"><h5>'+IC.note+'Notes<button type="button" class="lk" data-vcc-go="notes">'+(ns.length?"All notes ("+ns.length+")":"Add a note")+' →</button></h5>'
-      +(last?'<div class="vcc-note">'+(m?'<small>'+esc(m[1])+'</small>'+esc(m[2].length>420?m[2].slice(0,417)+"…":m[2]):esc(last.length>420?last.slice(0,417)+"…":last))+'</div>':'<div class="vcc-empty">No notes yet.</div>')+'</div>';
+      +(last?'<div class="vcc-note">'+(function(H){var a=m?(m[2].length>420?m[2].slice(0,417)+"…":m[2]):(last.length>420?last.slice(0,417)+"…":last);return (m?'<small>'+esc(m[1])+'</small>':'')+(H?H(a):esc(a));})(window.vsNoteNeat)+'</div>':'<div class="vcc-empty">No notes yet.</div>')+'</div>';
     return h;
   }
   function activity(kind,r){
@@ -21282,7 +21282,7 @@ var NEAT=(function(){
     [/\bw\/o\b/gi,"without"],[/\bw\/(?=\s|$)/gi,"with"],[/\bb\/c\b/gi,"because"],[/\bbc\b(?=\s+(?:he|she|they|we|i|it|his|her|of)\b)/gi,"because"],
     [/\bf\/u\b/gi,"follow up"],[/\bfu\b(?=\s+(?:on|in|next|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b)/gi,"follow up"],
     [/\blvm\b/gi,"left voicemail"],[/\bvm\b/gi,"voicemail"],[/\bcb\b/gi,"call back"],[/\bappt\b/gi,"appointment"],[/\bappts\b/gi,"appointments"],
-    [/\bpls\b|\bplz\b/gi,"please"],[/\bthx\b/gi,"thanks"],[/\bmsg\b/gi,"message"],[/\bdr\b\.?(?=\s+(?:is|was|said|says|has|had|will|wants|wanted|office|visit|appointment|appt|appts|note|told)\b)/gi,"doctor"],[/\bdrs\b/gi,"doctors"],
+    [/\bpls\b|\bplz\b/gi,"please"],[/\btmrw\b|\btmr\b|\btmw\b/gi,"tomorrow"],[/\bthx\b/gi,"thanks"],[/\bmsg\b/gi,"message"],[/\bdr\b\.?(?=\s+(?:is|was|said|says|has|had|will|wants|wanted|office|visit|appointment|appt|appts|note|told)\b)/gi,"doctor"],[/\bdrs\b/gi,"doctors"],
     [/\bded\b/gi,"deductible"],[/\boop\b/gi,"out-of-pocket"],[/\bmo\b(?=[\s.,;]|$)/gi,"month"],[/\bmos\b/gi,"months"],[/\byr\b/gi,"year"],[/\byrs\b/gi,"years"],
     [/\bhh\b/gi,"household"],[/\bemp\b/gi,"employee"],[/\bemps\b/gi,"employees"]];
   var CAPS=["ppo","hmo","epo","aca","hsa","fsa","cobra","otr","cdl","dob","ssn","uhc","bcbs","ichra","qsehra","sep","oep","id","dot","ein","llc","fl","ga","tx","oh","ky","md","mo","nc","sc","ny","nj","ca","rx","pcp","er","ssi","irs","ghl","usha","sms","faq","asap","eta","w2","1099"];
@@ -21312,7 +21312,7 @@ var NEAT=(function(){
     s=s.replace(/\b(\d{1,2})(?::(\d{2}))?\s?(a|p)\.?\s?m?\.?(?=[\s,.;!?)]|$)/gi,function(m,h,mi,ap){if(+h>12||+h<1)return m;return h+(mi?":"+mi:"")+" "+ap.toUpperCase()+"M";});
     /* money: "$ 150" → "$150", "150$" → "$150", "$2500" → "$2,500" */
     s=s.replace(/\$\s+(\d)/g,"$$$1").replace(/\b(\d[\d,]*(?:\.\d{1,2})?)\$/g,"$$$1");
-    s=s.replace(/\$(\d{4,})(?![\d,])/g,function(m,n){return "$"+Number(n).toLocaleString("en-US");});
+    s=s.replace(/\$(\d{4,})(?!\d|,\d)/g,function(m,n){return "$"+Number(n).toLocaleString("en-US");});
     s=s.replace(/\$([\d,.]+)\s?\/\s?mo(?:nth)?\b/gi,"$$$1/month");
     return s;
   }
@@ -21364,11 +21364,11 @@ var NEAT=(function(){
 })();
 
 
-var SEL="#l-notes,#a-notes,#ea-notes,#pl-notes,#rp-notes,#r-notes,#fud-note,#cz_notes,#note-text,#bz_notes,#vcb-note,#vfs-n,#vsn-t,[data-nt-in],#csd textarea.nt,#csn-nt,textarea[data-neat]";
+var SEL="input[data-pvx-note],#l-notes,#a-notes,#ea-notes,#pl-notes,#rp-notes,#r-notes,#fud-note,#cz_notes,#note-text,#bz_notes,#vcb-note,#vfs-n,#vsn-t,[data-nt-in],#csd textarea.nt,#csn-nt,textarea[data-neat]";
 function off(){try{return localStorage.getItem("vs_neat_off")==="1";}catch(e){return false;}}
-function field(el){return el&&el.tagName==="TEXTAREA"&&!el.readOnly&&!el.disabled&&el.matches&&el.matches(SEL);}
+function field(el){return el&&(el.tagName==="TEXTAREA"||el.tagName==="INPUT")&&!el.readOnly&&!el.disabled&&el.matches&&el.matches(SEL);}
 function set(el,v){
-  var d=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value");if(d&&d.set)d.set.call(el,v);else el.value=v;
+  var d=Object.getOwnPropertyDescriptor(el.tagName==="INPUT"?HTMLInputElement.prototype:HTMLTextAreaElement.prototype,"value");if(d&&d.set)d.set.call(el,v);else el.value=v;
   el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));
 }
 var pillT=0;
@@ -21394,7 +21394,7 @@ function run(el){
 document.addEventListener("focusin",function(e){var el=e.target;if(field(el)&&el.__vnnStart===undefined)el.__vnnStart=el.value;},true);
 /* clicking Save/Add moves focus off the box first, so the note is tidied before it's saved */
 document.addEventListener("focusout",function(e){run(e.target);},true);
-document.addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))run(e.target);},true);
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey||(e.target&&e.target.tagName==="INPUT")))run(e.target);},true);
 window.vsNeat={tidy:NEAT.tidy,on:function(){try{localStorage.removeItem("vs_neat_off");}catch(e){}},off:function(){try{localStorage.setItem("vs_neat_off","1");}catch(e){}}};
 })();
 </script>
@@ -21647,6 +21647,139 @@ window.vsAI={forgetPasscode:function(){setPass("");},packet:function(kind,id){va
 })();
 </script>
 <!-- ═══════════════ /VS AI ASSIST ═══════════════ -->
+
+<!-- ═══════════════ VS NOTES CLEANUP 2026-12-18 ═══════════════
+     1) Every note shows neatly wherever it appears (contact card, Notes panel, Overview): bullet lists, bold
+        "Label:" lines, and the auto-captured lead details (Source:, Landed on, DOB: …) in small grey text.
+     2) A one-time "Clean up all notes" card on the Dashboard rewrites every saved note on people and business
+        leads with the same tidy-up new notes get. Dates stay, nothing is deleted, the auto-captured lines are kept
+        word for word (other parts of the portal read them) and moved under what you wrote.
+        A backup is kept on this computer with Undo for 7 days, plus a "Download backup" file.
+     Remove this block to go back. -->
+<style>
+.vnh{white-space:normal}
+.vnh p{margin:0 0 4px}.vnh p:last-child{margin-bottom:0}
+.vnh ul{margin:2px 0 4px;padding-left:18px}.vnh li{margin:1px 0}
+.vnh .lb{font-weight:700;color:#0b2346}
+.vnh .auto{display:block;font-size:12px;color:#667085;margin-top:4px;line-height:1.45}
+.vnh .auto span{display:block}
+#vncu{margin:0 0 16px;border:1px solid #d9d6fe;background:linear-gradient(180deg,#faf9ff,#fff);border-radius:14px;padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-family:Inter,system-ui,sans-serif}
+#vncu b{font-size:15px;color:#3e1c96}
+#vncu p{margin:2px 0 0;font-size:13px;color:#475467;max-width:640px;line-height:1.45}
+#vncu .sp{flex:1}
+#vncu button{all:unset;cursor:pointer;padding:9px 14px;border-radius:10px;font-size:13.5px;font-weight:700;border:1px solid #d0d5dd;background:#fff;color:#344054}
+#vncu button.pri{background:#5925dc;border-color:#5925dc;color:#fff}
+#vncu button:focus-visible{outline:2px solid #7a5af8;outline-offset:2px}
+</style>
+<script>
+(function(){
+var A=function(){return window.VSAPI;};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+/* lines the portal writes itself and other features read back: never reworded */
+var AUTO=/^(GHL|Source:|Landed on|Referrer|Came from|Referred by|Auto-captured|Est\. subsidy|DOB:|Household income|Situation:|Imported from|Submission|UTM|gclid|Page:|Form:|Lead ID|Contact ID|Ticket|Tags?:|Campaign:|Ad:|Keyword:|Zip:|ZIP:|State:|Email:|Phone:|Age:|Ages:|Gender:|Tobacco|Coverage:|Plan:|Carrier:|Premium:|Policy|Member)/i;
+var STAMP=/^\[([^\]]{2,40})\]\s*/;
+function tidy(t){try{return window.vsNeat&&window.vsNeat.tidy?window.vsNeat.tidy(t):t;}catch(e){return t;}}
+
+/* ── display: one note entry's text → neat HTML ── */
+function T(x){try{return window.vsNoteHtml&&window.vsNoteHtml!==noteHtml?window.vsNoteHtml(x):esc(x);}catch(e){return esc(x);}}
+function noteHtml(text){
+  var lines=String(text==null?"":text).replace(/\r\n?/g,"\n").split("\n");
+  var auto=[],out=[],list=[];
+  function flush(){if(list.length){out.push("<ul>"+list.map(function(l){return "<li>"+lab(l)+"</li>";}).join("")+"</ul>");list=[];}}
+  function lab(l){var m=/^([A-Z][A-Za-z /&]{1,28}):\s+(.+)$/.exec(l);return m?'<span class="lb">'+esc(m[1])+':</span> '+T(m[2]):T(l);}
+  lines.forEach(function(raw){var l=raw.trim();if(!l){flush();return;}
+    if(AUTO.test(l)){auto.push(l);return;}
+    var b=/^(?:[•\-*]|\d+[.)])\s+(.*)$/.exec(l);if(b){list.push(b[1]);return;}
+    flush();
+    var h=/^([A-Z][A-Za-z /&]{1,28}):$/.exec(l);if(h){out.push('<p><span class="lb">'+esc(h[1])+':</span></p>');return;}
+    out.push("<p>"+lab(l)+"</p>");});
+  flush();
+  return '<div class="vnh">'+out.join("")+(auto.length?'<span class="auto">'+auto.map(function(a){return "<span>"+T(a)+"</span>";}).join("")+'</span>':"")+'</div>';
+}
+/* named vsNoteNeat: the portal already has a vsNoteHtml (it shortens long links), which this uses for each line */
+window.vsNoteNeat=noteHtml;
+
+/* ── cleanup of saved notes ── */
+function entries(t){
+  t=String(t||"").replace(/\r\n?/g,"\n").trim();if(!t)return [];
+  var parts=t.split(/\n\s*\n/);
+  /* older notes: one entry per line, each starting with [date] */
+  var out=[];parts.forEach(function(p){var ls=p.split("\n"),cur=null;
+    ls.forEach(function(l){if(STAMP.test(l)&&cur!==null){out.push(cur);cur=l;}else cur=cur===null?l:cur+"\n"+l;});if(cur!==null)out.push(cur);});
+  return out.map(function(s){return s.trim();}).filter(Boolean);
+}
+function cleanEntry(e){
+  var m=STAMP.exec(e),st=m?m[0].trim()+" ":"",body=m?e.slice(m[0].length):e;
+  var ls=body.split("\n"),auto=[],human=[];
+  ls.forEach(function(l){var x=l.trim();if(!x)return;if(AUTO.test(x))auto.push(x);else human.push(x);});
+  var h=human.length?tidy(human.join("\n")):"";
+  if(typeof h!=="string")h=human.join("\n");
+  /* a bullet list right after the date reads better on its own line */
+  if(st&&/^•/.test(h))h="\n"+h;
+  var b=[h,auto.join("\n")].filter(Boolean).join("\n");
+  return ((/^\n/.test(b)?st.trim():st)+b).trim();
+}
+function cleanNotes(t){
+  var seen={},out=[];
+  entries(t).forEach(function(e){var c=cleanEntry(e);var k=c.replace(/\s+/g," ").toLowerCase();if(!c||seen[k])return;seen[k]=1;out.push(c);});
+  return out.join("\n\n");
+}
+window.vsCleanNotes=cleanNotes;
+
+var BK="vs_notes_backup",DONE="vs_notes_cleaned";
+function backup(){try{return JSON.parse(localStorage.getItem(BK)||"null");}catch(e){return null;}}
+function cleanAll(){
+  var L=A().getLeads()||[],B=A().biz.get()||[],bk={at:Date.now(),leads:{},biz:{}},n=0,touched=0;
+  function one(r,store){var ch=false;
+    if(typeof r.notes==="string"&&r.notes.trim()){var c=cleanNotes(r.notes);if(c!==r.notes.trim()){store[r.id]=store[r.id]||{};store[r.id].notes=r.notes;r.notes=c+"\n";ch=true;}}
+    if(typeof r.quoteNote==="string"&&r.quoteNote.trim()){var q=tidy(r.quoteNote.trim());if(q!==r.quoteNote){store[r.id]=store[r.id]||{};store[r.id].quoteNote=r.quoteNote;r.quoteNote=q;ch=true;}}
+    if(r.notes||r.quoteNote)n++;if(ch)touched++;}
+  L.forEach(function(r){one(r,bk.leads);});B.forEach(function(r){one(r,bk.biz);});
+  if(!touched)return {n:n,touched:0};
+  var size=JSON.stringify(L).length;
+  if(size>900000)return {err:"Your leads are close to the database's size limit, so nothing was changed. Tell Claude and it'll split the cleanup up."};
+  try{localStorage.setItem(BK,JSON.stringify(bk));}catch(e){return {err:"Couldn't save a backup on this computer first, so nothing was changed."};}
+  A().saveLeads(L);A().biz.save(B);try{localStorage.setItem(DONE,String(bk.at));}catch(e){}
+  try{A().refresh();}catch(e){}
+  return {n:n,touched:touched};
+}
+function undoAll(){
+  var bk=backup();if(!bk)return 0;var n=0,L=A().getLeads()||[],B=A().biz.get()||[];
+  function back(r,store){var p=store[r.id];if(!p)return;if("notes" in p)r.notes=p.notes;if("quoteNote" in p)r.quoteNote=p.quoteNote;n++;}
+  L.forEach(function(r){back(r,bk.leads);});B.forEach(function(r){back(r,bk.biz);});
+  A().saveLeads(L);A().biz.save(B);try{localStorage.removeItem(BK);localStorage.removeItem(DONE);}catch(e){}
+  try{A().refresh();}catch(e){}return n;
+}
+function download(){var bk=backup();if(!bk)return;var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(bk,null,1)],{type:"application/json"}));
+  a.download="notes-backup-"+new Date(bk.at).toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();setTimeout(function(){a.remove();},500);}
+
+/* ── the Dashboard card ── */
+function card(){
+  var p=document.getElementById("p-dashboard");if(!p||!p.classList.contains("active")||!A())return;
+  var c=document.getElementById("vncu");
+  var bk=backup(),done=0;try{done=Number(localStorage.getItem(DONE))||0;}catch(e){}
+  var recent=bk&&Date.now()-bk.at<7*864e5;
+  if(done&&!recent){if(c)c.remove();return;}
+  var key=(done?"d":"n")+(recent?"r":"");if(c&&c.__k===key)return;
+  if(!c){c=document.createElement("div");c.id="vncu";var host=document.getElementById("vdb")||p;host.insertBefore(c,host.firstChild);}
+  c.__k=key;
+  if(done&&recent){var cnt=Object.keys(bk.leads).length+Object.keys(bk.biz).length;
+    c.innerHTML='<div><b>✨ Your notes are cleaned up</b><p>'+cnt+' leads and businesses were tidied on '+esc(new Date(bk.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}))+'. New notes get tidied as you type. Not happy with it? Undo puts every note back.</p></div><span class="sp"></span><button type="button" data-dl>Download backup</button><button type="button" data-undo>Undo</button><button type="button" data-hide>Hide</button>';
+  }else{
+    c.innerHTML='<div><b>✨ Clean up all your saved notes</b><p>Tidies every note on your people and business leads in one click: capital letters, periods, spelled-out shorthand, phone numbers, times, money, and bullet lists. Dates stay and nothing is deleted. Auto-captured details (Source, Landed on, DOB…) are kept word for word. You can undo it for 7 days.</p></div><span class="sp"></span><button type="button" class="pri" data-go>Clean up all notes</button>';
+  }
+  var g=c.querySelector("[data-go]");if(g)g.onclick=function(){g.textContent="Cleaning…";setTimeout(function(){var r=cleanAll();
+    if(r.err){c.querySelector("p").textContent=r.err;g.textContent="Clean up all notes";return;}
+    if(!r.touched){c.querySelector("p").textContent="All "+r.n+" notes already look neat. Nothing to change.";g.remove();try{localStorage.setItem(DONE,String(Date.now()));}catch(e){}return;}
+    c.__k="";card();},30);};
+  var u=c.querySelector("[data-undo]");if(u)u.onclick=function(){if(!confirm("Put every note back the way it was before the cleanup?"))return;var n=undoAll();c.__k="";card();c.querySelector("p").textContent="Undone: "+n+" notes put back.";};
+  var d=c.querySelector("[data-dl]");if(d)d.onclick=download;
+  var h=c.querySelector("[data-hide]");if(h)h.onclick=function(){c.remove();try{localStorage.setItem(BK,JSON.stringify(Object.assign(backup()||{},{at:0})));}catch(e){}};
+}
+setInterval(card,1500);
+})();
+</script>
+<!-- ═══════════════ /VS NOTES CLEANUP ═══════════════ -->
 
 <script>
 /* 2026-12-18 SCROLL GUARD: pop-ups freeze page scrolling while they're open. If scrolling is still
