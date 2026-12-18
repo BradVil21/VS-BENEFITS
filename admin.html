@@ -21388,10 +21388,10 @@ function set(el,v){
   el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));
 }
 var pillT=0;
-function pill(el,before,after){
+function pill(el,before,after,ai){
   var o=document.getElementById("vnn-pill");if(o)o.remove();clearTimeout(pillT);
   var p=document.createElement("div");p.id="vnn-pill";p.setAttribute("role","status");
-  p.innerHTML='<span>✨ Notes tidied</span><button type="button" data-u>Undo</button>';
+  p.innerHTML='<span>✨ '+(ai?"Note cleaned up":"Notes tidied")+'</span><button type="button" data-u>Undo</button>';
   /* sits just above the top-right corner of the box, so it never covers the Save / Add note button */
   var r=el.getBoundingClientRect(),top=r.top>46?r.top-38:Math.min(innerHeight-44,r.bottom+6),left=Math.max(8,Math.min(innerWidth-210,r.right-200));
   p.style.top=top+"px";p.style.left=left+"px";
@@ -21401,12 +21401,42 @@ function pill(el,before,after){
     else{p.querySelector("span").textContent="Already saved. Edit the note to change it.";p.querySelector("[data-u]").remove();clearTimeout(pillT);pillT=setTimeout(function(){if(p.parentNode)p.remove();},2500);}});
   document.body.appendChild(p);pillT=setTimeout(function(){if(p.parentNode)p.remove();},5000);
 }
+/* ── AI polish (2026-12-18): when the portal's AI is set up, the note is also rewritten for grammar and flow
+   ("updating Jeremy payment" → "update Jeremy's payment"), keeping every fact. It starts while you pause typing,
+   so it's usually ready by the time you click away. Phone numbers, emails, SSNs, dates, IDs, links and [date] stamps
+   are swapped for placeholders before anything leaves the browser and put back after. ── */
+var AIC={},AIP={};
+function aiPass(){try{return localStorage.getItem("vs_ai_pass")||"";}catch(e){return "";}}
+function aiOn(){try{return !!aiPass()&&localStorage.getItem("vs_ai_polish_off")!=="1";}catch(e){return false;}}
+function protect(t){var map=[],n=0;
+  var out=t.replace(/^\s*\[[^\]]{2,40}\]|https?:\/\/\S+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b\d{3}-\d{2}-\d{4}\b|\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b|\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b|\b\d{4}-\d{2}-\d{2}\b|\b[A-Z]{0,4}\d{6,}[A-Z0-9]*\b/gim,function(m){n++;map.push([("\u27e6"+n+"\u27e7"),m]);return "\u27e6"+n+"\u27e7";});
+  return {text:out,map:map};}
+function restore(txt,map){for(var i=0;i<map.length;i++){var k=map[i][0];if(txt.split(k).length!==2)return null;txt=txt.replace(k,function(){return map[i][1];});}return /\u27e6\d+\u27e7/.test(txt)?null:txt;}
+function aiPolish(t){
+  if(!aiOn()||!t||t.trim().split(/\s+/).length<5||t.length>5000)return Promise.resolve(null);
+  if(AIC.hasOwnProperty(t))return Promise.resolve(AIC[t]);
+  if(AIP[t])return AIP[t];
+  var pr=protect(t);
+  AIP[t]=fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json","x-vs-ai-key":aiPass()},body:JSON.stringify({task:"tidy",text:pr.text})})
+    .then(function(r){return r.ok?r.json():null;}).then(function(j){
+      var o=j&&typeof j.text==="string"?restore(j.text.trim(),pr.map):null;
+      if(o&&(o.length<t.length*0.5||o.length>t.length*2+80))o=null;
+      AIC[t]=o&&o!==t?o:null;delete AIP[t];return AIC[t];})
+    .catch(function(){delete AIP[t];return null;});
+  return AIP[t];}
+var typeT=0;
+document.addEventListener("input",function(e){var el=e.target;if(off()||!field(el)||!aiOn())return;clearTimeout(typeT);
+  typeT=setTimeout(function(){var v=el.value,t=NEAT.tidy(v);if(typeof t==="string")aiPolish(t);},1200);},true);
 function run(el){
   if(off()||!field(el))return;
   var v=el.value;if(v===el.__vnnStart||v===el.__vnnSkip)return;
-  var t=NEAT.tidy(v);if(typeof t!=="string"||t===v){el.__vnnStart=v;return;}
-  el.__vnnStart=t;set(el,t);pill(el,v,t);
+  var t=NEAT.tidy(v);if(typeof t!=="string")t=v;
+  /* ready already (it started while you paused typing): use the polished version straight away */
+  if(AIC[t]){el.__vnnStart=AIC[t];set(el,AIC[t]);pill(el,v,AIC[t],true);return;}
+  if(t!==v){el.__vnnStart=t;set(el,t);pill(el,v,t);}else el.__vnnStart=v;
+  aiPolish(t).then(function(o){if(!o||!document.body.contains(el)||el.value!==t)return;el.__vnnStart=o;set(el,o);pill(el,v,o,true);});
 }
+window.vsNeatAI={on:function(){try{localStorage.removeItem("vs_ai_polish_off");}catch(e){}},off:function(){try{localStorage.setItem("vs_ai_polish_off","1");}catch(e){}},polish:aiPolish};
 document.addEventListener("focusin",function(e){var el=e.target;if(field(el)&&el.__vnnStart===undefined)el.__vnnStart=el.value;},true);
 /* clicking Save/Add moves focus off the box first, so the note is tidied before it's saved */
 document.addEventListener("focusout",function(e){run(e.target);},true);

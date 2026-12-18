@@ -3,11 +3,14 @@
 // POST /api/ai   (rewritten to /api/voice-lookup?op=ai, so it doesn't count as a 13th function)
 // Header: x-vs-ai-key: <AI_PASSCODE>
 // Body:   { task: "prep" | "draft", channel: "text" | "email", lang: "en" | "es", lead: { ...see below } }
+//      or { task: "tidy", text: "<a note>" }  → the same note, cleaned up (grammar, spelling, bullets)
 // Reply:  { text } or { error }
 //
 // What it does
 //   prep  → a short call-prep brief for one lead or business lead
 //   draft → a follow-up text or email in Bradley's voice, for him to edit and send himself (nothing is sent)
+//   tidy  → rewrites a note he typed so it reads clean, keeping every fact. The portal swaps phone numbers,
+//           emails, SSNs, dates, IDs and links for placeholders like ⟦1⟧ before sending and puts them back after.
 //
 // Privacy: the portal only sends the first name, stage, source, state and the notes/activity text, with
 // phone numbers, emails, SSNs, birth dates, street addresses and last names removed before it leaves
@@ -49,7 +52,8 @@ function limited() {
 
 const ABOUT =
   "You help Bradley Vilsaint, a licensed health insurance agent and owner of VS Health Benefits (Miami, Florida; licensed in 31 states). " +
-  "He sells individual/family health plans (ACA and private PPO), plans for truck drivers and the self-employed, and small-business group health. " +
+  "He sells private-market health insurance only: plans for truck drivers, owner-operators, the self-employed, families and small-business group health. " +
+  "Never mention ACA, Marketplace, subsidies, Medicaid, Medicare or Open Enrollment. " +
   "You get one lead's details from his CRM. Use only those details; never invent facts, prices, plan names or promises. " +
   "If something important is unknown, say so plainly.";
 
@@ -83,6 +87,34 @@ function prompt(task, channel, lang, leadText) {
   };
 }
 
+const TIDY_SYSTEM =
+  "You clean up notes an insurance agent typed into his CRM. Rewrite the note so it is clear, correct and easy to scan. " +
+  "Fix grammar, spelling, capitalization and punctuation, and finish half-sentences in the plainest way (e.g. 'updating Jeremy payment' becomes 'update Jeremy's payment'). " +
+  "If the note lists several separate items or steps, put each on its own line starting with '• '. A short note stays one or two sentences. " +
+  "Keep every fact, name, number, amount, date and plan exactly. Do not add information, advice, greetings, headings or opinions. " +
+  "Keep the writer's point of view (we/I) and keep the language the note is written in. " +
+  "Placeholders like ⟦1⟧ must appear in your output exactly as given, each exactly once. Lines starting with a placeholder stay at the start of their line. " +
+  "Reply with only the cleaned-up note.";
+
+async function tidy(d, key, res) {
+  const text = String(d.text == null ? "" : d.text).slice(0, 5000);
+  if (!text.trim()) { res.status(400).json({ error: "No note sent" }); return; }
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: MODEL, max_tokens: 1500, system: TIDY_SYSTEM, messages: [{ role: "user", content: scrub(text) }] }),
+    });
+    let j = null;
+    try { j = await r.json(); } catch (e) { /* ignore */ }
+    if (!r.ok) { res.status(502).json({ error: (j && j.error && j.error.message) || ("AI service error " + r.status) }); return; }
+    const out = ((j && j.content) || []).filter(function (c) { return c && c.type === "text"; }).map(function (c) { return c.text; }).join("\n").trim();
+    res.status(200).json({ text: out, model: MODEL });
+  } catch (e) {
+    res.status(502).json({ error: "Could not reach the AI service" });
+  }
+}
+
 module.exports = async function (req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") { res.status(405).json({ error: "POST only" }); return; }
@@ -99,6 +131,7 @@ module.exports = async function (req, res) {
   let d = req.body;
   if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = {}; } }
   d = d || {};
+  if (d.task === "tidy") return tidy(d, key, res);
   const task = d.task === "draft" ? "draft" : "prep";
   const channel = d.channel === "email" ? "email" : "text";
   const lang = d.lang === "es" ? "es" : "en";
