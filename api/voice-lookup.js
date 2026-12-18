@@ -126,6 +126,11 @@ async function readAccounts() {
 }
 
 module.exports = async (req, res) => {
+  // POST /api/ai is rewritten here (12-function limit): the admin portal's AI call prep and
+  // follow-up drafts. See api/_ai.js
+  if (req.method === "POST" && ((req.query && req.query.op === "ai") || /\/api\/ai\b/.test(req.url || ""))) {
+    return require("./_ai")(req, res);
+  }
   // POST /api/ads-sync is rewritten here too (Vercel Hobby 12-function limit);
   // the Google Ads Script posts hourly performance snapshots. See api/_ads-sync.js
   if (req.method === "POST" && ((req.query && req.query.op === "ads-sync") || /ads-sync/.test(req.url || ""))) {

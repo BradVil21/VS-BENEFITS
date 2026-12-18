@@ -21463,6 +21463,191 @@ window.vsEqualCards=equalize;
 </script>
 <!-- ═══════════════ /VS EQUAL CARDS ═══════════════ -->
 
+<!-- ═══════════════ VS AI ASSIST 2026-12-18 ═══════════════
+     "✨ AI" on every contact card (people and businesses):
+       • Call prep: a 4-line brief before you dial (who, so far, what to say, goal)
+       • Draft follow-up: a text or email, English or Español, for you to edit and send yourself (nothing is sent)
+     Runs through /api/ai (api/_ai.js). Before anything leaves the portal, phone numbers, emails, SSNs,
+     birth dates, street addresses and last names are removed; only the first name is sent.
+     Needs ANTHROPIC_API_KEY and AI_PASSCODE in Vercel; you type the passcode once on this computer. -->
+<style>
+.vai-tb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:10px;font:700 13px Inter,system-ui,sans-serif;color:#5925dc;background:#f4f3ff;border:1px solid #d9d6fe}
+.vai-tb:hover{background:#ebe9fe}
+.vai-tb.on{background:#5925dc;color:#fff;border-color:#5925dc}
+.vai-tb:focus-visible,.vai button:focus-visible{outline:2px solid #7a5af8;outline-offset:2px}
+.vai{margin:10px 20px 4px;border:1px solid #d9d6fe;background:linear-gradient(180deg,#faf9ff,#fff);border-radius:14px;padding:14px 16px;font-family:Inter,system-ui,sans-serif;color:#101828;animation:vaiIn .2s ease}
+@keyframes vaiIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.vai .vai-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vai .b{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;font-size:13.5px;font-weight:700;border:1px solid #d0d5dd;background:#fff;color:#344054}
+.vai .b:hover{background:#f9fafb}
+.vai .b.pri{background:#5925dc;border-color:#5925dc;color:#fff}
+.vai .b.pri:hover{background:#4a1fb8}
+.vai .b[disabled]{opacity:.55;cursor:default}
+.vai .vai-seg{display:inline-flex;background:#f2f4f7;border-radius:9px;padding:3px}
+.vai .vai-seg button{all:unset;cursor:pointer;padding:6px 10px;border-radius:7px;font-size:12.5px;font-weight:700;color:#475467}
+.vai .vai-seg button.on{background:#fff;color:#101828;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.vai .vai-sp{flex:1}
+.vai .vai-out{margin-top:12px;background:#fff;border:1px solid #eaecf0;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word;min-height:20px}
+.vai textarea.vai-out{width:100%;box-sizing:border-box;font:inherit;resize:vertical;min-height:110px}
+.vai .vai-m{font-size:12.5px;color:#667085;margin-top:8px}
+.vai .vai-err{margin-top:10px;font-size:13px;color:#b42318;font-weight:600;white-space:pre-wrap}
+.vai .vai-setup{margin-top:10px;font-size:13.5px;line-height:1.5;color:#344054}
+.vai .vai-setup ol{margin:6px 0 0 18px;padding:0}
+.vai input[type=password]{padding:8px 11px;border:1px solid #d0d5dd;border-radius:10px;font:inherit;font-size:14px;min-width:220px}
+.vai .vai-dots{display:inline-flex;gap:4px}.vai .vai-dots i{width:6px;height:6px;border-radius:50%;background:#7a5af8;animation:vaiD 1s infinite}.vai .vai-dots i:nth-child(2){animation-delay:.15s}.vai .vai-dots i:nth-child(3){animation-delay:.3s}
+@keyframes vaiD{0%,80%,100%{opacity:.25}40%{opacity:1}}
+</style>
+<script>
+(function(){
+var A=function(){return window.VSAPI;};
+var KEY="vs_ai_pass";
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function pass(){try{return localStorage.getItem(KEY)||"";}catch(e){return "";}}
+function setPass(v){try{if(v)localStorage.setItem(KEY,v);else localStorage.removeItem(KEY);}catch(e){}}
+var state={};/* per card: {task,channel,lang,out} */
+
+function rec(kind,id){try{var a=kind==="biz"?A().biz.get():A().getLeads();return (a||[]).filter(function(x){return String(x.id)===String(id);})[0]||null;}catch(e){return null;}}
+function stageLabel(kind,st){try{var a=kind==="biz"?A().biz.stages():A().ind.stages();for(var i=0;i<a.length;i++)if(a[i].id===st)return String(a[i].label).replace(/<[^>]*>/g,"").trim();}catch(e){}return st||"";}
+function daysAgo(v){var t=typeof v==="number"?v:Date.parse(String(v||"").slice(0,10)+"T12:00:00");if(!t||isNaN(t))return "";var d=Math.round((Date.now()-t)/864e5);return d<=0?"today":d===1?"1 day ago":d+" days ago";}
+
+/* remove anything that identifies the person before it leaves the portal */
+function scrubber(r,kind){
+  var names=[];
+  var last=String(r.lastName||"").trim();if(last)names.push(last);
+  var full=kind==="biz"?String(r.contact||"").trim():((r.firstName||"")+" "+(r.lastName||"")).trim();
+  if(full&&full.split(/\s+/).length>1){names.push(full);full.split(/\s+/).slice(1).forEach(function(n){if(n.length>2)names.push(n);});}
+  return function(s){
+    s=String(s==null?"":s);
+    names.forEach(function(n){s=s.replace(new RegExp("\\b"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","gi"),"");});
+    return s.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,"[email]")
+      .replace(/\b\d{3}-\d{2}-\d{4}\b/g,"[ssn]")
+      .replace(/(\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/g,"[phone]")
+      .replace(/\b(dob|d\.o\.b\.?|born|birth ?date|date of birth)\b[:\s-]*\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}/gi,"$1 [date]")
+      .replace(/\b\d{2,6}\s+(?:[NSEW]\.?\s+)?[A-Za-z0-9.]+(?:\s+[A-Za-z0-9.]+){0,3}\s+(st|street|ave|avenue|rd|road|blvd|boulevard|dr|drive|ln|lane|ct|court|way|pl|place|ter|terrace|hwy|highway|cir|circle|pkwy|parkway)\b\.?(\s*(apt|unit|#|suite|ste)\.?\s*\w+)?/gi,"[address]")
+      .replace(/\b(member|policy|subscriber|id|medicare|medicaid)\s*(#|no\.?|number|id)?[:\s]*[A-Z0-9]{6,}\b/gi,"$1 [id]")
+      .replace(/[ \t]{2,}/g," ").replace(/ +([,.;:!?])/g,"$1");
+  };
+}
+function packet(kind,r){
+  var S=scrubber(r,kind),o={};
+  o.type=kind==="biz"?"Business (group health)":"Individual / family";
+  if(kind==="biz"){o.business=r.company||"";o.contactFirstName=String(r.contact||"").trim().split(/\s+/)[0]||"";o.industry=r.niche||"";o.employees=r.employees||"";}
+  else{o.firstName=String(r.firstName||r.name||"").trim().split(/\s+/)[0]||"";}
+  o.stage=stageLabel(kind,r.stage);
+  o.source=S([r.source,r.sourceDetail].filter(Boolean).join(" · "));
+  o.state=r.state||"";
+  if(r.tags&&r.tags.length)o.tags=[].concat(r.tags).join(", ");
+  if(Number(r.quoteValue))o.quote="$"+Number(r.quoteValue)+"/month";
+  if(r.quoteNote)o.quoteNotes=S(r.quoteNote);
+  var cr=Number(r.created)||Date.parse(r.createdAt||"");if(cr)o.cameIn=daysAgo(cr);
+  if(r.lastContact)o.lastContact=daysAgo(r.lastContact);
+  var fu=kind==="biz"?r.nextFollowUp:r.followUpDue;if(fu)o.nextFollowUp=String(fu).slice(0,10);
+  if(Number(r.fuAttempts))o.unansweredCalls=Number(r.fuAttempts);
+  if(r.apptDate)o.appointment=String(r.apptDate).slice(0,16);
+  if(r.callbackPending&&r.callbackAt)o.callBack=new Date(Number(r.callbackAt)).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+  var notes=S(r.notes||"").trim();if(notes)o.notes=notes.length>3500?notes.slice(0,3500)+"…":notes;
+  var act=(r.activity||[]).slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,15).map(function(a){return (a.ts?new Date(a.ts).toLocaleDateString("en-US",{month:"short",day:"numeric"})+": ":"")+S(a.text||a.type||"");}).filter(function(x){return x.trim();});
+  if(act.length)o.recentActivity=act;
+  return o;
+}
+
+function call(body){
+  return fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json","x-vs-ai-key":pass()},body:JSON.stringify(body)})
+    .then(function(r){return r.json().catch(function(){return {};}).then(function(j){j.__status=r.status;return j;});});
+}
+
+function setupHtml(missing){
+  return '<div class="vai-setup"><b>AI isn\'t switched on yet.</b> One-time setup:<ol>'+
+    '<li>Get an API key at <b>console.anthropic.com</b> → API keys.</li>'+
+    '<li>In Vercel → your project → Settings → Environment Variables, add <code>ANTHROPIC_API_KEY</code> (the key) and <code>AI_PASSCODE</code> (any long phrase you make up), then Redeploy.</li>'+
+    '<li>Come back here and type the same passcode below.</li></ol>'+(missing&&missing.length?'<div class="vai-m">Still missing in Vercel: '+esc(missing.join(", "))+'</div>':'')+'</div>';
+}
+function passHtml(msg){
+  return '<div class="vai-setup">'+(msg||"Type your AI passcode once (the AI_PASSCODE you set in Vercel). It's saved on this computer only.")+'</div>'+
+    '<div class="vai-r" style="margin-top:8px"><input type="password" class="vai-pw" placeholder="AI passcode" aria-label="AI passcode" autocomplete="off"><button type="button" class="b pri" data-savepw>Save</button></div>';
+}
+
+function render(box,kind,id){
+  var k=kind+":"+id,st=state[k]=state[k]||{task:"prep",channel:"text",lang:"en",out:"",err:"",busy:false,need:""};
+  var r=rec(kind,id),first=r?(kind==="biz"?String(r.contact||r.company||"").split(/\s+/)[0]:String(r.firstName||r.name||"").split(/\s+/)[0]):"";
+  var h='<div class="vai-r"><b style="font-size:14px;color:#3e1c96">✨ AI</b><span class="vai-m" style="margin:0">Uses notes and activity. Never sends anything to the client.</span><span class="vai-sp"></span>'+
+    '<button type="button" class="b" data-x aria-label="Close AI">Close</button></div>'+
+    '<div class="vai-r" style="margin-top:10px"><button type="button" class="b'+(st.task==="prep"?" pri":"")+'" data-go="prep"'+(st.busy?" disabled":"")+'>Call prep</button>'+
+    '<button type="button" class="b'+(st.task==="draft"?" pri":"")+'" data-go="draft"'+(st.busy?" disabled":"")+'>Draft follow-up</button>'+
+    '<span class="vai-seg" role="group" aria-label="Text or email"><button type="button" data-ch="text" class="'+(st.channel==="text"?"on":"")+'">Text</button><button type="button" data-ch="email" class="'+(st.channel==="email"?"on":"")+'">Email</button></span>'+
+    '<span class="vai-seg" role="group" aria-label="Language"><button type="button" data-lg="en" class="'+(st.lang==="en"?"on":"")+'">English</button><button type="button" data-lg="es" class="'+(st.lang==="es"?"on":"")+'">Español</button></span></div>';
+  if(st.need==="setup")h+=setupHtml(st.missing)+passHtml(" ");
+  else if(st.need==="pass")h+=passHtml(st.passMsg);
+  else if(st.busy)h+='<div class="vai-out"><span class="vai-dots"><i></i><i></i><i></i></span> Thinking about '+esc(first||"this lead")+'…</div>';
+  else if(st.err)h+='<div class="vai-err">'+esc(st.err)+'</div>';
+  else if(st.out){
+    if(st.task==="draft"){
+      var tel=r?String(r.phone||"").replace(/[^0-9+]/g,""):"",em=r?String(r.email||""):"";
+      h+='<textarea class="vai-out" aria-label="Draft (edit before sending)">'+esc(st.out)+'</textarea>'+
+        '<div class="vai-r" style="margin-top:8px"><button type="button" class="b" data-copy>Copy</button>'+
+        (st.channel==="text"&&tel?'<a class="b pri" data-open href="sms:'+esc(tel)+'">Open in Messages</a>':'')+
+        (st.channel==="email"&&em?'<a class="b pri" data-open href="#">Open in email</a>':'')+
+        '<button type="button" class="b" data-again>Try again</button></div><div class="vai-m">Read it over before you send. AI can get details wrong.</div>';
+    }else{
+      h+='<div class="vai-out">'+esc(st.out)+'</div><div class="vai-r" style="margin-top:8px"><button type="button" class="b" data-copy>Copy</button><button type="button" class="b" data-again>Try again</button></div>';
+    }
+  }
+  box.innerHTML=h;wire(box,kind,id);
+}
+function wire(box,kind,id){
+  var k=kind+":"+id,st=state[k];
+  box.querySelector("[data-x]").onclick=function(){box.remove();var t=document.querySelector("#pv-ov .vai-tb");if(t)t.classList.remove("on");};
+  box.querySelectorAll("[data-ch]").forEach(function(b){b.onclick=function(){st.channel=b.getAttribute("data-ch");if(st.task==="draft"&&st.out)go(box,kind,id,"draft");else render(box,kind,id);};});
+  box.querySelectorAll("[data-lg]").forEach(function(b){b.onclick=function(){st.lang=b.getAttribute("data-lg");if(st.out)go(box,kind,id,st.task);else render(box,kind,id);};});
+  box.querySelectorAll("[data-go]").forEach(function(b){b.onclick=function(){go(box,kind,id,b.getAttribute("data-go"));};});
+  var ag=box.querySelector("[data-again]");if(ag)ag.onclick=function(){go(box,kind,id,st.task);};
+  var ta=box.querySelector("textarea.vai-out");if(ta)ta.oninput=function(){st.out=ta.value;};
+  var cp=box.querySelector("[data-copy]");if(cp)cp.onclick=function(){var t=ta?ta.value:st.out;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){cp.textContent="Copied ✓";},function(){var x=document.createElement("textarea");x.value=t;x.style.position="fixed";x.style.opacity="0";document.body.appendChild(x);x.select();try{document.execCommand("copy");cp.textContent="Copied ✓";}catch(e){}x.remove();});
+    setTimeout(function(){cp.textContent="Copy";},1800);};
+  var op=box.querySelector("[data-open]");if(op)op.onclick=function(e){var t=ta?ta.value:st.out,r=rec(kind,id);
+    if(st.channel==="text"){op.href="sms:"+String(r&&r.phone||"").replace(/[^0-9+]/g,"")+"?&body="+encodeURIComponent(t);return;}
+    e.preventDefault();var sub="",body=t,m=t.match(/^\s*Subject:\s*(.+)\n+([\s\S]*)$/i);if(m){sub=m[1].trim();body=m[2].trim();}
+    location.href="mailto:"+encodeURIComponent(r&&r.email||"")+"?subject="+encodeURIComponent(sub)+"&body="+encodeURIComponent(body);};
+  var sp=box.querySelector("[data-savepw]");if(sp){var pw=box.querySelector(".vai-pw");pw.focus();
+    var save=function(){var v=pw.value.trim();if(!v)return;setPass(v);st.need="";st.err="";go(box,kind,id,st.task);};
+    sp.onclick=save;pw.onkeydown=function(e){if(e.key==="Enter")save();};}
+}
+function go(box,kind,id,task){
+  var k=kind+":"+id,st=state[k];st.task=task;st.err="";
+  if(!pass()){st.need="pass";render(box,kind,id);return;}
+  var r=rec(kind,id);if(!r){st.err="Couldn't find this lead.";render(box,kind,id);return;}
+  st.busy=true;st.need="";render(box,kind,id);
+  call({task:task,channel:st.channel,lang:st.lang,lead:packet(kind,r)}).then(function(j){
+    st.busy=false;
+    if(j.__status===503&&j.error==="not_configured"){st.need="setup";st.missing=j.missing||[];}
+    else if(j.__status===401){setPass("");st.need="pass";st.passMsg="That passcode didn't match the AI_PASSCODE in Vercel. Try again.";}
+    else if(j.__status===404){st.err="The AI connection isn't live on the website yet. Push the latest changes (api/_ai.js and vercel.json) and try again.";}
+    else if(j.error){st.err=j.error;}
+    else{st.out=String(j.text||"").trim()||"(No answer came back. Try again.)";}
+    render(box,kind,id);
+  },function(){st.busy=false;st.err="Couldn't reach the AI. Check your internet and try again.";render(box,kind,id);});
+}
+
+/* put "✨ AI" on each contact card */
+function mount(){
+  var pv=document.querySelector("#pv-ov .pv.vcc[data-pvk]");if(!pv)return;
+  var bar=pv.querySelector(".vgx-bar");if(!bar||bar.querySelector(".vai-tb"))return;
+  var kind=pv.getAttribute("data-pvk")==="biz"?"biz":"leads",id=pv.getAttribute("data-pvid");
+  var b=document.createElement("button");b.type="button";b.className="vai-tb";b.innerHTML="✨ AI";b.title="Call prep and follow-up drafts";
+  var after=bar.querySelector(".vcb-tb")||bar.querySelector(".vcc-log");
+  if(after&&after.nextSibling)bar.insertBefore(b,after.nextSibling);else bar.appendChild(b);
+  b.onclick=function(){var ex=pv.querySelector(".vai");if(ex){ex.remove();b.classList.remove("on");return;}
+    var box=document.createElement("div");box.className="vai";var tabs=pv.querySelector(".vcc-tabs");
+    if(tabs)tabs.parentNode.insertBefore(box,tabs);else bar.parentNode.insertBefore(box,bar.nextSibling);
+    b.classList.add("on");render(box,kind,id);};
+}
+new MutationObserver(function(){if(document.getElementById("pv-ov"))mount();}).observe(document.documentElement,{childList:true,subtree:true});
+window.vsAI={forgetPasscode:function(){setPass("");},packet:function(kind,id){var r=rec(kind,id);return r?packet(kind,r):null;}};
+})();
+</script>
+<!-- ═══════════════ /VS AI ASSIST ═══════════════ -->
+
 <script>
 /* 2026-12-18 SCROLL GUARD: pop-ups freeze page scrolling while they're open. If scrolling is still
    frozen but no pop-up is actually showing, unfreeze it, so the page can never get stuck. */
