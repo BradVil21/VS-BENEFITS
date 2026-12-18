@@ -21781,6 +21781,207 @@ setInterval(card,1500);
 </script>
 <!-- ═══════════════ /VS NOTES CLEANUP ═══════════════ -->
 
+<!-- ═══════════════ VS ADS MONEY 2026-12-18 ═══════════════
+     Top of the Google Ads page: what your ad money turns into, for leads that came from Google Ads
+     (gclid / utm_source=google & cpc / source "Google Ads"):
+       • Spend → leads → talked to → quoted → sold, with the cost of each, and return on spend
+         (uses YOUR average commission per sale, typed once)
+       • This month's spend vs your monthly budget, with a month-end forecast
+       • Keywords ranked by what they produce (utm_term={keyword} on the lead), with a verdict per GOOGLE-ADS-PLAYBOOK.md:
+         keep & push / watch / cut
+       • "Ways to improve": a ranked to-do list built from the playbook rules (pause losers, raise bids on winners
+         below 80% impression share, budget not spent, Display/Partners on, slow follow-up on paid leads…)
+     Reads the hourly Google Ads sync and your leads; it changes nothing in Google Ads. Remove this block to go back. -->
+<style>
+#vam{--n:#0b2346;--b:#16447f;--mut:#667085;--ln:#eaecf0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#101828;margin:0 0 22px}
+#vam *{box-sizing:border-box}
+#vam .hd{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+#vam .hd h2{margin:0;font:800 22px/1.2 Inter,system-ui,sans-serif;color:var(--n);letter-spacing:-.01em}
+#vam .hd p{margin:3px 0 0;font-size:13.5px;color:var(--mut)}
+#vam .sp{flex:1}
+#vam .seg{display:inline-flex;background:#f2f4f7;border-radius:10px;padding:3px}
+#vam .seg button{all:unset;cursor:pointer;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:700;color:#475467}
+#vam .seg button.on{background:#fff;color:var(--n);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+#vam .seg button:focus-visible,#vam .lnk:focus-visible,#vam input:focus-visible{outline:2px solid #2e90fa;outline-offset:2px}
+#vam .card{background:#fff;border:1px solid var(--ln);border-radius:14px;padding:16px 18px;margin:0 0 14px}
+#vam .card h3{margin:0 0 2px;font:800 16px Inter,system-ui,sans-serif;color:var(--n)}
+#vam .card .sub{margin:0 0 12px;font-size:13px;color:var(--mut)}
+#vam .fun{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+#vam .fun>div{padding:14px 16px;border-right:1px solid var(--ln);position:relative}
+#vam .fun>div:last-child{border-right:0}
+#vam .fun small{display:block;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+#vam .fun b{display:block;font:800 26px/1.15 Inter,system-ui,sans-serif;color:var(--n);margin-top:4px;font-variant-numeric:tabular-nums}
+#vam .fun em{display:block;font-style:normal;font-size:13px;color:#344054;margin-top:4px}
+#vam .fun em i{font-style:normal;color:var(--mut)}
+#vam .fun .sold b{color:#067647}
+#vam .roi{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:14px;color:#344054}
+#vam .roi .big{font:800 20px Inter,system-ui,sans-serif}
+#vam .roi .pos{color:#067647}#vam .roi .neg{color:#b42318}
+#vam .set{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#344054}
+#vam .set input{width:90px;padding:6px 9px;border:1px solid #d0d5dd;border-radius:8px;font:inherit;font-size:13.5px}
+#vam .pace{height:12px;border-radius:999px;background:#f2f4f7;overflow:hidden;position:relative;margin:10px 0 6px}
+#vam .pace i{position:absolute;left:0;top:0;bottom:0;background:#2e90fa;border-radius:999px}
+#vam .pace s{position:absolute;top:-3px;bottom:-3px;width:2px;background:#0b2346;opacity:.5}
+#vam .pace.over i{background:#f04438}
+#vam .pl{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:#344054}
+#vam .pl b{color:var(--n)}
+#vam table{width:100%;border-collapse:collapse;font-size:13.5px}
+#vam th{text-align:left;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
+#vam td{padding:9px 10px;border-bottom:1px solid #f2f4f7;vertical-align:middle;font-variant-numeric:tabular-nums}
+#vam td.k{font-weight:700;color:#101828;max-width:280px}
+#vam td.n,#vam th.n{text-align:right}
+#vam tr:last-child td{border-bottom:0}
+#vam .v{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+#vam .v.keep{background:#ecfdf3;color:#067647}#vam .v.watch{background:#fffaeb;color:#b54708}#vam .v.cut{background:#fef3f2;color:#b42318}#vam .v.new{background:#f2f4f7;color:#475467}
+#vam .todo{display:flex;flex-direction:column;gap:10px}
+#vam .todo>div{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--ln);background:#fff}
+#vam .todo>div.r{border-color:#fecdca;background:#fffbfa}#vam .todo>div.a{border-color:#fedf89;background:#fffdf5}#vam .todo>div.g{border-color:#abefc6;background:#f6fef9}
+#vam .todo .ic{font-size:18px;line-height:1.2}
+#vam .todo b{display:block;font-size:14px;color:#101828}
+#vam .todo span{display:block;font-size:13px;color:#475467;margin-top:3px;line-height:1.45}
+#vam .note{font-size:12.5px;color:var(--mut);margin-top:8px}
+#vam .lnk{all:unset;cursor:pointer;color:#175cd3;font-weight:700;font-size:13px}
+#vam .scroll{overflow-x:auto}
+@media(max-width:900px){#vam .fun{grid-template-columns:repeat(2,minmax(0,1fr))}#vam .fun>div{border-bottom:1px solid var(--ln)}}
+</style>
+<script>
+(function(){
+var A=function(){return window.VSAPI;};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function $m(n){n=+n||0;return "$"+(Math.abs(n)>=1000?Math.round(n).toLocaleString():n.toFixed(n%1?2:0));}
+function pct(n){return isFinite(n)?Math.round(n*100)+"%":"–";}
+function div(a,b){return b?a/b:NaN;}
+var D=864e5,range="month",lastHash="";
+var SKEY="vs_ads_money";
+function cfg(){var d={commission:0,cpl:60,budget:0};try{var s=JSON.parse(localStorage.getItem(SKEY)||"{}");return Object.assign(d,s);}catch(e){return d;}}
+function setCfg(k,v){var c=cfg();c[k]=v;try{localStorage.setItem(SKEY,JSON.stringify(c));}catch(e){}}
+
+function snap(){try{return A().ads();}catch(e){return null;}}
+function isG(x){try{return A().isGoogle(x);}catch(e){return false;}}
+function created(r){var n=Number(r.created);if(n>0)return n;var t=Date.parse(r.createdAt||"");return isNaN(t)?0:t;}
+function soldAt(r,biz){return Number(r.soldAt)||((biz?r.stage==="won":r.stage==="sold")?(Number(r.updated)||created(r)):0);}
+var QUOTED_I={quoted:1,pending_approval:1,sold:1,declined:1},QUOTED_B={quoting:1,proposal:1,won:1};
+function talked(r){return !!(Number(r.lastTalkedAt)||r.lastContact||(r.activity||[]).some(function(a){return a&&/talked|logged contact|spoke|follow-up completed/i.test(a.text||"")&&!/no answer|voicemail/i.test(a.text||"");}));}
+function kwNorm(s){return String(s||"").toLowerCase().replace(/^[\["+]+|[\]"]+$/g,"").replace(/\+/g," ").replace(/\s+/g," ").trim();}
+function termOf(r){var a=r.attribution||{};var t=a.utm_term||a.term||a.keyword||"";try{t=decodeURIComponent(String(t).replace(/\+/g," "));}catch(e){}return kwNorm(t);}
+
+function window_(){var now=new Date(),end=Date.now(),start;
+  if(range==="month"){start=new Date(now.getFullYear(),now.getMonth(),1).getTime();}
+  else if(range==="30"){start=end-30*D;}else if(range==="90"){start=end-90*D;}
+  else{start=0;}
+  return {start:start,end:end};}
+function ymdMs(d){var p=String(d||"").split("-");return new Date(+p[0],(+p[1]||1)-1,+p[2]||1).getTime();}
+
+function leads(w){
+  var out=[];
+  try{(A().getLeads()||[]).forEach(function(r){if(!r||r.deleted||!isG(r))return;var c=created(r);if(c<w.start||c>w.end)return;
+    out.push({r:r,biz:false,talked:talked(r)||(r.stage&&r.stage!=="new_lead"),quoted:!!(QUOTED_I[r.stage]||Number(r.quoteValue)),sold:!!soldAt(r,false),prem:Number(r.quoteValue)||0,term:termOf(r)});});}catch(e){}
+  try{(A().biz.get()||[]).forEach(function(r){if(!r||r.deleted||!isG(r))return;var c=created(r);if(c<w.start||c>w.end)return;
+    out.push({r:r,biz:true,talked:talked(r)||(r.stage&&r.stage!=="prospect"),quoted:!!(QUOTED_B[r.stage]||Number(r.quoteValue)),sold:!!soldAt(r,true),prem:Number(r.quoteValue)||Number(r.dealValue)||0,term:termOf(r)});});}catch(e){}
+  return out;
+}
+function spend(S,w){var s=0,clk=0;(S.daily||[]).forEach(function(d){var t=ymdMs(d.d);if(t>=w.start-D/2&&t<=w.end)s+=+d.cost||0,clk+=+d.clk||0;});return {cost:s,clk:clk};}
+
+/* ── keywords: Google's spend (last 30 days) next to the leads each keyword produced (last 30 days) ── */
+function keywords(S,c){
+  var w={start:Date.now()-30*D,end:Date.now()},L=leads(w),by={};
+  (S.keywords||[]).forEach(function(k){var n=kwNorm(k.kw);if(!n)return;var o=by[n]=by[n]||{kw:k.kw,mt:k.mt,camp:k.c,cost:0,clk:0,conv:0,is:null,top:null,leads:0,quoted:0,sold:0,prem:0};
+    o.cost+=+k.cost||0;o.clk+=+k.clk||0;o.conv+=+k.conv||0;if(k.is!=null)o.is=k.is;if(k.top!=null)o.top=k.top;});
+  var untracked=0;
+  L.forEach(function(x){if(!x.term){untracked++;return;}var o=by[x.term];
+    if(!o){o=by[x.term]={kw:x.term,mt:"",camp:"",cost:0,clk:0,conv:0,is:null,top:null,leads:0,quoted:0,sold:0,prem:0,termOnly:true};}
+    o.leads++;if(x.quoted)o.quoted++;if(x.sold){o.sold++;o.prem+=x.prem;}});
+  var rows=Object.keys(by).map(function(k){return by[k];}).filter(function(o){return o.cost>0||o.leads>0;});
+  rows.forEach(function(o){var cpl=div(o.cost,o.leads);
+    o.verdict=o.sold>0||(o.leads>0&&cpl<=c.cpl)?"keep":o.cost>=c.cpl&&o.leads===0?"cut":o.leads===0&&o.cost<c.cpl?"new":"watch";});
+  rows.sort(function(a,b){return (b.sold-a.sold)||(b.leads-a.leads)||(b.cost-a.cost);});
+  return {rows:rows,untracked:untracked,total:L.length};
+}
+
+/* ── ways to improve (GOOGLE-ADS-PLAYBOOK.md) ── */
+function todos(S,c,KW,w,L,sp){
+  var t=[],camps=(S.campaigns||[]),live=(S.campaignList||camps).filter(function(x){return /ENABLED/i.test(x.status||"");});
+  if(!live.length){var best=camps.filter(function(x){return (+x.conv||0)>0;}).sort(function(a,b){return a.cost/a.conv-b.cost/b.conv;})[0];
+    t.push(["r","⛔","No Google Ads campaigns are running","Every campaign is paused, so no new paid leads are coming in."+(best?" Your lowest cost per conversion was "+esc(best.name)+" ("+$m(best.cost/best.conv)+"). Turn it back on first.":" Turn your best campaign back on.")]);}
+  (S.campaigns||[]).forEach(function(x){if(x.display||x.partners)t.push(["r","🔧",esc(x.name)+": Display or Search Partners is on","Playbook rule 5: Search only. These networks spend money on low-intent clicks. Turn them off in campaign settings."]);});
+  var cut=KW.rows.filter(function(o){return o.verdict==="cut"&&!o.termOnly;});
+  if(cut.length)t.push(["r","✂️","Pause "+cut.length+" keyword"+(cut.length>1?"s":"")+" that spent $"+Math.round(c.cpl)+"+ with no leads",cut.slice(0,5).map(function(o){return "“"+esc(o.kw)+"” "+$m(o.cost);}).join(" · ")+(cut.length>5?" …":"")+". Playbook rule 3: pause anything that misses the cost-per-lead goal."]);
+  var keep=KW.rows.filter(function(o){return o.verdict==="keep"&&!o.termOnly;});
+  var low=keep.filter(function(o){return o.is!=null&&o.is<0.8;});
+  if(low.length)t.push(["a","📈","Show up more on your winners",low.slice(0,4).map(function(o){return "“"+esc(o.kw)+"” at "+pct(o.is)+" impression share";}).join(" · ")+". Playbook rule 4: aim for 80-85% on the keywords that make money. Raise their bids 10-20%."]);
+  live.forEach(function(x){var cs=camps.filter(function(y){return y.name===x.name;})[0]||x;var days=Math.max(1,Math.min(30,(Date.now()-w.start)/D));
+    var avg=(cs.cost||0)/30;if(x.budget&&avg<x.budget*0.8&&(cs.top==null||cs.top<0.7))t.push(["a","🌱",esc(x.name)+" isn't spending its budget","About "+$m(avg)+"/day of "+$m(x.budget)+"/day. Playbook rule 3 (bonsai): raise bids 10-20% until ads show at the top, before adding new keywords."]);
+    if(cs.lostBudget!=null&&cs.lostBudget>0.2)t.push(["a","💵",esc(x.name)+" runs out of budget","It misses "+pct(cs.lostBudget)+" of searches because the budget runs out. If its cost per lead is on target, move budget here from weaker campaigns."]);});
+  var slow=L.filter(function(x){return !x.talked&&Date.now()-created(x.r)>D;});
+  if(slow.length)t.push(["a","📞",slow.length+" paid lead"+(slow.length>1?"s":"")+" not reached yet","You paid about "+$m(div(sp.cost,L.length))+" for each Google Ads lead. Call these first: the longer a paid lead waits, the more of that money is wasted."]);
+  if(KW.total&&KW.untracked/KW.total>0.3)t.push(["a","🏷️",KW.untracked+" of "+KW.total+" Google Ads leads have no keyword","Check the campaign's final URL suffix has utm_term={keyword} so each sale can be traced to the keyword that made it (playbook rule 4)."]);
+  if(S.policy&&(S.policy.disapproved||S.policy.limited))t.push(["r","🚫","Ads with policy problems","Disapproved: "+(S.policy.disapproved||0)+", limited: "+(S.policy.limited||0)+". See \"Ads & assets\" below."]);
+  if(!c.commission)t.push(["g","💡","Add your average commission per sale","Type it in the box above to see profit and return on ad spend, so budget goes to the keywords that make money, not just cheap leads."]);
+  var d=new Date();if(d.getDate()<=7&&d.getDay()===1)t.push(["g","🗓️","Monthly money review (first Monday)","Playbook rule 4: look at Keywords below, move budget to the keywords with sales, and pause the ones with none."]);
+  if(!t.length)t.push(["g","✅","Nothing urgent","Keep the daily routine: add about 5 high-intent keywords and 15-20 negatives, and pause anything over your cost-per-lead goal."]);
+  return t;
+}
+
+function render(force){
+  var p=document.getElementById("p-ads");if(!p||!p.classList.contains("active")||!A())return;
+  var box=document.getElementById("vam");
+  if(!box){box=document.createElement("div");box.id="vam";var m=document.getElementById("ads-mount");if(m)p.insertBefore(box,m);else p.appendChild(box);}
+  var S=snap(),c=cfg();
+  var hash=JSON.stringify([range,c,S&&S.syncedAt,(A().getLeads()||[]).length,(A().biz.get()||[]).length,Math.floor(Date.now()/6e4)]);
+  if(!force&&hash===lastHash)return;lastHash=hash;
+  if(!S||!S.daily){box.innerHTML="";return;}
+  var focus=document.activeElement&&box.contains(document.activeElement)?document.activeElement.getAttribute("data-k"):null;
+  var w=window_(),L=leads(w),sp=spend(S,w);
+  var n=L.length,tk=L.filter(function(x){return x.talked;}).length,q=L.filter(function(x){return x.quoted;}).length,s=L.filter(function(x){return x.sold;}),sn=s.length,prem=s.reduce(function(a,x){return a+x.prem;},0);
+  var rev=c.commission?sn*c.commission:0,profit=rev-sp.cost,roas=div(rev,sp.cost);
+  var lbl={month:"This month",30:"Last 30 days",90:"Last 90 days",all:"Everything synced"}[range];
+  var h='<div class="hd"><div><h2>Your ad money</h2><p>Google Ads spend next to the leads, quotes and sales it produced in this portal.</p></div><span class="sp"></span>'+
+    '<div class="seg" role="group" aria-label="Date range">'+[["month","This month"],["30","30 days"],["90","90 days"],["all","All"]].map(function(x){return '<button type="button" data-r="'+x[0]+'" class="'+(range===x[0]?"on":"")+'">'+x[1]+'</button>';}).join("")+'</div></div>';
+  /* funnel */
+  h+='<div class="card"><h3>Where the money went · '+esc(lbl)+'</h3><p class="sub">Each step shows what it cost you. Leads count when they came from a Google Ads click.</p>'+
+    '<div class="fun"><div><small>Spent</small><b>'+$m(sp.cost)+'</b><em>'+Math.round(sp.clk)+' clicks <i>· '+$m(div(sp.cost,sp.clk))+'/click</i></em></div>'+
+    '<div><small>Leads</small><b>'+n+'</b><em>'+(n?$m(div(sp.cost,n))+' <i>per lead</i>':'<i>none yet</i>')+'</em></div>'+
+    '<div><small>Talked to</small><b>'+tk+'</b><em>'+(tk?$m(div(sp.cost,tk))+' <i>each · '+pct(div(tk,n))+' of leads</i>':'<i>–</i>')+'</em></div>'+
+    '<div><small>Quoted</small><b>'+q+'</b><em>'+(q?$m(div(sp.cost,q))+' <i>per quote</i>':'<i>–</i>')+'</em></div>'+
+    '<div class="sold"><small>Sold</small><b>'+sn+'</b><em>'+(sn?$m(div(sp.cost,sn))+' <i>per sale</i>':'<i>no sales yet</i>')+'</em></div></div>'+
+    '<div class="roi"><label class="set">Avg commission per sale $<input type="number" min="0" step="10" data-k="commission" value="'+(c.commission||"")+'" placeholder="e.g. 400"></label>'+
+    (c.commission?'<span>Earned <span class="big">'+$m(rev)+'</span></span><span>Profit <span class="big '+(profit>=0?"pos":"neg")+'">'+(profit<0?"−":"")+$m(Math.abs(profit))+'</span></span><span>Return <span class="big '+(roas>=1?"pos":"neg")+'">'+(isFinite(roas)?roas.toFixed(1)+"×":"–")+'</span> <span style="color:#667085">per $1 spent</span></span>':'<span style="color:#667085">Add it to see profit and return on spend.</span>')+
+    (prem?'<span style="color:#667085">Sold premiums: '+$m(prem)+'/month</span>':'')+'</div></div>';
+  /* budget pacing (always this month) */
+  var mw={start:new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime(),end:Date.now()},ms=spend(S,mw).cost;
+  var dim=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate(),day=new Date().getDate(),proj=day?ms/day*dim:0;
+  var live=(S.campaignList||S.campaigns||[]).filter(function(x){return /ENABLED/i.test(x.status||"");}),dailyB=live.reduce(function(a,x){return a+(+x.budget||0);},0);
+  var budget=+c.budget||Math.round(dailyB*30.4);
+  var used=budget?Math.min(1.2,ms/budget):0,should=day/dim;
+  h+='<div class="card"><h3>This month\'s budget</h3><p class="sub">'+(c.budget?"Your monthly ad budget.":"Running campaigns' daily budgets × 30.4. Type your own monthly budget to track against it.")+'</p>'+
+    '<div class="pl"><span>Spent so far <b>'+$m(ms)+'</b></span><span>On pace for <b>'+$m(proj)+'</b> by month end</span><span>Budget <b>'+(budget?$m(budget):"–")+'</b></span>'+
+    '<label class="set">Monthly budget $<input type="number" min="0" step="50" data-k="budget" value="'+(c.budget||"")+'" placeholder="'+(budget||"e.g. 1200")+'"></label></div>'+
+    (budget?'<div class="pace'+(proj>budget*1.05?" over":"")+'" role="img" aria-label="'+Math.round(used*100)+'% of budget used, '+Math.round(should*100)+'% of the month gone"><i style="width:'+Math.min(100,used*100)+'%"></i><s style="left:'+Math.min(100,should*100)+'%"></s></div>'+
+      '<div class="note">'+Math.round(used*100)+'% of the budget used, '+Math.round(should*100)+'% of the month gone. '+(proj>budget*1.05?"You're on track to go over.":proj<budget*0.8?"You're under: there's room to raise bids on winners.":"Right on pace.")+'</div>':'')+'</div>';
+  /* keywords */
+  var KW=keywords(S,c);
+  h+='<div class="card"><h3>Keywords that make money · last 30 days</h3><p class="sub">Google\'s spend per keyword next to the leads, quotes and sales it produced. Goal: under <label class="set" style="display:inline-flex">$<input type="number" min="1" step="5" data-k="cpl" value="'+c.cpl+'" aria-label="Cost per lead goal"></label> per lead.</p>';
+  if(KW.rows.length){h+='<div class="scroll"><table><thead><tr><th>Keyword</th><th class="n">Spent</th><th class="n">Clicks</th><th class="n">Leads</th><th class="n">Cost / lead</th><th class="n">Quoted</th><th class="n">Sold</th><th class="n">Cost / sale</th><th class="n">Imp. share</th><th>Verdict</th></tr></thead><tbody>'+
+    KW.rows.slice(0,25).map(function(o){var V={keep:"Keep & push",watch:"Watch",cut:"Cut",new:"Too early"}[o.verdict];
+      return '<tr><td class="k">'+esc(o.kw)+(o.termOnly?' <span style="color:#98a2b3;font-weight:500">(from lead)</span>':'')+'</td><td class="n">'+$m(o.cost)+'</td><td class="n">'+Math.round(o.clk)+'</td><td class="n">'+o.leads+'</td><td class="n">'+(o.leads?$m(o.cost/o.leads):"–")+'</td><td class="n">'+o.quoted+'</td><td class="n">'+o.sold+'</td><td class="n">'+(o.sold?$m(o.cost/o.sold):"–")+'</td><td class="n">'+(o.is!=null?pct(o.is):"–")+'</td><td><span class="v '+o.verdict+'">'+V+'</span></td></tr>';}).join("")+'</tbody></table></div>'+
+    (KW.untracked?'<div class="note">'+KW.untracked+' Google Ads lead'+(KW.untracked>1?"s":"")+' in this period had no keyword attached, so '+(KW.untracked>1?"they're":"it's")+' only counted in the totals above.</div>':'');}
+  else h+='<div class="note">No keyword spend or keyword-tagged leads in the last 30 days.</div>';
+  h+='</div>';
+  /* to-do */
+  h+='<div class="card"><h3>Ways to improve</h3><p class="sub">From your Google Ads playbook, most important first. Nothing here changes your account; ask Claude to make any of these changes.</p><div class="todo">'+
+    todos(S,c,KW,w,L,sp).map(function(x){return '<div class="'+x[0]+'"><div class="ic" aria-hidden="true">'+x[1]+'</div><div><b>'+x[2]+'</b><span>'+x[3]+'</span></div></div>';}).join("")+'</div></div>';
+  box.innerHTML=h;
+  box.querySelectorAll("[data-r]").forEach(function(b){b.onclick=function(){range=b.getAttribute("data-r");render(true);};});
+  box.querySelectorAll("input[data-k]").forEach(function(i){i.onchange=function(){var v=parseFloat(i.value);setCfg(i.getAttribute("data-k"),isFinite(v)&&v>0?v:(i.getAttribute("data-k")==="cpl"?60:0));render(true);};});
+  if(focus){var f=box.querySelector('[data-k="'+focus+'"]');if(f)f.focus();}
+}
+setInterval(function(){render(false);},2000);
+document.addEventListener("click",function(e){var t=e.target&&e.target.closest&&e.target.closest('[data-tab="ads"]');if(t)setTimeout(function(){render(true);},50);},true);
+window.vsAdsMoney={render:function(){render(true);}};
+})();
+</script>
+<!-- ═══════════════ /VS ADS MONEY ═══════════════ -->
+
 <script>
 /* 2026-12-18 SCROLL GUARD: pop-ups freeze page scrolling while they're open. If scrolling is still
    frozen but no pop-up is actually showing, unfreeze it, so the page can never get stuck. */
