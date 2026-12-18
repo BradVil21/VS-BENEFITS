@@ -20891,7 +20891,7 @@ try{
      Waiting on client · Escalated · Resolved), who's handling it, an optional due date and a note log.
      The Closing List is taken out of the menu too (its data stays). Remove this block to go back. -->
 <style>
-html body .sidebar-nav-item[data-tab="assist"],html body .sidebar-nav-item[data-tab="support"],html body .sidebar-nav-item[data-tab="closing"],html body aside.sidebar#sidebar .sidebar-nav-item[data-tab="assist"],html body aside.sidebar#sidebar .sidebar-nav-item[data-tab="support"],html body aside.sidebar#sidebar .sidebar-nav-item[data-tab="closing"],html body [data-pc-closing]{display:none!important}
+html body .sidebar-nav-item[data-tab="assist"],html body .sidebar-nav-item[data-tab="support"],html body .sidebar-nav-item[data-tab="closing"],html body aside.sidebar#sidebar .sidebar-nav-item[data-tab="assist"],html body aside.sidebar#sidebar .sidebar-nav-item[data-tab="support"],html body aside.sidebar#sidebar .sidebar-nav-item[data-tab="closing"],html body [data-pc-closing],html body .pc-cl,html body .pv-cls{display:none!important}
 #p-custsupport{--n:#0b2346;--b:#16447f;--mut:#667085;--ln:#eaecf0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#101828}
 #p-custsupport *{box-sizing:border-box}
 #vcs .top{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 16px}
@@ -21245,6 +21245,9 @@ function redirects(){
   [["p-assist","cases"],["p-support","cases"],["p-closing",null]].forEach(function(x){var el=document.getElementById(x[0]);if(!el||el.__vcsR)return;el.__vcsR=1;
     new MutationObserver(function(){if(!el.classList.contains("active"))return;if(x[1])go(x[1]);else try{A().go("pipeline");}catch(e){}}).observe(el,{attributes:true,attributeFilter:["class"]});});
 }
+/* the Closing List is gone: take its buttons off cards, menus and contact cards (some menus force their items visible with CSS) */
+function hideClosing(){document.querySelectorAll(".pc-cl,[data-pc-closing],.pv-cls").forEach(function(x){if(x.style.display!=="none")x.style.setProperty("display","none","important");});}
+new MutationObserver(function(){if(document.querySelector(".pc-cl:not([style*='none']),[data-pc-closing]:not([style*='none']),.pv-cls:not([style*='none'])"))hideClosing();}).observe(document.documentElement,{childList:true,subtree:true});
 function start(){
   if(!A()||!A().cs||!document.getElementById("main-content")||!document.querySelector('.sidebar-nav-item[data-tab="accounts"]')){setTimeout(start,300);return;}
   ensurePanel();ensureNav();redirects();render(true);
@@ -21257,6 +21260,208 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 <!-- ═══════════════ /VS CUSTOMER SUPPORT ═══════════════ -->
+
+<!-- ═══════════════ VS NEAT NOTES 2026-12-18 ═══════════════
+     Every time you finish typing a note (click away, Save, or Ctrl/⌘+Enter), the portal tidies it:
+     capital letters, periods, spacing, shorthand spelled out (lvm → left voicemail, cb → call back, w/ → with,
+     appt → appointment), PPO/HMO/UHC/COBRA etc. in caps, phone numbers as (305) 555-0101, times as 5 PM,
+     money as $2,500, and lists ("a; b; c" or "a - b - c") turned into bullet points.
+     It never changes what you wrote. "✨ Tidied · Undo" puts your original back. Not used on messages that go to clients. -->
+<style>
+#vnn-pill{position:fixed;z-index:100004;display:flex;gap:10px;align-items:center;background:#0b2346;color:#fff;padding:7px 12px;border-radius:999px;font:600 12.5px Inter,system-ui,sans-serif;box-shadow:0 8px 24px rgba(11,35,70,.25);animation:vnnIn .18s ease}
+@keyframes vnnIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#vnn-pill button{all:unset;cursor:pointer;color:#7dd3fc;font-weight:800}
+#vnn-pill button:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px;border-radius:4px}
+</style>
+<script>
+(function(){
+/* VS NEAT NOTES: tidy(text) cleans up a typed note without changing what it says. */
+var NEAT=(function(){
+  var STAMP=/^\s*\[[^\]]{2,40}\]/;
+  var WORDS=[ /* shorthand → plain words (whole words only, case-insensitive) */
+    [/\bw\/o\b/gi,"without"],[/\bw\/(?=\s|$)/gi,"with"],[/\bb\/c\b/gi,"because"],[/\bbc\b(?=\s+(?:he|she|they|we|i|it|his|her|of)\b)/gi,"because"],
+    [/\bf\/u\b/gi,"follow up"],[/\bfu\b(?=\s+(?:on|in|next|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b)/gi,"follow up"],
+    [/\blvm\b/gi,"left voicemail"],[/\bvm\b/gi,"voicemail"],[/\bcb\b/gi,"call back"],[/\bappt\b/gi,"appointment"],[/\bappts\b/gi,"appointments"],
+    [/\bpls\b|\bplz\b/gi,"please"],[/\bthx\b/gi,"thanks"],[/\bmsg\b/gi,"message"],[/\bdr\b\.?(?=\s+(?:is|was|said|says|has|had|will|wants|wanted|office|visit|appointment|appt|appts|note|told)\b)/gi,"doctor"],[/\bdrs\b/gi,"doctors"],
+    [/\bded\b/gi,"deductible"],[/\boop\b/gi,"out-of-pocket"],[/\bmo\b(?=[\s.,;]|$)/gi,"month"],[/\bmos\b/gi,"months"],[/\byr\b/gi,"year"],[/\byrs\b/gi,"years"],
+    [/\bhh\b/gi,"household"],[/\bemp\b/gi,"employee"],[/\bemps\b/gi,"employees"]];
+  var CAPS=["ppo","hmo","epo","aca","hsa","fsa","cobra","otr","cdl","dob","ssn","uhc","bcbs","ichra","qsehra","sep","oep","id","dot","ein","llc","fl","ga","tx","oh","ky","md","mo","nc","sc","ny","nj","ca","rx","pcp","er","ssi","irs","ghl","usha","sms","faq","asap","eta","w2","1099"];
+  var CONTR={dont:"don't",cant:"can't",wont:"won't",doesnt:"doesn't",didnt:"didn't",isnt:"isn't",wasnt:"wasn't",arent:"aren't",havent:"haven't",hasnt:"hasn't",couldnt:"couldn't",wouldnt:"wouldn't",shouldnt:"shouldn't",im:"I'm",ive:"I've",id_:"",ill_:"",thats:"that's",theres:"there's",whats:"what's",hes:"he's",shes:"she's",theyre:"they're",youre:"you're"};
+  var NAMES={"florida blue":"Florida Blue","blue cross":"Blue Cross","blue shield":"Blue Shield","united healthcare":"UnitedHealthcare","unitedhealthcare":"UnitedHealthcare","cigna":"Cigna","aetna":"Aetna","oscar":"Oscar","ambetter":"Ambetter","humana":"Humana","molina":"Molina","avmed":"AvMed","medicare":"Medicare","medicaid":"Medicaid","healthsherpa":"HealthSherpa","obamacare":"Obamacare","zoom":"Zoom","calendly":"Calendly","whatsapp":"WhatsApp",
+    "monday":"Monday","tuesday":"Tuesday","wednesday":"Wednesday","thursday":"Thursday","friday":"Friday","saturday":"Saturday","sunday":"Sunday",
+    "january":"January","february":"February","april":"April","june":"June","july":"July","august":"August","september":"September","october":"October","november":"November","december":"December",
+    "jan":"Jan","feb":"Feb","mar":"Mar","apr":"Apr","jun":"Jun","jul":"Jul","aug":"Aug","sep":"Sep","sept":"Sept","oct":"Oct","nov":"Nov","dec":"Dec","spanish":"Spanish","english":"English","miami":"Miami","orlando":"Orlando","tampa":"Tampa","jacksonville":"Jacksonville","hialeah":"Hialeah","doral":"Doral","atlanta":"Atlanta","florida":"Florida","georgia":"Georgia","texas":"Texas","ohio":"Ohio","kentucky":"Kentucky"};
+  function words(s){
+    WORDS.forEach(function(w){s=s.replace(w[0],w[1]);});
+    s=s.replace(/\b[a-z][a-z0-9]*\b/gi,function(w){var l=w.toLowerCase();
+      if(l==="i")return "I";
+      if(CONTR.hasOwnProperty(l)&&CONTR[l])return CONTR[l];
+      if(CAPS.indexOf(l)>=0)return l==="w2"?"W-2":l.toUpperCase();
+      if(NAMES[l]&&w===l)return NAMES[l];
+      return w;});
+    Object.keys(NAMES).forEach(function(k){if(k.indexOf(" ")>0)s=s.replace(new RegExp("\\b"+k+"\\b","gi"),NAMES[k]);});
+    s=s.replace(/\bdr\b\.?\s+([a-z])/gi,function(m,c){return "Dr. "+c.toUpperCase();});
+    /* "may" and "mar"... leave real words alone: only month names that can't be ordinary words were mapped above */
+    s=s.replace(/\bID\b(?=')/g,"I'd").replace(/\bI'd\b/g,"I'd");
+    return s;
+  }
+  function numbers(s){
+    /* phone numbers */
+    s=s.replace(/(^|[^\d$.,\/-])\(?(\d{3})\)?[\s.\-]?(\d{3})[\s.\-]?(\d{4})(?!\d)/g,function(m,a,x,y,z){return a+"("+x+") "+y+"-"+z;});
+    /* times: 5pm, 5 pm, 5:30PM, 10a */
+    s=s.replace(/\b(\d{1,2})(?::(\d{2}))?\s?(a|p)\.?\s?m?\.?(?=[\s,.;!?)]|$)/gi,function(m,h,mi,ap){if(+h>12||+h<1)return m;return h+(mi?":"+mi:"")+" "+ap.toUpperCase()+"M";});
+    /* money: "$ 150" → "$150", "150$" → "$150", "$2500" → "$2,500" */
+    s=s.replace(/\$\s+(\d)/g,"$$$1").replace(/\b(\d[\d,]*(?:\.\d{1,2})?)\$/g,"$$$1");
+    s=s.replace(/\$(\d{4,})(?![\d,])/g,function(m,n){return "$"+Number(n).toLocaleString("en-US");});
+    s=s.replace(/\$([\d,.]+)\s?\/\s?mo(?:nth)?\b/gi,"$$$1/month");
+    return s;
+  }
+  function spacing(s){
+    s=s.replace(/[ \t]+/g," ").replace(/ +([,.;:!?])/g,"$1");
+    s=s.replace(/([,;])(?=[A-Za-z])/g,"$1 ");
+    s=s.replace(/([.!?])(?=[A-Z][a-z])/g,"$1 ");
+    /* "fine.he works" → "fine. he works", but leave emails, websites and decimals alone */
+    s=s.replace(/\S+/g,function(tok){if(/@|:\/\/|www\.|\.(com|net|org|io|gov|edu|us|co|biz|info)\b|\d\.\d/i.test(tok))return tok;return tok.replace(/([a-z]{2,})([.!?])([a-z]{2,})/gi,"$1$2 $3");});
+    s=s.replace(/\.{4,}/g,"...").replace(/([!?]){2,}/g,"$1").replace(/,{2,}/g,",");
+    s=s.replace(/\(\s+/g,"(").replace(/\s+\)/g,")");
+    return s.trim();
+  }
+  function sentenceCase(s){
+    s=s.replace(/^([^A-Za-z0-9]*)([a-z])/,function(m,a,b){return a+b.toUpperCase();});
+    s=s.replace(/(?<!\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr|vs|approx|etc))([.!?]\s+)([a-z])/g,function(m,a,b){return a+b.toUpperCase();});
+    return s;
+  }
+  function endPunct(s,bullet){
+    if(!s)return s;if(/[.!?:)"']$/.test(s))return s;if(/https?:\/\/\S+$/.test(s))return s;
+    if(bullet&&!/(?<!\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr))[.!?]\s/.test(s))return s;return s+".";
+  }
+  function line(s,bullet){var o=sentenceCase(spacing(numbers(words(s))));if(bullet&&!/(?<!\b(?:Dr|Mr|Mrs|Ms|St|Jr|Sr))[.!?]\s/.test(o))o=o.replace(/\.$/,"");return endPunct(o,bullet);}
+  function isListy(t){
+    if(/\n/.test(t)){var ls=t.split(/\n+/).filter(function(x){return x.trim();});return ls.length>=2;}
+    var parts=t.split(/\s*;\s*|\s+-\s+|\s+•\s*|\s*\|\s*/).filter(function(x){return x.trim();});return parts.length>=3||(parts.length>=2&&t.length>70);
+  }
+  function tidy(raw){
+    var t=String(raw==null?"":raw).replace(/\r\n?/g,"\n");if(t.trim().length<3)return raw;
+    var lines=t.split("\n");
+    /* history with [date] stamps: clean each entry, never merge or reorder lines */
+    if(lines.some(function(l){return STAMP.test(l);})){
+      return lines.map(function(l){var m=l.match(/^(\s*\[[^\]]{2,40}\]\s*)(.*)$/);if(m)return m[1]+(m[2].trim()?line(m[2],false):"");var b=l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);if(b)return "• "+line(b[1],true);return l.trim()?line(l,false):"";}).join("\n").replace(/\n{3,}/g,"\n\n").trim();
+    }
+    var body=t.trim();
+    if(isListy(body)){
+      var parts=/\n/.test(body)?body.split(/\n+/):body.split(/\s*;\s*|\s+-\s+|\s+•\s*|\s*\|\s*/);
+      var head="";
+      /* "Label: a; b; c" keeps its label as a heading line */
+      var hm=!/\n/.test(body)&&parts[0].match(/^([A-Za-z][A-Za-z /&]{1,30}):\s*(.+)$/);if(hm){head=line(hm[1],true).replace(/\.$/,"")+":";parts[0]=hm[2];}
+      var out=parts.map(function(p){return p.replace(/^\s*(?:[-*•]|\d+[.)])\s+/,"").trim();}).filter(Boolean).map(function(p){
+        var lab=p.match(/^([A-Za-z][A-Za-z /&]{1,24}):\s*$/);if(lab)return line(lab[1],true).replace(/\.$/,"")+":";
+        return "• "+line(p,true);});
+      return (head?head+"\n":"")+out.join("\n");
+    }
+    return body.split(/\n{2,}/).map(function(par){return line(par.replace(/\n/g," "),false);}).join("\n\n");
+  }
+  return {tidy:tidy};
+})();
+
+
+var SEL="#l-notes,#a-notes,#ea-notes,#pl-notes,#rp-notes,#r-notes,#fud-note,#cz_notes,#note-text,#bz_notes,#vcb-note,#vfs-n,#vsn-t,[data-nt-in],#csd textarea.nt,#csn-nt,textarea[data-neat]";
+function off(){try{return localStorage.getItem("vs_neat_off")==="1";}catch(e){return false;}}
+function field(el){return el&&el.tagName==="TEXTAREA"&&!el.readOnly&&!el.disabled&&el.matches&&el.matches(SEL);}
+function set(el,v){
+  var d=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value");if(d&&d.set)d.set.call(el,v);else el.value=v;
+  el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));
+}
+var pillT=0;
+function pill(el,before,after){
+  var o=document.getElementById("vnn-pill");if(o)o.remove();clearTimeout(pillT);
+  var p=document.createElement("div");p.id="vnn-pill";p.setAttribute("role","status");
+  p.innerHTML='<span>✨ Notes tidied</span><button type="button" data-u>Undo</button>';
+  /* sits just above the top-right corner of the box, so it never covers the Save / Add note button */
+  var r=el.getBoundingClientRect(),top=r.top>46?r.top-38:Math.min(innerHeight-44,r.bottom+6),left=Math.max(8,Math.min(innerWidth-210,r.right-200));
+  p.style.top=top+"px";p.style.left=left+"px";
+  p.querySelector("[data-u]").addEventListener("mousedown",function(e){e.preventDefault();e.stopPropagation();});
+  p.querySelector("[data-u]").addEventListener("click",function(e){e.stopPropagation();
+    if(document.body.contains(el)&&el.value===after){el.__vnnSkip=before;el.__vnnStart=before;set(el,before);p.remove();}
+    else{p.querySelector("span").textContent="Already saved. Edit the note to change it.";p.querySelector("[data-u]").remove();clearTimeout(pillT);pillT=setTimeout(function(){if(p.parentNode)p.remove();},2500);}});
+  document.body.appendChild(p);pillT=setTimeout(function(){if(p.parentNode)p.remove();},5000);
+}
+function run(el){
+  if(off()||!field(el))return;
+  var v=el.value;if(v===el.__vnnStart||v===el.__vnnSkip)return;
+  var t=NEAT.tidy(v);if(typeof t!=="string"||t===v){el.__vnnStart=v;return;}
+  el.__vnnStart=t;set(el,t);pill(el,v,t);
+}
+document.addEventListener("focusin",function(e){var el=e.target;if(field(el)&&el.__vnnStart===undefined)el.__vnnStart=el.value;},true);
+/* clicking Save/Add moves focus off the box first, so the note is tidied before it's saved */
+document.addEventListener("focusout",function(e){run(e.target);},true);
+document.addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))run(e.target);},true);
+window.vsNeat={tidy:NEAT.tidy,on:function(){try{localStorage.removeItem("vs_neat_off");}catch(e){}},off:function(){try{localStorage.setItem("vs_neat_off","1");}catch(e){}}};
+})();
+</script>
+<!-- ═══════════════ /VS NEAT NOTES ═══════════════ -->
+
+<!-- ═══════════════ VS EQUAL CARDS 2026-12-18 ═══════════════
+     Pipeline and Business Leads cards are all the same size: the call-back reminder, the name, the location
+     and the phone stay on one line, notes show 2 lines (with "…"), every card on a board gets the height of the
+     tallest one, and the Text / Call / Email / Notes buttons line up along the bottom. Full text is on hover
+     and inside the card. In Compact view cards are the same height too. Remove this block to go back. -->
+<style>
+html body #p-pipeline .vgc.vcq,html body #p-bizleads .vgc.vcq{position:relative;box-sizing:border-box}
+html body #p-pipeline .vgc.vcq .vgc-btns,html body #p-bizleads .vgc.vcq .vgc-btns{position:absolute;left:var(--vcq-pl,14px);right:var(--vcq-pr,14px);bottom:var(--vcq-b,14px);margin:0!important}
+html body .vgc.vcq .vcb-bar{display:flex!important;align-items:center;gap:6px;width:100%;box-sizing:border-box;padding-top:6px!important;padding-bottom:6px!important;min-height:0!important}
+html body .vgc.vcq .vcb-bar .tx{display:block!important;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body .vgc.vcq .vcb-bar .tx>*{display:inline!important}
+html body .vgc.vcq .vcb-bar .tx>*+*:before{content:" · "}
+html body .vgc.vcq .vgc-top{min-width:0}
+html body .vgc.vcq .vgc-nm{flex:1 1 auto;min-width:0;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;display:block!important;-webkit-line-clamp:unset!important}
+html body .vgc.vcq .vgc-loc,html body .vgc.vcq .vgc-ln,html body .vgc.vcq .vgc-cin,html body .vgc.vcq .vgc-who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+html body .vgc.vcq .vgc-loc>*,html body .vgc.vcq .vgc-ln>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .vgc.vcq .vgc-tags{flex-wrap:nowrap!important;overflow:hidden}
+html body .vgc.vcq .vgc-tags>*{flex:none}
+html body .vgc.vcq .vsn-note{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal}
+html body .vgc.vcq .vsn-note .q{display:inline}
+html body .vgc.vcq .vgc-note,html body .vgc.vcq .vgc-sum{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+</style>
+<script>
+(function(){
+var BOARDS=[["p-pipeline",".cz-card.vgc"],["p-bizleads",".card.vgc"]],busy=false;
+function px(v){return parseFloat(v)||0;}
+function equalize(){
+  if(busy)return;busy=true;
+  try{BOARDS.forEach(function(b){
+    var p=document.getElementById(b[0]);if(!p||!p.classList.contains("active"))return;
+    var compact=p.classList.contains("vgf-compact");
+    var cards=[].filter.call(p.querySelectorAll(b[1]),function(c){return c.offsetParent!==null;});
+    if(!cards.length)return;
+    /* Compact view hides the buttons until hover, so cards just get the same height (no pinned button row) */
+    if(compact)cards.forEach(function(c){if(c.classList.contains("vcq"))c.classList.remove("vcq");c.style.removeProperty("padding-bottom");c.__vcqPb="";if(c.style.minHeight)c.style.minHeight="";});
+    else cards.forEach(function(c){
+      if(!c.classList.contains("vcq")){var cs=getComputedStyle(c),bt=c.querySelector(":scope > .vgc-btns");
+        var pb=px(cs.paddingBottom),bh=bt?bt.offsetHeight:0;
+        c.style.setProperty("--vcq-pl",cs.paddingLeft);c.style.setProperty("--vcq-pr",cs.paddingRight);c.style.setProperty("--vcq-b",pb+"px");
+        c.__vcqPb=(bt?pb+bh+12:pb)+"px";c.classList.add("vcq");}
+      /* set right on the card: other card styles force their own padding with !important */
+      if(c.__vcqPb&&c.style.getPropertyValue("padding-bottom")!==c.__vcqPb)c.style.setProperty("padding-bottom",c.__vcqPb,"important");
+      var nm=c.querySelector(".vgc-nm");if(nm&&nm.title!==nm.textContent.trim())nm.title=nm.textContent.trim();
+      var cb=c.querySelector(".vcb-bar .tx");if(cb&&!cb.title)cb.title=cb.textContent.trim();
+      if(c.style.minHeight)c.style.minHeight="";});
+    var max=0;cards.forEach(function(c){var h=c.offsetHeight;if(h>max)max=h;});
+    var v=max+"px";cards.forEach(function(c){if(c.style.minHeight!==v)c.style.minHeight=v;});
+  });}catch(e){}
+  busy=false;
+}
+var queued=false;function soon(){if(queued)return;queued=true;Promise.resolve().then(function(){queued=false;equalize();});}
+function watch(){BOARDS.forEach(function(b){var p=document.getElementById(b[0]);if(!p||p.__vcq)return;p.__vcq=1;
+  new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==="attributes"&&m.target.classList&&m.target.classList.contains("vcq")&&m.oldValue&&m.oldValue.indexOf("vcq")<0)continue;if(!busy){soon();return;}}})
+    .observe(p,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["class"],attributeOldValue:true});});}
+window.addEventListener("resize",soon);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(soon);
+(function start(n){watch();equalize();if(n<40)setTimeout(function(){start(n+1);},500);})(0);
+setInterval(equalize,3000);
+window.vsEqualCards=equalize;
+})();
+</script>
+<!-- ═══════════════ /VS EQUAL CARDS ═══════════════ -->
 
 <script>
 /* 2026-12-18 SCROLL GUARD: pop-ups freeze page scrolling while they're open. If scrolling is still
