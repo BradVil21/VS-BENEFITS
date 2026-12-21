@@ -2257,6 +2257,14 @@ window.hubspotSyncLead = window.ghlSyncLead = function(l){
       source: window.location.href,
       lead_source: 'vshealthbenefits.com /quote funnel'
     });
+    // Ad click IDs + UTMs for GoHighLevel (2026-12-21). vs-attribution.js saves
+    // them on the visitor's first landing; the GHL webhook never got them, so
+    // GHL could not tie a lead or sale back to the Google Ads click.
+    try {
+      var _a = vsAttr() || {};
+      payload.attribution_source = _a.source || '';
+      ['gclid','gbraid','wbraid','utm_source','utm_medium','utm_campaign','utm_term','utm_content'].forEach(function(k){ payload[k] = _a[k] || ''; });
+    } catch(e){ /* never block a lead over attribution */ }
     if(data.tags){ payload.tags = data.tags; }
     if(data.partner){ payload.referred_by_partner = data.partner; }
     if(window.__vsWho){ payload.coverage_for = window.__vsWho; }

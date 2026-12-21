@@ -71,7 +71,7 @@
     try {
       var q = new URLSearchParams(location.search);
       ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
-       "gclid", "fbclid", "msclkid", "ttclid", "ref"].forEach(function (k) {
+       "gclid", "gbraid", "wbraid", "fbclid", "msclkid", "ttclid", "ref"].forEach(function (k) {
         var v = q.get(k);
         if (v) out[k] = String(v).slice(0, 120);
       });
@@ -86,7 +86,7 @@
     // Partner links (?ref=theirname) win over everything else: a partner who
     // sends a driver gets the credit even if Google was also in the path.
     if (t.ref) return "Partner — " + String(t.ref).toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
-    if (t.gclid || t.utm_source === "google" && t.utm_medium === "cpc") return "Google Ads";
+    if (t.gclid || t.gbraid || t.wbraid || t.utm_source === "google" && t.utm_medium === "cpc") return "Google Ads";
     if (t.fbclid || /facebook|meta|instagram/i.test(t.utm_source || "")) return "Facebook / Instagram Ads";
     if (t.msclkid) return "Microsoft Ads";
     if (t.utm_source && AI.test(String(t.utm_source).toLowerCase().replace(/^www\./, ""))) return "AI assistant — " + aiName(t.utm_source);
@@ -204,7 +204,7 @@
       };
       if (vid) out.vid = vid;
       ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
-       "gclid", "fbclid", "msclkid", "ref"].forEach(function (k) { if (f[k]) out[k] = f[k]; });
+       "gclid", "gbraid", "wbraid", "fbclid", "msclkid", "ref"].forEach(function (k) { if (f[k]) out[k] = f[k]; });
       if (!f.ref && l.ref) { out.ref = l.ref; out.source = l.label; }
       if (out.ref) {
         try {
