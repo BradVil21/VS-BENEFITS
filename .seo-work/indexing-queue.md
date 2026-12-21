@@ -209,3 +209,11 @@ Then run: node indexnow.js
 - Sitemap resubmitted in GSC: discovered pages 298 -> 303.
 - IndexNow (Bing endpoint, HTTP 200): 19 URLs — 5 new + hvac companies/technicians, 7 FL city pages, industry hub, FL small business, 2 HVAC blogs, /blog.
 - Still open if quota allows later: GSC recrawl for Fort Lauderdale + Tampa small-business pages (IndexNow already sent).
+
+## 2026-12-17 — "index everything not indexed" (done)
+- GSC Pages report, submitted pages (sitemap): 299 indexed, 0 not indexed (report dated 12/13). Since then the sitemap gained 6 URLs.
+  - Requested indexing: /blog/missed-december-15-health-insurance, /states-we-serve (both "Discovered - currently not indexed").
+  - The 4 HVAC pages were requested 12/16. /hvac-quote now redirects (removed from sitemap).
+- GSC "Not indexed" 106 (all known pages) are intentional: 51 redirects, 17 canonicalized duplicates, 6 noindex, 21 "crawled - not indexed"
+  that are now 301-redirected (merged state / dental-vision pages from the duplicate cleanup), 9 "redirect error" = old URLs that now 301 in one hop.
+- IndexNow (Bing endpoint, HTTP 200): all 302 sitemap URLs.
