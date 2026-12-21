@@ -12419,8 +12419,12 @@ try{(function(){
 
   /* ---- Projected 2026 income (USHA statements + issued AV pace) ---- */
   K.ushaIncome="vs_usha_income";
-  var INC_DEF={advYtd:44735.40,otherYtd:4750,asEarnedYtd:1856.84,earnedYtd:15832.39,debt:35215.22,thru:"2026-09",firstMonth:"2026-05"};
-  function incData(){var a=asArr(K.ushaIncome)[0]||{};var o={};Object.keys(INC_DEF).forEach(function(k){o[k]=a[k]!=null&&a[k]!==""?a[k]:INC_DEF[k];});o.rate=a.rate;return o;}
+  /* 2026-12-21: Account YTD through Nov 2026. Advance rate 14.0% = Career Agent net advance ÷ issued AV
+     (week of 12/11-12/17/2026: $5,193.15 paid on $37,181.88 AV; first-year commission 27.9% of AV, half held in reserve).
+     Career Agent schedule (apps on/after 10/2/2026): SecureAdvantage 22%, PremierChoice/PremierAdvantage 21%,
+     HealthAccess 17%, MedGuard 80%, Accident/Income Protector 60%, PremierVision 40%, Dental 20%. */
+  var INC_DEF={advYtd:57197.25,otherYtd:4750,asEarnedYtd:3558.62,earnedYtd:15832.39,debt:39894.59,thru:"2026-11",firstMonth:"2026-05",rate:14.0};
+  function incData(){var a=asArr(K.ushaIncome)[0]||{};var o={};Object.keys(INC_DEF).forEach(function(k){o[k]=a[k]!=null&&a[k]!==""?a[k]:INC_DEF[k];});return o;}
   function isoWeekStart(y,w){var j4=new Date(y,0,4),day=(j4.getDay()+6)%7,mon=new Date(y,0,4-day);mon.setDate(mon.getDate()+(w-1)*7);return mon;}
   function incomeSection(kp){
     var I=incData();
@@ -21916,7 +21920,7 @@ function pct(n){return isFinite(n)?Math.round(n*100)+"%":"–";}
 function div(a,b){return b?a/b:NaN;}
 var D=864e5,range="month",lastHash="";
 var SKEY="vs_ads_money";
-function cfg(){var d={commission:0,cpl:60,budget:0};try{var s=JSON.parse(localStorage.getItem(SKEY)||"{}");return Object.assign(d,s);}catch(e){return d;}}
+function cfg(){var d={commission:2600,cpl:60,budget:0}; /* 2026-12-21: avg first-year commission per household at Career Agent rates (4 sales, week of 12/11/2026) */try{var s=JSON.parse(localStorage.getItem(SKEY)||"{}");return Object.assign(d,s);}catch(e){return d;}}
 function setCfg(k,v){var c=cfg();c[k]=v;try{localStorage.setItem(SKEY,JSON.stringify(c));}catch(e){}}
 
 function snap(){try{return A().ads();}catch(e){return null;}}
