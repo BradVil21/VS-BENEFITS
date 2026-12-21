@@ -49,7 +49,10 @@ function pick(items, soldStages, kind, now) {
     if (!gclid) return;
     const at = Number(l.stageAt) || Number(l.updated) || Number(l.created) || 0;
     if (!at || now - at > MAX_AGE_DAYS * 864e5) return;
-    const value = Number(l.premium || l.value || l.monthlyPremium || 0);
+    // 2026-12-21: value = the commission logged in the admin portal when the sale was saved
+    // ("Log this sale"), else the expected commission per sale (ADS_SOLD_DEFAULT_VALUE, default $450 =
+    // Career Agent average advance x ~half kept after chargebacks). Premium is not what the sale is worth to you.
+    const value = Number((l.commission && l.commission.total) || process.env.ADS_SOLD_DEFAULT_VALUE || 450);
     out.push({ gclid: gclid, time: adsTime(at), value: value > 0 ? Math.round(value * 100) / 100 : 0, kind: kind });
   });
   return out;

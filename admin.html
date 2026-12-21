@@ -3174,6 +3174,7 @@ function ghlNotifySold(lead, client){
 async function convertLeadToClient(leadId){
   var lead=getLeads().filter(function(l){return l.id===leadId;})[0];
   if(!lead)return;
+  try{window.dispatchEvent(new CustomEvent("vs:sold",{detail:{id:leadId}}));}catch(e){}  /* 2026-12-21: VS SALE COMMISSION opens "Log this sale" */
   var accts=getAccounts();
   var email=normEmail(lead.email||"");
   // Don't create a duplicate if a client with this email already exists
@@ -22386,5 +22387,117 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   setInterval(check,1000);
 })();
 </script>
+<!-- ═══════════════ VS SALE COMMISSION 2026-12-21 ═══════════════
+     When a lead is marked Sold (convertLeadToClient fires a "vs:sold" event), a "Log this sale" window opens.
+     Enter the monthly premium of every product sold (health plan, MedGuard, dental, vision, accident...).
+     It works out your first-year commission at your USHA Career Agent rates (Exhibit I, apps on/after 10/2/2026):
+       first-year commission = (monthly premium - non-commissionable fee) x 12 x first-year rate
+       on your weekly check  = about half of that; USHA holds the rest in reserve against chargebacks.
+     Saved on the lead and the client as .commission {lines,total,check,at}. /api/ads-sold sends .commission.total to
+     Google Ads as the Sold Policy value. Also: the "$ Log a sale" button (bottom left) re-opens it for any sold lead.
+     Remove this block to go back. -->
+<style>
+#vssc-bg{position:fixed;inset:0;background:rgba(11,35,70,.45);z-index:100000;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 12px;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+#vssc{background:#fff;border-radius:14px;max-width:760px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.25);color:#101828}
+#vssc h3{margin:0;font-size:1.15rem}#vssc .hd{padding:18px 22px;border-bottom:1px solid #eaecf0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#vssc .bd{padding:16px 22px}#vssc .ft{padding:14px 22px;border-top:1px solid #eaecf0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#vssc table{width:100%;border-collapse:collapse;font-size:.9rem}#vssc th{text-align:left;color:#667085;font-weight:600;font-size:.78rem;padding:6px 4px}
+#vssc td{padding:5px 4px;border-top:1px solid #f2f4f7;vertical-align:middle}#vssc td.n,#vssc th.n{text-align:right;white-space:nowrap}
+#vssc select,#vssc input{width:100%;padding:7px 8px;border:1px solid #d0d5dd;border-radius:7px;font:inherit}#vssc input.pm{max-width:110px}
+#vssc .x{background:none;border:0;color:#98a2b3;font-size:1.2rem;cursor:pointer}#vssc .add{background:none;border:1px dashed #98a2b3;border-radius:7px;padding:7px 12px;cursor:pointer;margin-top:8px;color:#16447f;font-weight:600}
+#vssc .tot{font-size:1.05rem}#vssc .tot b{font-size:1.4rem;color:#067647}#vssc .note{color:#667085;font-size:.8rem;margin-top:10px;line-height:1.4}
+#vssc .btn{background:#16447f;color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:700;cursor:pointer}#vssc .btn.ghost{background:#fff;color:#344054;border:1px solid #d0d5dd}
+#vssc-fab{position:fixed;left:16px;bottom:16px;z-index:9999;background:#067647;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;font-family:Inter,system-ui,sans-serif}
+#vssc .pick{max-height:320px;overflow:auto}#vssc .pick div{padding:9px 6px;border-top:1px solid #f2f4f7;cursor:pointer;display:flex;justify-content:space-between}#vssc .pick div:hover{background:#f5f8ff}
+</style>
+<script>
+(function(){
+  /* Career Agent Exhibit I first-year rates. fee = non-commissionable $/month per policy line. */
+  var P=[
+    {k:"secadv",n:"SecureAdvantage (sickness/accident)",r:22,fee:10},
+    {k:"secadvacc",n:"SecureAdvantage accident plan sold alone",r:22,fee:30},
+    {k:"secadvplus",n:"SecureAdvantage-Plus",r:22,fee:0},
+    {k:"secconv",n:"SecureAdvantage Conversion",r:2,fee:10},
+    {k:"premadv",n:"PremierAdvantage",r:21,fee:0},
+    {k:"premchoice",n:"PremierChoice",r:21,fee:0},
+    {k:"ha",n:"HealthAccess",r:17,st:{CO:13.5,MD:13.5,SD:13.5},fee:0},
+    {k:"medguard",n:"MedGuard Critical Illness",r:80,fee:0},
+    {k:"apS",n:"Accident Protector – single",r:60,st:{CO:46,SD:46},fee:9.95,feeSt:{CO:9.05}},
+    {k:"apC",n:"Accident Protector – couple",r:60,st:{CO:46,SD:46},fee:12.95,feeSt:{CO:11.85}},
+    {k:"apF",n:"Accident Protector – family",r:60,st:{CO:46,SD:46},fee:16.95,feeSt:{CO:16.30}},
+    {k:"ip",n:"Income Protector",r:60,st:{CO:45,DE:45,IN:45,KS:45,OH:45,UT:45,WV:45},fee:0},
+    {k:"vision",n:"PremierVision",r:40,fee:0},
+    {k:"dental",n:"Dental / SecureDental",r:20,st:{NV:10},fee:0},
+    {k:"life",n:"Life Protector II",r:80,fee:2.12},
+    {k:"rewrite",n:"Rewrite / exchange / previous customer (3rd-yr rate)",r:3,fee:0}
+  ];
+  var CHECK=0.5;  /* share of first-year commission on the weekly check; the rest goes to reserve */
+  function E(s){return (typeof escapeHtml==="function")?escapeHtml(s==null?"":String(s)):String(s==null?"":s);}
+  function $m(n){return "$"+(Math.round((n||0)*100)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
+  function prod(k){return P.filter(function(p){return p.k===k;})[0]||P[0];}
+  function rateFor(p,st){st=String(st||"").toUpperCase();return (p.st&&p.st[st]!=null)?p.st[st]:p.r;}
+  function feeFor(p,st){st=String(st||"").toUpperCase();return (p.feeSt&&p.feeSt[st]!=null)?p.feeSt[st]:p.fee;}
+  function api(){return window.VSAPI||null;}
+  function getLeads(){var a=api();return a?a.getLeads():[];}
+  function saveLeads(v){var a=api();if(a)a.saveLeads(v);}
+  function getAccounts(){var a=api();return a&&a.cs?a.cs.accounts.get():[];}
+  function saveAccounts(v){var a=api();if(a&&a.cs)a.cs.accounts.set(v);}
+  function nm(l){return (((l.firstName||"")+" "+(l.lastName||"")).trim()||l.name||l.email||"(no name)");}
+  function toast(msg){var t=document.createElement("div");t.textContent=msg;t.style.cssText="position:fixed;left:50%;top:24px;transform:translateX(-50%);background:#067647;color:#fff;padding:14px 20px;border-radius:10px;font:600 15px Inter,system-ui,sans-serif;z-index:100001;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90vw;text-align:center";document.body.appendChild(t);setTimeout(function(){t.remove();},7000);}
+  function calc(lines,st){var t=0;var out=lines.map(function(x){var p=prod(x.k),m=+x.monthly||0,f=Math.min(m,feeFor(p,st)),r=rateFor(p,st);var fy=Math.max(0,m-f)*12*r/100;t+=fy;return{k:p.k,product:p.n,monthly:m,fee:f,rate:r,firstYear:Math.round(fy*100)/100};});return{lines:out,total:Math.round(t*100)/100,check:Math.round(t*CHECK*100)/100};}
+
+  function close(){var b=document.getElementById("vssc-bg");if(b)b.remove();}
+  function shell(title,body,foot){close();var bg=document.createElement("div");bg.id="vssc-bg";bg.innerHTML='<div id="vssc"><div class="hd"><h3>'+title+'</h3><button class="x" data-a="close" aria-label="Close">✕</button></div><div class="bd">'+body+'</div><div class="ft">'+(foot||"")+'</div></div>';bg.addEventListener("click",function(e){if(e.target===bg)close();});document.body.appendChild(bg);bg.querySelector('[data-a="close"]').onclick=close;return bg;}
+
+  function open(leadId){
+    var lead=getLeads().filter(function(l){return l.id===leadId;})[0];if(!lead)return;
+    var st=lead.state||"";var prev=lead.commission&&lead.commission.lines;
+    var rows=prev&&prev.length?prev.map(function(x){return{k:x.k,monthly:x.monthly};}):[{k:"secadv",monthly:""},{k:"medguard",monthly:""},{k:"dental",monthly:""},{k:"vision",monthly:""}];
+    var opts=function(sel){return P.map(function(p){return '<option value="'+p.k+'"'+(p.k===sel?" selected":"")+'>'+E(p.n)+' · '+rateFor(p,st)+'%</option>';}).join("");};
+    var body='<div class="note" style="margin:0 0 10px">'+E(nm(lead))+(st?' · '+E(st):'')+' · enter each product\'s <b>monthly premium</b> (leave blank or remove what they didn\'t buy).</div>'
+      +'<table><thead><tr><th>Product</th><th class="n">Monthly $</th><th class="n">Rate</th><th class="n">First-year commission</th><th></th></tr></thead><tbody id="vssc-rows"></tbody></table>'
+      +'<button class="add" data-a="add">+ Add product</button>'
+      +'<div class="note">First-year commission = (monthly premium − non-commissionable policy fee) × 12 × your Career Agent rate. USHA advances it and puts about half on your weekly check; the rest sits in reserve and is charged back if the policy cancels early. No commission on rate-ups or the Step-Up rider.</div>';
+    var foot='<div class="tot">You made <b id="vssc-total">$0.00</b> on this sale <span class="note" id="vssc-check"></span></div><div><button class="btn ghost" data-a="skip">Later</button> <button class="btn" data-a="save">Save sale</button></div>';
+    var bg=shell("Log this sale",body,foot);var tb=bg.querySelector("#vssc-rows");
+    function draw(){tb.innerHTML=rows.map(function(x,i){var p=prod(x.k);var fy=Math.max(0,(+x.monthly||0)-Math.min(+x.monthly||0,feeFor(p,st)))*12*rateFor(p,st)/100;return '<tr><td><select data-i="'+i+'" data-f="k">'+opts(x.k)+'</select></td><td class="n"><input class="pm" type="number" min="0" step="0.01" data-i="'+i+'" data-f="monthly" value="'+E(x.monthly)+'" placeholder="0.00"></td><td class="n">'+rateFor(p,st)+'%</td><td class="n">'+$m(fy)+'</td><td><button class="x" data-rm="'+i+'" aria-label="Remove">✕</button></td></tr>';}).join("");tot();}
+    function tot(){var c=calc(rows.filter(function(x){return +x.monthly>0;}),st);bg.querySelector("#vssc-total").textContent=$m(c.total);bg.querySelector("#vssc-check").textContent=c.total?"· about "+$m(c.check)+" on your weekly check":"";}
+    tb.addEventListener("input",function(e){var i=e.target.getAttribute("data-i"),f=e.target.getAttribute("data-f");if(i==null)return;rows[+i][f]=e.target.value;if(f==="monthly"){var tr=e.target.closest("tr");var p=prod(rows[+i].k);var m=+e.target.value||0;tr.children[3].textContent=$m(Math.max(0,m-Math.min(m,feeFor(p,st)))*12*rateFor(p,st)/100);tot();}});
+    tb.addEventListener("change",function(e){if(e.target.getAttribute("data-f")==="k"){rows[+e.target.getAttribute("data-i")].k=e.target.value;draw();}});
+    tb.addEventListener("click",function(e){var r=e.target.getAttribute("data-rm");if(r!=null){rows.splice(+r,1);draw();}});
+    bg.querySelector('[data-a="add"]').onclick=function(){rows.push({k:"secadv",monthly:""});draw();};
+    bg.querySelector('[data-a="skip"]').onclick=close;
+    bg.querySelector('[data-a="save"]').onclick=function(){
+      var c=calc(rows.filter(function(x){return +x.monthly>0;}),st);c.at=Date.now();c.rates="Career Agent 10/2/2026";
+      var arr=getLeads();arr.forEach(function(l){if(l.id===leadId){l.commission=c;if(!l.soldAt)l.soldAt=Date.now();}});saveLeads(arr);
+      try{var ac=getAccounts(),ch=false;ac.forEach(function(a){if(a._convertedFromLead===leadId){a.commission=c;ch=true;}});if(ch)saveAccounts(ac);}catch(e){}
+      close();
+      var msg="You made "+$m(c.total)+" on "+nm(lead)+" ("+c.lines.length+" product"+(c.lines.length===1?"":"s")+") · about "+$m(c.check)+" on your weekly check";
+      toast(msg);try{var a=api();if(a)a.refresh();}catch(e){}
+    };
+    draw();
+  }
+  window.vsLogSale=open;
+
+  /* open it right after a lead is marked Sold (convertLeadToClient fires "vs:sold") */
+  window.addEventListener("vs:sold",function(e){var id=e.detail&&e.detail.id;setTimeout(function(){var l=getLeads().filter(function(x){return x.id===id;})[0];if(l&&!(l.commission&&l.commission.total))open(id);},900);});
+
+  /* "$ Log a sale": pick any sold lead (newest first) to log or edit its commission */
+  function picker(){
+    var L=getLeads().filter(function(l){return l.stage==="sold";}).sort(function(a,b){return (+b.soldAt||+b.updated||0)-(+a.soldAt||+a.updated||0);}).slice(0,150);
+    var tot=0,n=0;L.forEach(function(l){if(l.commission&&l.commission.total){tot+=l.commission.total;n++;}});
+    var body='<input id="vssc-q" placeholder="Search a sold client…" style="margin-bottom:8px"><div class="pick" id="vssc-list"></div>'
+      +'<div class="note">'+n+' sales logged · '+$m(tot)+' first-year commission'+(n?' · average '+$m(tot/n)+' per sale':'')+'</div>';
+    var bg=shell("Log a sale",body,"");
+    function list(q){q=String(q||"").toLowerCase();bg.querySelector("#vssc-list").innerHTML=L.filter(function(l){return !q||nm(l).toLowerCase().indexOf(q)>=0;}).map(function(l){var c=l.commission;return '<div data-id="'+E(l.id)+'"><span>'+E(nm(l))+'</span><span>'+(c&&c.total?'<b style="color:#067647">'+$m(c.total)+'</b>':'<em style="color:#b54708">not logged</em>')+'</span></div>';}).join("")||'<div>No sold leads yet</div>';}
+    list("");bg.querySelector("#vssc-q").oninput=function(e){list(e.target.value);};
+    bg.querySelector("#vssc-list").onclick=function(e){var d=e.target.closest("[data-id]");if(d)open(d.getAttribute("data-id"));};
+  }
+  function fab(){if(document.getElementById("vssc-fab"))return;if(!api()){setTimeout(fab,1500);return;}var b=document.createElement("button");b.id="vssc-fab";b.textContent="$ Log a sale";b.onclick=picker;document.body.appendChild(b);}
+  setTimeout(fab,1500);
+})();
+</script>
+<!-- ═══════════════ /VS SALE COMMISSION ═══════════════ -->
+
 </body>
 </html>
