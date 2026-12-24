@@ -11,6 +11,11 @@
 //                                                            "[Agent | Bradley.V] has connected."
 //   end     { conversationId, contactId, channel, agent } -> posts "... has ended the chat." (web chat only),
 //                                                            swaps the tag to "agent-ended", marks it read
+//   history { contactId? , phone?, email? }              -> every GHL conversation with that person, merged (for profiles)
+//   dnd     { contactId, on }                            -> turns Do Not Disturb on/off in GHL (all channels)
+//
+// Replies go out as Bradley's GHL user (GHL_AGENT_USER_ID), so the chat widget shows his profile picture (the VS logo).
+// A second GHL workflow turns the AI back on: tag added = agent-ended -> Conversation AI status Active.
 //
 // Turning the AI off: GHL has no API switch for Conversation AI, so a GHL workflow does it:
 //   Trigger "Contact Tag" added = agent-connected  ->  action "Update Conversation AI Bot and Status" = Inactive.
@@ -27,6 +32,8 @@ const TAG_ON = "agent-connected";
 const TAG_OFF = "agent-ended";
 const ID = /^[A-Za-z0-9_-]{6,80}$/;
 const CHANNELS = { SMS: 1, Live_Chat: 1, FB: 1, IG: 1, WhatsApp: 1 };
+const AGENT_USER = process.env.GHL_AGENT_USER_ID || "hie0idoVLSwO5DZZd0m3"; // Bradley's GHL user
+const DND_CH = ["SMS", "Call", "Email", "WhatsApp", "GMB", "FB"];
 
 function same(a, b) {
   const x = Buffer.from(String(a || "")), y = Buffer.from(String(b || ""));
@@ -122,15 +129,8 @@ async function list(d, res) {
   res.status(200).json({ conversations: rows, at: Date.now() });
 }
 
-async function thread(d, res) {
-  if (!ID.test(d.conversationId || "") || !ID.test(d.contactId || "")) { res.status(400).json({ error: "Bad conversation" }); return; }
-  const [m, c] = await Promise.all([
-    ghl("/conversations/" + d.conversationId + "/messages?limit=60"),
-    ghl("/contacts/" + d.contactId, "GET", null, "2021-07-28"),
-  ]);
-  if (!m.ok) return fail(res, m, "Couldn't load messages");
-  const raw = (m.json && m.json.messages && (m.json.messages.messages || m.json.messages)) || [];
-  const msgs = (Array.isArray(raw) ? raw : []).map(function (x) {
+function mapMsgs(raw) {
+  return (Array.isArray(raw) ? raw : []).map(function (x) {
     const type = x.messageType || x.type || "";
     const info = /INFO|ACTIVITY/.test(String(type).toUpperCase());
     return {
@@ -148,6 +148,23 @@ async function thread(d, res) {
     };
   }).filter(function (x) { return x.body || x.attachments.length || x.info; })
     .sort(function (a, b) { return a.at - b.at; });
+}
+
+function dndOf(ct) {
+  const ds = (ct && ct.dndSettings) || {};
+  const chans = Object.keys(ds).filter(function (k) { return ds[k] && String(ds[k].status).toLowerCase() === "active"; });
+  return { on: !!(ct && ct.dnd) || chans.length > 0, channels: chans };
+}
+
+async function thread(d, res) {
+  if (!ID.test(d.conversationId || "") || !ID.test(d.contactId || "")) { res.status(400).json({ error: "Bad conversation" }); return; }
+  const [m, c] = await Promise.all([
+    ghl("/conversations/" + d.conversationId + "/messages?limit=60"),
+    ghl("/contacts/" + d.contactId, "GET", null, "2021-07-28"),
+  ]);
+  if (!m.ok) return fail(res, m, "Couldn't load messages");
+  const raw = (m.json && m.json.messages && (m.json.messages.messages || m.json.messages)) || [];
+  const msgs = mapMsgs(raw);
   const ct = (c.ok && c.json && (c.json.contact || c.json)) || {};
   res.status(200).json({
     messages: msgs,
@@ -157,6 +174,7 @@ async function thread(d, res) {
       phone: ct.phone || "",
       email: ct.email || "",
       tags: Array.isArray(ct.tags) ? ct.tags : [],
+      dnd: dndOf(ct),
     },
     connected: Array.isArray(ct.tags) && ct.tags.indexOf(TAG_ON) >= 0,
     at: Date.now(),
@@ -164,7 +182,14 @@ async function thread(d, res) {
 }
 
 async function sendMsg(contactId, channel, text) {
-  return ghl("/conversations/messages", "POST", { type: channel, contactId: contactId, message: text }, "2021-07-28");
+  const body = { type: channel, contactId: contactId, message: text };
+  if (ID.test(AGENT_USER)) body.userId = AGENT_USER; // shows as Bradley (his GHL photo) in the chat
+  let r = await ghl("/conversations/messages", "POST", body, "2021-07-28");
+  if (!r.ok && body.userId && (r.status === 400 || r.status === 422)) {
+    delete body.userId; // GHL didn't take the user: send it anyway
+    r = await ghl("/conversations/messages", "POST", body, "2021-07-28");
+  }
+  return r;
 }
 
 async function send(d, res) {
@@ -203,6 +228,69 @@ async function end(d, res) {
   res.status(200).json({ ok: true, line: line });
 }
 
+async function findContact(d) {
+  if (ID.test(d.contactId || "")) return d.contactId;
+  const digits = String(d.phone || "").replace(/\D/g, "");
+  const email = String(d.email || "").trim().toLowerCase();
+  const tries = [];
+  if (digits.length >= 10) tries.push("number=" + encodeURIComponent("+" + (digits.length === 10 ? "1" + digits : digits)));
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) tries.push("email=" + encodeURIComponent(email));
+  for (let i = 0; i < tries.length; i++) {
+    const r = await ghl("/contacts/search/duplicate?locationId=" + encodeURIComponent(LOCATION) + "&" + tries[i], "GET", null, "2021-07-28");
+    const c = r.ok && r.json && r.json.contact;
+    if (c && ID.test(c.id || "")) return c.id;
+  }
+  return "";
+}
+
+async function history(d, res) {
+  const id = await findContact(d);
+  if (!id) { res.status(200).json({ found: false, messages: [], conversations: [] }); return; }
+  const [cv, c] = await Promise.all([
+    ghl("/conversations/search?locationId=" + encodeURIComponent(LOCATION) + "&contactId=" + id + "&limit=10&sort=desc&sortBy=last_message_date"),
+    ghl("/contacts/" + id, "GET", null, "2021-07-28"),
+  ]);
+  if (!cv.ok) return fail(res, cv, "Couldn't load conversations");
+  const convs = ((cv.json && cv.json.conversations) || []).filter(function (x) { return ID.test(x.id || ""); }).slice(0, 4);
+  const pages = await Promise.all(convs.map(function (x) { return ghl("/conversations/" + x.id + "/messages?limit=100"); }));
+  let all = [];
+  pages.forEach(function (m, i) {
+    if (!m.ok) return;
+    const raw = (m.json && m.json.messages && (m.json.messages.messages || m.json.messages)) || [];
+    all = all.concat(mapMsgs(raw).map(function (x) { x.conv = convs[i].id; return x; }));
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  const ct = (c.ok && c.json && (c.json.contact || c.json)) || {};
+  res.status(200).json({
+    found: true,
+    contact: {
+      id: id,
+      name: ct.contactName || [ct.firstName, ct.lastName].filter(Boolean).join(" ") || "",
+      phone: ct.phone || "", email: ct.email || "",
+      tags: Array.isArray(ct.tags) ? ct.tags : [],
+      dnd: dndOf(ct),
+    },
+    conversations: convs.map(function (x) {
+      return { id: x.id, contactId: id, channel: channelOf(x.lastMessageType || x.type), lastAt: ms(x.lastMessageDate || x.dateUpdated), last: String(x.lastMessageBody || "").slice(0, 240), unread: Number(x.unreadCount) || 0, name: x.fullName || x.contactName || "", phone: x.phone || "", email: x.email || "", tags: Array.isArray(x.tags) ? x.tags : [] };
+    }),
+    messages: all.slice(-300),
+    at: Date.now(),
+  });
+}
+
+async function dnd(d, res) {
+  if (!ID.test(d.contactId || "")) { res.status(400).json({ error: "Bad contact" }); return; }
+  const on = d.on === true;
+  const st = { status: on ? "active" : "inactive", message: on ? "Turned on from the admin portal" : "Turned off from the admin portal", code: "" };
+  const settings = {};
+  DND_CH.forEach(function (k) { settings[k] = st; });
+  let r = await ghl("/contacts/" + d.contactId, "PUT", { dnd: on, dndSettings: settings }, "2021-07-28");
+  if (!r.ok && (r.status === 400 || r.status === 422)) r = await ghl("/contacts/" + d.contactId, "PUT", { dnd: on }, "2021-07-28");
+  if (!r.ok) return fail(res, r, on ? "Couldn't turn DND on" : "Couldn't take DND off");
+  const ct = (r.json && (r.json.contact || r.json)) || {};
+  res.status(200).json({ ok: true, dnd: ct.dndSettings || ct.dnd != null ? dndOf(ct) : { on: on, channels: on ? DND_CH : [] } });
+}
+
 module.exports = async function (req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") { res.status(405).json({ error: "POST only" }); return; }
@@ -219,6 +307,8 @@ module.exports = async function (req, res) {
     if (d.action === "send") return await send(d, res);
     if (d.action === "connect") return await connect(d, res);
     if (d.action === "end") return await end(d, res);
+    if (d.action === "history") return await history(d, res);
+    if (d.action === "dnd") return await dnd(d, res);
     res.status(400).json({ error: "Unknown action" });
   } catch (e) {
     res.status(500).json({ error: "Inbox error" });

@@ -21028,6 +21028,16 @@ html body #vcs .list .row:hover{background:#f9fafb}
 #csn .res small{color:#667085}
 #csn .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 #csn .err{color:#b42318;font-size:13px;font-weight:600;margin-top:6px}
+#vcs .vcs-ppl{margin-top:16px;border:1px solid #eaecf0;border-radius:14px;background:#fff;overflow:hidden}
+#vcs .vcs-ph{padding:12px 16px;font-weight:800;color:#0b2346;font-size:14.5px;border-bottom:1px solid #eaecf0;background:#f9fafb}
+#vcs .vcs-ph span{display:block;font-weight:500;color:#667085;font-size:12.5px;margin-top:2px}
+#vcs .vcs-pr{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid #f2f4f7}
+#vcs .vcs-pr:last-child{border-bottom:0}
+#vcs .vcs-av{width:36px;height:36px;border-radius:50%;background:#eff8ff;color:#175cd3;display:grid;place-items:center;font-weight:800;font-size:13px}
+#vcs .vcs-pi{min-width:0}#vcs .vcs-pi b{font-size:14.5px}
+#vcs .vcs-pi small{display:block;color:#667085;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vcs .vcs-pnone{padding:14px 16px;color:#667085;font-size:13.5px}
+#vcs .vcs-pr .btn{white-space:nowrap}
 </style>
 <script>
 (function(){
@@ -21150,6 +21160,12 @@ function render(force){
       if(list.length>shown)h+='<button type="button" class="more" data-more>Show '+Math.min(50,list.length-shown)+' more</button>';}
     else h+='<div class="empty"><b>'+(view==="solved"?"🗂️":"✅")+'</b><strong>'+(query?"No cases match your search":view==="solved"?"Nothing resolved yet":"Nothing here")+'</strong>'+(view==="open"&&!query?"No one needs help right now. Website requests land here on their own; use + New case for anything else.":"")+'</div>';
     h+='</div>';
+    if(query.length>=2){var pp=people(query,all);
+      h+='<div class="vcs-ppl"><div class="vcs-ph">People matching “'+esc(query)+'”<span>Add anyone below as a case with a note on what they need help with.</span></div>'+
+        (pp.length?pp.map(function(x,i){return '<div class="vcs-pr"><span class="vcs-av" aria-hidden="true">'+esc(((x.name||"?").split(/\s+/).map(function(w){return w.charAt(0);}).join("").slice(0,2)||"?").toUpperCase())+'</span>'+
+          '<span class="vcs-pi"><b>'+esc(x.name)+'</b> <span class="vcs-c '+(x.k==="ac"?"sup":"")+'">'+esc(x.k==="ac"?"Client":x.k==="biz"?"Business lead":"Lead")+'</span><small>'+esc([x.phone,x.email].filter(Boolean).join(" · ")||"No phone or email")+'</small></span>'+
+          (x.open?'<button type="button" class="btn" data-pcase="'+esc(x.open)+'">Open case</button>':'<button type="button" class="btn pri" data-padd="'+i+'">+ Add as case</button>')+'</div>';}).join(""):'<div class="vcs-pnone">No clients or leads match. Use <b>+ New case</b> → Someone else to add them.</div>')+'</div>';
+      S_PPL=pp;}
   }else if(tab==="live"){h+='<div id="vcs-live"></div>';}
   else{h+='<div class="msgs-wrap" id="vcs-msgs"></div>';}
   box.innerHTML=h;
@@ -21176,6 +21192,8 @@ function wire(box,all){
   var m=box.querySelector("[data-more]");if(m)m.onclick=function(){shown+=50;render(true);};
   box.querySelectorAll("[data-open]").forEach(function(b){b.onclick=function(){drawer(b.getAttribute("data-open"));};});
   var n=box.querySelector("[data-new]");if(n)n.onclick=newCase;
+  box.querySelectorAll("[data-padd]").forEach(function(b){b.onclick=function(){var x=S_PPL[+b.getAttribute("data-padd")];if(x)addPerson(x);};});
+  box.querySelectorAll("[data-pcase]").forEach(function(b){b.onclick=function(){drawer(b.getAttribute("data-pcase"));};});
   var c=box.querySelector("[data-csv]");if(c)c.onclick=function(){csv(all);};
 }
 function find(key){var p=String(key).split(":"),k=p[0],id=p.slice(1).join(":");return cases().filter(function(c){return c.k===k&&c.id===id;})[0]||null;}
@@ -21216,6 +21234,58 @@ function drawer(key,refresh){
   var u=d.querySelector("[data-unflag]");if(u)u.onclick=function(){if(!confirm("Take "+c.name+" off Customer Support? Their client record stays."))return;save(c,function(a){a.funds=false;a.supportManual=false;a.status="solved";a.resolvedAt=Date.now();});closeDrawer();render(true);};
   var ac=d.querySelector("[data-acct]");if(ac)ac.onclick=function(){closeDrawer();try{A().go("accounts");}catch(e){}setTimeout(function(){var i=document.querySelector("#p-accounts input[type=search],#acct-search,#p-accounts input[placeholder*=earch]");if(i){i.value=c.name;i.dispatchEvent(new Event("input",{bubbles:true}));}},250);};
   if(!refresh){var f=d.querySelector("[data-x]");if(f)f.focus();}
+}
+
+/* ── search finds people too: clients, leads and business leads, each one click from a case ── */
+var S_PPL=[];
+function digits(v){return String(v||"").replace(/\D/g,"").slice(-10);}
+function people(q,all){
+  q=String(q||"").toLowerCase();var qd=q.replace(/\D/g,""),out=[],seen={};
+  var openBy={};(all||cases()).filter(isOpen).forEach(function(c){var d=digits(c.phone),e=String(c.email||"").toLowerCase();if(d)openBy["p"+d]=c.k+":"+c.id;if(e)openBy["e"+e]=c.k+":"+c.id;if(c.k==="ac")openBy["a"+c.id]=c.k+":"+c.id;});
+  function add(k,r,name,company){if(!r||r.deleted||r.archived===true)return;
+    var ph=r.phone||"",em=r.email||"",hay=[name,company,em,ph].join(" ").toLowerCase();
+    if(hay.indexOf(q)<0&&!(qd.length>=4&&digits(ph).indexOf(qd)>=0))return;
+    var d=digits(ph),e=String(em).toLowerCase(),key=d?"p"+d:e?"e"+e:k+r.id;if(seen[key])return;seen[key]=1;
+    out.push({k:k,id:String(r.id),name:name||company||em||ph||"No name",phone:ph,email:em,open:(k==="ac"&&openBy["a"+r.id])||(d&&openBy["p"+d])||(e&&openBy["e"+e])||""});}
+  try{(C().accounts.get()||[]).forEach(function(a){add("ac",a,acName(a));});}catch(e){}
+  try{(A().getLeads()||[]).forEach(function(l){add("lead",l,((l.firstName||"")+" "+(l.lastName||"")).trim()||l.name||"");});}catch(e){}
+  try{((A().biz&&A().biz.get())||[]).forEach(function(b){add("biz",b,b.contact||"",b.company||"");});}catch(e){}
+  return out.slice(0,8);
+}
+function addPerson(x){
+  var old=document.getElementById("csn");if(old)old.remove();
+  var w=document.createElement("div");w.id="csn";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.setAttribute("aria-label","Add case");
+  var people2=team(),m=me();
+  w.innerHTML='<div class="sh"><h3>Add '+esc(x.name)+' to Customer Support</h3>'+
+    '<div class="f" style="font-size:13.5px;color:#475467">'+esc(x.k==="ac"?"Client":x.k==="biz"?"Business lead":"Lead")+(x.phone?" · "+esc(x.phone):"")+(x.email?" · "+esc(x.email):"")+'</div>'+
+    '<div class="f"><label for="csn-help">What do they need help with?</label><textarea id="csn-help" placeholder="e.g. Needs a new ID card mailed, wants to change their payment date…"></textarea></div>'+
+    (x.k==="ac"?'<div class="f"><label for="csn-why">Reason</label><select id="csn-why"><option value="support">Needs support</option><option value="funds">Insufficient funds</option></select></div>':'')+
+    '<div class="two"><div class="f"><label for="csn-pr">Priority</label><select id="csn-pr">'+PR.map(function(p){return '<option value="'+p+'"'+(p==="normal"?" selected":"")+'>'+PRL[p]+'</option>';}).join("")+'</select></div>'+
+      '<div class="f"><label for="csn-ow">Handled by</label><select id="csn-ow"><option value="">Unassigned</option>'+people2.map(function(n){return '<option'+(n===m?" selected":"")+'>'+esc(n)+'</option>';}).join("")+'</select></div></div>'+
+    '<div class="err" id="csn-e"></div><div class="ft"><button type="button" class="btn" data-cx>Cancel</button><button type="button" class="btn pri" data-ok>Add case</button></div></div>';
+  document.body.appendChild(w);
+  var ta=w.querySelector("#csn-help");ta.focus();
+  w.querySelector("[data-cx]").onclick=function(){w.remove();};
+  w.addEventListener("click",function(ev){if(ev.target===w)w.remove();});
+  w.addEventListener("keydown",function(ev){if(ev.key==="Escape"){ev.stopPropagation();w.remove();}});
+  w.querySelector("[data-ok]").onclick=function(){
+    var nt=ta.value.trim(),pr=w.querySelector("#csn-pr").value,ow=w.querySelector("#csn-ow").value,now=Date.now(),by=me(),cc=C(),key;
+    if(!nt){w.querySelector("#csn-e").textContent="Add a quick note on what they need help with.";ta.focus();return;}
+    if(window.vsNoteTidy){try{var t2=window.vsNoteTidy(nt);if(t2&&typeof t2==="string")nt=t2;}catch(e){}}
+    if(x.k==="ac"){var why=w.querySelector("#csn-why").value,acc=cc.accounts.get()||[];
+      acc.forEach(function(a){if(String(a.id)!==x.id)return;var s2=a.assist=a.assist||{};var was=(s2.funds||s2.supportManual)&&s2.stage!=="resolved";
+        if(why==="funds")s2.funds=true;else s2.supportManual=true;
+        if(!was){s2.opened=now;s2.status="new";s2.stage="open";}s2.priority=pr;s2.handledBy=ow;s2.updated=now;
+        s2.noteLog=Array.isArray(s2.noteLog)?s2.noteLog:[];s2.noteLog.push({ts:now,text:nt,by:by});s2.note=nt;});
+      cc.accounts.set(acc);key="ac:"+x.id;}
+    else{var id="tk_"+now.toString(36)+Math.random().toString(36).slice(2,8),parts=String(x.name).split(/\s+/),first=nt.split(/\n/)[0];
+      var t={id:id,source:"manual",fullName:x.name,firstName:parts[0]||"",lastName:parts.slice(1).join(" "),phone:x.phone,email:x.email,
+        subject:first.length>80?first.slice(0,77)+"…":first,message:nt,stage:"new",created:now,updated:now,priority:pr,handledBy:ow,
+        leadRef:{k:x.k,id:x.id},noteLog:[{ts:now,text:"Added from search. Needs: "+nt,by:by}]};
+      var arr=cc.tickets.get()||[];arr.push(t);cc.tickets.set(arr);key="tk:"+id;}
+    w.remove();view="open";tab="cases";query="";try{if(window.vsAssistRefresh)window.vsAssistRefresh();}catch(_){}
+    render(true);drawer(key);
+  };
 }
 
 /* ── + New case ── */
@@ -21790,28 +21860,50 @@ function cleanNotes(t){
 }
 window.vsCleanNotes=cleanNotes;
 
-var BK="vs_notes_backup",DONE="vs_notes_cleaned";
+var BK="vs_notes_backup",DONE="vs_notes_cleaned",SKIP="vs_notes_skipped";
 function backup(){try{return JSON.parse(localStorage.getItem(BK)||"null");}catch(e){return null;}}
+/* All leads live in one database record (about 1 MB max). Tidying notes barely changes their size,
+   so every change that keeps the record under CAP is made: shrinking ones first, then the smallest growers.
+   Anything that would push past CAP is left as it is (2026-12-24). */
+var CAP=1000000;
+function bytes(v){try{return new Blob([JSON.stringify(v)]).size;}catch(e){return JSON.stringify(v).length;}}
+function plan(arr){
+  var ch=[],n=0;
+  arr.forEach(function(r){if(!r)return;var c={r:r,notes:null,quote:null,d:0};
+    if(typeof r.notes==="string"&&r.notes.trim()){var x=cleanNotes(r.notes);if(x!==r.notes.trim()){c.notes=x+"\n";c.d+=bytes(c.notes)-bytes(r.notes);}}
+    if(typeof r.quoteNote==="string"&&r.quoteNote.trim()){var q=tidy(r.quoteNote.trim());if(q!==r.quoteNote){c.quote=q;c.d+=bytes(q)-bytes(r.quoteNote);}}
+    if(r.notes||r.quoteNote)n++;
+    if(c.notes!==null||c.quote!==null)ch.push(c);});
+  return {ch:ch,n:n};
+}
+function applyFit(arr,P,store){
+  var size=bytes(arr),done=0,skipped=[];
+  P.ch.sort(function(x,y){return x.d-y.d;});
+  P.ch.forEach(function(c){
+    if(c.d>0&&size+c.d>CAP){skipped.push(c.r.id);return;}
+    var r=c.r;store[r.id]=store[r.id]||{};
+    if(c.notes!==null){store[r.id].notes=r.notes;r.notes=c.notes;}
+    if(c.quote!==null){store[r.id].quoteNote=r.quoteNote;r.quoteNote=c.quote;}
+    size+=c.d;done++;});
+  return {done:done,skipped:skipped};
+}
 function cleanAll(){
-  var L=A().getLeads()||[],B=A().biz.get()||[],bk={at:Date.now(),leads:{},biz:{}},n=0,touched=0;
-  function one(r,store){var ch=false;
-    if(typeof r.notes==="string"&&r.notes.trim()){var c=cleanNotes(r.notes);if(c!==r.notes.trim()){store[r.id]=store[r.id]||{};store[r.id].notes=r.notes;r.notes=c+"\n";ch=true;}}
-    if(typeof r.quoteNote==="string"&&r.quoteNote.trim()){var q=tidy(r.quoteNote.trim());if(q!==r.quoteNote){store[r.id]=store[r.id]||{};store[r.id].quoteNote=r.quoteNote;r.quoteNote=q;ch=true;}}
-    if(r.notes||r.quoteNote)n++;if(ch)touched++;}
-  L.forEach(function(r){one(r,bk.leads);});B.forEach(function(r){one(r,bk.biz);});
-  if(!touched)return {n:n,touched:0};
-  var size=JSON.stringify(L).length;
-  if(size>900000)return {err:"Your leads are close to the database's size limit, so nothing was changed. Tell Claude and it'll split the cleanup up."};
+  var L=A().getLeads()||[],B=A().biz.get()||[],bk={at:Date.now(),leads:{},biz:{}};
+  var PL=plan(L),PB=plan(B),n=PL.n+PB.n;
+  if(!PL.ch.length&&!PB.ch.length)return {n:n,touched:0,skipped:0};
+  var rl=applyFit(L,PL,bk.leads),rb=applyFit(B,PB,bk.biz),touched=rl.done+rb.done,skipped=rl.skipped.length+rb.skipped.length;
+  if(!touched)return {err:"Your leads are almost out of storage space, so none of these notes could be rewritten without risking a failed save. Delete old dead leads, or ask Claude to move leads to bigger storage."};
   try{localStorage.setItem(BK,JSON.stringify(bk));}catch(e){return {err:"Couldn't save a backup on this computer first, so nothing was changed."};}
-  A().saveLeads(L);A().biz.save(B);try{localStorage.setItem(DONE,String(bk.at));}catch(e){}
+  if(rl.done)A().saveLeads(L);if(rb.done)A().biz.save(B);
+  try{localStorage.setItem(DONE,String(bk.at));localStorage.setItem(SKIP,JSON.stringify(rl.skipped.concat(rb.skipped)));}catch(e){}
   try{A().refresh();}catch(e){}
-  return {n:n,touched:touched};
+  return {n:n,touched:touched,skipped:skipped};
 }
 function undoAll(){
   var bk=backup();if(!bk)return 0;var n=0,L=A().getLeads()||[],B=A().biz.get()||[];
   function back(r,store){var p=store[r.id];if(!p)return;if("notes" in p)r.notes=p.notes;if("quoteNote" in p)r.quoteNote=p.quoteNote;n++;}
   L.forEach(function(r){back(r,bk.leads);});B.forEach(function(r){back(r,bk.biz);});
-  A().saveLeads(L);A().biz.save(B);try{localStorage.removeItem(BK);localStorage.removeItem(DONE);}catch(e){}
+  A().saveLeads(L);A().biz.save(B);try{localStorage.removeItem(BK);localStorage.removeItem(DONE);localStorage.removeItem(SKIP);}catch(e){}
   try{A().refresh();}catch(e){}return n;
 }
 function download(){var bk=backup();if(!bk)return;var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(bk,null,1)],{type:"application/json"}));
@@ -21824,7 +21916,8 @@ function messy(){
   var L=[],B=[];try{L=A().getLeads()||[];B=A().biz.get()||[];}catch(e){}
   var sig=L.length+":"+B.length+":"+L.concat(B).reduce(function(s,r){return s+(Number(r&&r.updated)||0)%100000+String(r&&r.notes||"").length;},0);
   if(sig===mc.sig&&Date.now()-mc.at<120000)return mc.n;
-  var n=0;L.concat(B).forEach(function(r){if(!r)return;
+  var sk={};try{(JSON.parse(localStorage.getItem(SKIP)||"[]")||[]).forEach(function(id){sk[id]=1;});}catch(e){}
+  var n=0;L.concat(B).forEach(function(r){if(!r||sk[r.id])return;
     if(typeof r.notes==="string"&&r.notes.trim()&&cleanNotes(r.notes)!==r.notes.trim())n++;
     else if(typeof r.quoteNote==="string"&&r.quoteNote.trim()&&tidy(r.quoteNote.trim())!==r.quoteNote)n++;});
   mc={sig:sig,n:n,at:Date.now()};return n;}
@@ -21834,7 +21927,7 @@ function card(){
   if(justDone){
     if(!c){c=document.createElement("div");c.id="vncu";var h0=document.getElementById("vdb")||p;h0.insertBefore(c,h0.firstChild);}
     if(c.__k==="done")return;c.__k="done";
-    c.innerHTML='<div><b>✓ '+(justDone.undone?justDone.undone+" notes put back the way they were":justDone.touched+" notes cleaned up")+'</b><p>'+(justDone.undone?"":"New notes get cleaned up as you type, so this card only comes back if saved notes start looking messy again.")+'</p></div><span class="sp"></span>'+(justDone.undone?'':'<button type="button" data-undo>Undo</button>')+'<button type="button" data-ok aria-label="Close">Done</button>';
+    c.innerHTML='<div><b>✓ '+(justDone.undone?justDone.undone+" notes put back the way they were":justDone.touched+" notes cleaned up")+'</b><p>'+(justDone.undone?"":(justDone.skipped?justDone.skipped+" were left as they are because your leads are almost out of storage space. ":"")+"New notes get cleaned up as you type, so this card only comes back if saved notes start looking messy again.")+'</p></div><span class="sp"></span>'+(justDone.undone?'':'<button type="button" data-undo>Undo</button>')+'<button type="button" data-ok aria-label="Close">Done</button>';
     var u=c.querySelector("[data-undo]");if(u)u.onclick=function(){var n=undoAll();mc.sig="";justDone={undone:n};c.__k="";clearTimeout(doneT);doneT=setTimeout(close,4000);card();};
     c.querySelector("[data-ok]").onclick=close;return;}
   var n=messy();
@@ -21845,7 +21938,7 @@ function card(){
   c.innerHTML='<div><b>✨ '+n+' saved notes look messy</b><p>One click tidies them: capital letters, periods, spelled-out shorthand, phone numbers, times, money and bullet lists. Dates and auto-captured details stay word for word, nothing is deleted, and you can undo it.</p></div><span class="sp"></span><button type="button" class="pri" data-go>Clean up notes</button>';
   var g=c.querySelector("[data-go]");g.onclick=function(){g.textContent="Cleaning…";setTimeout(function(){var r=cleanAll();
     if(r.err){c.querySelector("p").textContent=r.err;g.textContent="Clean up notes";return;}
-    mc.sig="";justDone={touched:r.touched};c.__k="";clearTimeout(doneT);doneT=setTimeout(close,10000);card();},30);};
+    mc.sig="";justDone={touched:r.touched,skipped:r.skipped};c.__k="";clearTimeout(doneT);doneT=setTimeout(close,10000);card();},30);};
 }
 function close(){justDone=null;clearTimeout(doneT);var c=document.getElementById("vncu");if(c)c.remove();}
 window.vsNotesUndo=function(){var n=undoAll();mc.sig="";return n;};
@@ -22439,6 +22532,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 #vlive .vl-setup input{font:inherit;font-size:14px;border:1px solid #d0d5dd;border-radius:10px;padding:10px 12px;width:100%;margin:12px 0}
 #vlive .vl-back{display:none}
 @media(max-width:900px){#vlive .vl-lv{grid-template-columns:1fr;height:auto}#vlive .vl-lv.vl-thread .vl-side{display:none}#vlive .vl-lv:not(.vl-thread) .vl-main{display:none}#vlive .vl-back{display:inline-flex}#vlive .vl-msgs{height:55vh}}
+#vlive .vl-state.vl-dnd{background:#fef3f2;color:#b42318}
 #vlive-toast{position:fixed;right:20px;bottom:20px;z-index:99999;display:flex;flex-direction:column;gap:10px;max-width:360px}
 #vlive-toast .vl-t{background:#0b2346;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(16,24,40,.25);font:14px/1.4 Inter,system-ui,sans-serif;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
 #vlive-toast .vl-t b{display:block}
@@ -22545,7 +22639,7 @@ function shown(){
 var lastSig="";
 function draw(force){
   if(!el)return;
-  var sig=JSON.stringify([S.convs.map(function(c){return c.id+c.lastAt+c.unread+(c.tags||[]).join();}),S.err,S.sel,S.filter,S.q,S.thread&&[S.thread.id,S.thread.messages.length,S.thread.connected,S.thread.messages.slice(-1)[0]],S.pending.map(function(p){return p.body+p.sent+p.err;}),S.tErr,!!pass(),Math.floor(Date.now()/60000)]);
+  var sig=JSON.stringify([S.convs.map(function(c){return c.id+c.lastAt+c.unread+(c.tags||[]).join();}),S.err,S.sel,S.filter,S.q,S.thread&&[S.thread.id,S.thread.messages.length,S.thread.connected,S.thread.messages.slice(-1)[0],S.thread.contact&&S.thread.contact.dnd],S.pending.map(function(p){return p.body+p.sent+p.err;}),S.tErr,!!pass(),Math.floor(Date.now()/60000)]);
   if(!force&&sig===lastSig)return;lastSig=sig;
   if(!pass()){el.innerHTML='<div class="vl-setup"><b style="font-size:28px;display:block">💬</b><h3 style="margin:6px 0">Connect your GHL inbox</h3><p>Type the portal passcode you use for the ✨ AI button. It stays on this device.</p><input type="password" id="vlive-pass" autocomplete="off" aria-label="Portal passcode" placeholder="Passcode"><button type="button" class="vl-btn vl-pri" data-pass>Connect inbox</button></div>';
     el.querySelector("[data-pass]").onclick=function(){var v=el.querySelector("#vlive-pass").value.trim();if(v){lsSet("vs_ai_pass",v);loadList();draw(true);}};return;}
@@ -22569,6 +22663,7 @@ function draw(force){
     var t=S.thread&&S.thread.id===c.id?S.thread:null,isCon=(t&&t.connected)||connected(c),ended=!!S.ended[c.id]&&!isCon,ch=replyChannel(c);
     h+='<div class="vl-mh"><button type="button" class="vl-btn vl-back" data-back aria-label="Back to conversations">‹</button><div><h3>'+esc(c.name)+'</h3><div class="vl-meta">'+esc(CHL[ch]||ch)+(c.phone?" · "+esc(c.phone):"")+(c.email?" · "+esc(c.email):"")+'</div></div><span class="vl-sp"></span>'+
       '<span class="vl-state '+(isCon?"vl-me":ended?"vl-done":"vl-ai")+'">'+(isCon?"You're connected · AI off":ended?"Chat ended":"AI is handling this")+'</span>'+
+      (t&&t.contact&&t.contact.dnd&&t.contact.dnd.on?'<span class="vl-state vl-dnd" title="'+esc("Do Not Disturb is on in GHL"+(t.contact.dnd.channels.length?" ("+t.contact.dnd.channels.join(", ")+")":""))+'">DND on</span><button type="button" class="vl-btn" data-dnd="off">Take off DND</button>':'')+
       (leadFor(c)?'<button type="button" class="vl-btn" data-prof>View profile</button>':'')+
       (isCon?'<button type="button" class="vl-btn vl-red" data-end>'+(ch==="Live_Chat"?"End chat":"End conversation")+'</button>':'<button type="button" class="vl-btn vl-go" data-conn>Connect</button>')+'</div>';
     h+='<div class="vl-msgs" aria-live="polite">';
@@ -22610,6 +22705,7 @@ function wire(){
   var c=cur();if(!c)return;
   var cn=el.querySelector("[data-conn]");if(cn)cn.onclick=function(){cn.disabled=true;doConnect(c);};
   var en=el.querySelector("[data-end]");if(en)en.onclick=function(){doEnd(c);};
+  var dn=el.querySelector("[data-dnd]");if(dn)dn.onclick=function(){dn.disabled=true;dn.textContent="Taking off…";setDnd(c.contactId,false).then(function(){if(S.thread&&S.thread.contact)S.thread.contact.dnd={on:false,channels:[]};draw(true);}).catch(function(e){S.tErr=e.message;draw(true);});};
   var pf=el.querySelector("[data-prof]");if(pf)pf.onclick=function(){var l=leadFor(c);if(!l)return;try{if(window.vsOpenLeadView)window.vsOpenLeadView(l[0],l[1].id,false);else A().openLead(l[1].id);}catch(e){}};
   var ta=el.querySelector("textarea"),sb=el.querySelector("[data-send]");
   var send=function(){var v=(ta.value||"").trim();if(!v)return;ta.value="";grow(ta);doSend(c,v);};
@@ -22627,7 +22723,8 @@ function toast(c){
   box.appendChild(t);setTimeout(function(){if(t.parentNode)t.remove();},60000);
   try{var ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.05;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.15);}catch(e){}
 }
-function open(id){S.sel=id||S.sel;S.thread=null;try{window.vsCustomerSupport.go("live");}catch(e){}draw(true);if(S.sel)loadThread(true);}
+function setDnd(contactId,on){return api({action:"dnd",contactId:contactId,on:!!on});}
+function open(id,stub){if(stub&&stub.id&&!S.convs.some(function(x){return x.id===stub.id;}))S.convs.push(stub);S.sel=id||S.sel;S.thread=null;try{window.vsCustomerSupport.go("live");}catch(e){}draw(true);if(S.sel)loadThread(true);}
 
 /* ── mount + polling ── */
 function mount(host){
@@ -22644,10 +22741,138 @@ setInterval(function(){
   if(v&&S.sel&&now-lastThread>4000)loadThread(false);
   if(v)draw(false);
 },1000);
-window.vsLiveInbox={mount:mount,open:open,unread:unreadCount,live:liveCount,_state:S};
+window.vsLiveInbox={mount:mount,open:open,unread:unreadCount,live:liveCount,api:api,dnd:setDnd,hasPass:function(){return !!pass();},_state:S};
 })();
 </script>
 <!-- ═══════════════ /VS LIVE INBOX ═══════════════ -->
+<!-- ═══════════════ VS CONTACT HISTORY 2026-12-24 ═══════════════
+     Adds a "Conversations" card to lead, business and client profiles: every GHL text, web chat and
+     message with that person (found by phone or email), plus their Do Not Disturb status with a switch
+     that changes it in GHL. Uses the same /api/inbox endpoint and passcode as Live chat & texts. -->
+<style>
+.vh-card{border:1px solid #eaecf0;border-radius:12px;padding:12px 14px;margin:12px 0;background:#fff;font:14px/1.45 Inter,system-ui,sans-serif;color:#101828}
+.vh-card h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;font-weight:800;color:#0b2346}
+.vh-card h4 .vh-sp{flex:1}
+.vh-card .vh-b{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:8px;border:1px solid #d0d5dd;font-size:12.5px;font-weight:700;color:#344054;background:#fff}
+.vh-card .vh-b:hover{background:#f9fafb}.vh-card .vh-b[disabled]{opacity:.55;cursor:default}
+.vh-card .vh-b.vh-red{color:#b42318;border-color:#fecdca}
+.vh-dnd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:13px}
+.vh-pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:800}
+.vh-pill.on{background:#fef3f2;color:#b42318}.vh-pill.off{background:#ecfdf3;color:#067647}
+.vh-list{max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:2px 2px 4px;background:#f9fafb;border-radius:10px;border:1px solid #f2f4f7}
+.vh-day{align-self:center;font-size:11.5px;font-weight:700;color:#667085;margin:6px 0 2px}
+.vh-m{max-width:86%;padding:7px 10px;border-radius:12px;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.vh-m.in{align-self:flex-start;background:#fff;border:1px solid #eaecf0}
+.vh-m.out{align-self:flex-end;background:#16447f;color:#fff}
+.vh-m.ai{background:#f4f3ff;color:#3e1c96;border:1px solid #e4e0ff}
+.vh-m.sys{align-self:center;background:transparent;color:#667085;font-size:12px;font-style:italic;padding:2px}
+.vh-m small{display:block;font-size:11px;opacity:.75;margin-top:3px}
+.vh-note{font-size:13px;color:#667085;padding:8px 2px}
+.vh-note.bad{color:#b42318}
+.vh-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+<script>
+(function(){
+"use strict";
+var cache={};
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function L(){return window.vsLiveInbox;}
+var CHL={Live_Chat:"Web chat",SMS:"Text",FB:"Facebook",IG:"Instagram",WhatsApp:"WhatsApp",Email:"Email",Call:"Call"};
+function dayLbl(t){var d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return "Today";return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:d.getFullYear()===n.getFullYear()?undefined:"numeric"});}
+function clock(t){return new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}
+function keyOf(p){return String(p.phone||"").replace(/\D/g,"").slice(-10)+"|"+String(p.email||"").trim().toLowerCase();}
+
+function card(host,person,before,onOpen){
+  if(!host||host.querySelector(".vh-card"))return;
+  var box=document.createElement("div");box.className="vh-card";box.setAttribute("aria-label","Past conversations");
+  if(before&&before.parentNode===host)host.insertBefore(box,before);else host.appendChild(box);
+  var showAll=false,j=null,err="",loading=false;
+  function draw(){
+    var h='<h4>💬 Conversations<span class="vh-sp"></span>'+(j&&j.found?'<button type="button" class="vh-b" data-r title="Refresh">↻</button>':'')+'</h4>';
+    if(!L()||!L().hasPass()){h+='<div class="vh-note">Connect your GHL inbox once in <b>Customer Support → Live chat &amp; texts</b> to see past conversations here.</div>';box.innerHTML=h;return;}
+    if(!person.phone&&!person.email){h+='<div class="vh-note">Add a phone or email to see their GHL conversations.</div>';box.innerHTML=h;return;}
+    if(loading&&!j)h+='<div class="vh-note">Loading their conversations from GHL…</div>';
+    else if(err)h+='<div class="vh-note bad">'+esc(err)+'</div>';
+    else if(j&&!j.found)h+='<div class="vh-note">No GHL contact found with this phone or email yet.</div>';
+    else if(j){
+      var d=j.contact&&j.contact.dnd||{on:false,channels:[]};
+      h+='<div class="vh-dnd">'+(d.on?'<span class="vh-pill on">DND on</span><span>'+esc(d.channels.length?d.channels.join(", "):"All channels")+'</span><button type="button" class="vh-b vh-red" data-dnd="0">Take off DND</button>':'<span class="vh-pill off">DND off</span><span style="color:#667085">They can get texts and calls.</span><button type="button" class="vh-b" data-dnd="1">Turn on DND</button>')+'</div>';
+      var ms=j.messages||[];
+      if(!ms.length)h+='<div class="vh-note">No messages with this person yet.</div>';
+      else{
+        var list=showAll?ms:ms.slice(-40),last="";
+        h+='<div class="vh-list">';
+        if(ms.length>list.length)h+='<button type="button" class="vh-b" data-all style="align-self:center;margin:6px 0">Show '+(ms.length-list.length)+' older messages</button>';
+        list.forEach(function(m){var dl=dayLbl(m.at);if(dl!==last){h+='<div class="vh-day">'+esc(dl)+'</div>';last=dl;}
+          var sys=m.info||/^\[Agent \|/.test(m.body||""),kind=sys?"sys":/in/i.test(m.dir)?"in":"out",ai=kind==="out"&&/ai|bot/i.test(m.source||"");
+          var who=kind==="in"?"":ai?"AI":/workflow|campaign|bulk|trigger/i.test(m.source||"")?"Automation":"You";
+          h+='<div class="vh-m '+kind+(ai?" ai":"")+'">'+esc(m.body||"(attachment)")+(sys?'':'<small>'+(who?esc(who)+" · ":"")+esc(CHL[m.channel]||m.channel)+" · "+esc(clock(m.at))+'</small>')+'</div>';});
+        h+='</div>';
+      }
+      var cv=(j.conversations||[])[0];
+      if(cv)h+='<div class="vh-foot"><button type="button" class="vh-b" data-open>Open in Live chat &amp; texts</button></div>';
+    }
+    box.innerHTML=h;
+    var sl=box.querySelector(".vh-list");if(sl&&!showAll)sl.scrollTop=sl.scrollHeight;
+    var r=box.querySelector("[data-r]");if(r)r.onclick=function(){delete cache[keyOf(person)];load(true);};
+    var a=box.querySelector("[data-all]");if(a)a.onclick=function(){showAll=true;draw();};
+    var dn=box.querySelector("[data-dnd]");if(dn)dn.onclick=function(){var on=dn.getAttribute("data-dnd")==="1";dn.disabled=true;dn.textContent=on?"Turning on…":"Taking off…";
+      L().dnd(j.contact.id,on).then(function(x){j.contact.dnd=(x&&x.dnd)||{on:on,channels:[]};cache[keyOf(person)]={t:Date.now(),j:j};err="";draw();}).catch(function(e){err=e.message||"Couldn't change DND";draw();});};
+    var op=box.querySelector("[data-open]");if(op)op.onclick=function(){var cv=j.conversations[0];if(onOpen)onOpen();try{L().open(cv.id,{id:cv.id,contactId:cv.contactId,name:cv.name||person.name||"Contact",phone:cv.phone||person.phone||"",email:cv.email||person.email||"",last:cv.last,lastAt:cv.lastAt,lastDir:"",channel:cv.channel,unread:cv.unread,tags:cv.tags||[]});}catch(e){}};
+  }
+  function load(force){
+    if(!L()||!L().hasPass()||(!person.phone&&!person.email)){draw();return;}
+    var k=keyOf(person),c=cache[k];
+    if(c&&!force&&Date.now()-c.t<60000){j=c.j;draw();return;}
+    loading=true;draw();
+    L().api({action:"history",phone:person.phone||"",email:person.email||""}).then(function(x){j=x;err="";cache[k]={t:Date.now(),j:x};})
+      .catch(function(e){err=e.status===401?"The inbox passcode didn't work. Re-enter it in Customer Support → Live chat & texts.":e.scope?"GHL refused: the token needs the conversations and contacts scopes.":(e.message||"Couldn't load conversations");})
+      .then(function(){loading=false;if(document.body.contains(box))draw();});
+  }
+  load(false);
+}
+
+function rec(kind,id){try{var A=window.VSAPI,arr=kind==="biz"?(A.biz&&A.biz.get()):A.getLeads();return (arr||[]).filter(function(r){return r&&String(r.id)===String(id);})[0]||null;}catch(e){return null;}}
+/* the contact card has tabs (Overview, Details, Notes, Activity): Conversations gets its own tab */
+function injectTab(){
+  var pv=document.querySelector("#pv-ov .pv.vcc");if(!pv||pv.classList.contains("pvx-editing"))return;
+  var tabs=pv.querySelector(".vcc-tabs"),body=pv.querySelector(".vcc-body");if(!tabs||!body||tabs.querySelector('[data-vcc-tab="convos"]'))return;
+  var r=rec(pv.getAttribute("data-pvk"),pv.getAttribute("data-pvid"));if(!r)return;
+  var b=document.createElement("button");b.type="button";b.className="vcc-tab";b.setAttribute("role","tab");b.setAttribute("data-vcc-tab","convos");b.textContent="Conversations";
+  var act=tabs.querySelector('[data-vcc-tab="activity"]');if(act&&act.nextSibling)tabs.insertBefore(b,act.nextSibling);else tabs.appendChild(b);
+  var pn=document.createElement("div");pn.className="vcc-p";pn.setAttribute("data-vcc-p","convos");body.appendChild(pn);
+  b.addEventListener("click",function(){setTimeout(function(){var l=pn.querySelector(".vh-list");if(l)l.scrollTop=l.scrollHeight;},30);});
+  var ov=document.getElementById("pv-ov");
+  card(pn,{phone:r.phone||"",email:r.email||"",name:pv.getAttribute("aria-label")||""},null,function(){var x=ov&&ov.querySelector("[data-pv-close]");if(x)x.click();else if(ov)ov.remove();});
+  if(!body.querySelector(".vcc-p.on")){var o=tabs.querySelector('[data-vcc-tab="overview"]');if(o)o.click();}
+}
+new MutationObserver(function(){if(document.getElementById("pv-ov"))injectTab();}).observe(document.body,{childList:true,subtree:true});
+function scan(node){
+  if(!node||node.nodeType!==1)return;
+  if(node.classList.contains("pv-ov")){
+    {setTimeout(function(){if(document.body.contains(node)&&!node.querySelector(".vcc-tabs"))fallback(node);},400);return;}
+  }
+  if(node.classList.contains("acm-ov")){
+    var m=node.querySelector(".acm");if(!m)return;
+    var ph=m.querySelector('[data-k="phone"]'),em=m.querySelector('[data-k="email"]'),nt=m.querySelector(".acm-notes");
+    var nm=m.querySelector("h3");
+    var wrap=nt?nt.parentNode:m;
+    card(wrap,{phone:ph?ph.value:"",email:em?em.value:"",name:nm?nm.textContent:""},nt?nt.nextSibling:null,function(){node.remove();});
+  }
+}
+function fallback(node){
+  {
+    var pv=node.querySelector(".pv[data-pvk][data-pvid]");if(!pv||pv.classList.contains("pvx-editing"))return;
+    var r=rec(pv.getAttribute("data-pvk"),pv.getAttribute("data-pvid"));if(!r)return;
+    var side=pv.querySelector(".pvx-side");if(!side)return;
+    card(side,{phone:r.phone||"",email:r.email||"",name:pv.getAttribute("aria-label")||""},side.children[1]||null,function(){var x=node.querySelector("[data-pv-close]");if(x)x.click();else node.remove();});
+  }
+}
+new MutationObserver(function(list){list.forEach(function(mu){mu.addedNodes.forEach(scan);});}).observe(document.body,{childList:true});
+window.vsContactHistory={card:card};
+})();
+</script>
+<!-- ═══════════════ /VS CONTACT HISTORY ═══════════════ -->
 
 <script>
 /* 2026-12-18 SCROLL GUARD: pop-ups freeze page scrolling while they're open. If scrolling is still
@@ -22778,7 +23003,7 @@ window.vsLiveInbox={mount:mount,open:open,unread:unreadCount,live:liveCount,_sta
     bg.querySelector("#vssc-list").onclick=function(e){var d=e.target.closest("[data-id]");if(d)open(d.getAttribute("data-id"));};
   }
   function fab(){if(document.getElementById("vssc-fab"))return;if(!api()){setTimeout(fab,1500);return;}var b=document.createElement("button");b.id="vssc-fab";b.textContent="$ Log a sale";b.onclick=picker;document.body.appendChild(b);}
-  setTimeout(fab,1500);
+  /* 2026-12-24: the floating "$ Log a sale" button was removed at Bradley's request (call fab() to bring it back). The commission popup still opens on its own when a lead is marked Sold. */
 })();
 </script>
 <!-- ═══════════════ /VS SALE COMMISSION ═══════════════ -->
