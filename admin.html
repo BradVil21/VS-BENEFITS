@@ -21123,7 +21123,7 @@ function render(force){
   var all=cases();setBadge(all);
   if(!active())return;
   var box=document.getElementById("vcs");if(!box){box=document.createElement("div");box.id="vcs";p.appendChild(box);}
-  var hash=JSON.stringify([tab,view,query,shown,unread(),all.map(function(c){return c.k+c.id+c.status+c.priority+c.owner+c.due+c.updated+c.log.length;})]);
+  var hash=JSON.stringify([tab,view,query,shown,unread(),window.vsLiveInbox&&tab!=="live"?[window.vsLiveInbox.live(),window.vsLiveInbox.unread()]:0,all.map(function(c){return c.k+c.id+c.status+c.priority+c.owner+c.due+c.updated+c.log.length;})]);
   if(!force&&hash===lastHash&&box.childNodes.length)return;lastHash=hash;
   var q=box.querySelector(".q"),hadF=q&&document.activeElement===q,caret=q?q.selectionStart:0;
   var open=all.filter(isOpen),hot=open.filter(function(c){return c.priority==="urgent"||c.priority==="high";}),un=open.filter(function(c){return !c.owner;}),st=open.filter(stale),
@@ -21131,7 +21131,8 @@ function render(force){
   var h='<div class="top"><div><h1>Customer Support</h1><p>Website requests and clients who need help, in one place. Set a priority, who\'s handling it and the status.</p></div><span class="sp"></span>'+
     (tab==="cases"?'<button type="button" class="btn" data-csv>Export CSV</button><button type="button" class="btn pri" data-new>+ New case</button>':'')+'</div>'+
     '<div class="tabs" role="tablist"><button type="button" role="tab" data-tab-cs="cases" class="'+(tab==="cases"?"on":"")+'">Cases'+(open.length?' <i style="background:#eff8ff;color:#175cd3">'+open.length+'</i>':'')+'</button>'+
-    '<button type="button" role="tab" data-tab-cs="msgs" class="'+(tab==="msgs"?"on":"")+'">Client messages'+(ur?' <i>'+ur+'</i>':'')+'</button></div>';
+    '<button type="button" role="tab" data-tab-cs="msgs" class="'+(tab==="msgs"?"on":"")+'">Client messages'+(ur?' <i>'+ur+'</i>':'')+'</button>'+
+    (function(){var L=window.vsLiveInbox,lv=L?L.live():0,lu=L?L.unread():0;return '<button type="button" role="tab" data-tab-cs="live" class="'+(tab==="live"?"on":"")+'">Live chat &amp; texts'+(lv?' <i style="background:#d1fadf;color:#05603a">'+lv+' live</i>':'')+(lu?' <i>'+lu+'</i>':'')+'</button>';})()+'</div>';
   if(tab==="cases"){
     var K=[["open",open.length,"Open cases","not resolved yet","#0b2346"],["urgent",hot.length,"Urgent & high","handle these first","#b42318"],["unassigned",un.length,"Unassigned","no one handling it","#b54708"],["stale",st.length,"No update 3+ days","could slip","#c4320a"],["solved",res.length,"Resolved","this month","#067647"]];
     h+='<div class="kpis">'+K.map(function(k){return '<button type="button" class="kpi'+(view===k[0]?" on":"")+'" style="--c:'+k[4]+'" data-view="'+k[0]+'"><b>'+k[1]+'</b><span>'+k[2]+'</span><em>'+k[3]+'</em></button>';}).join("")+'</div>';
@@ -21149,9 +21150,11 @@ function render(force){
       if(list.length>shown)h+='<button type="button" class="more" data-more>Show '+Math.min(50,list.length-shown)+' more</button>';}
     else h+='<div class="empty"><b>'+(view==="solved"?"🗂️":"✅")+'</b><strong>'+(query?"No cases match your search":view==="solved"?"Nothing resolved yet":"Nothing here")+'</strong>'+(view==="open"&&!query?"No one needs help right now. Website requests land here on their own; use + New case for anything else.":"")+'</div>';
     h+='</div>';
-  }else{h+='<div class="msgs-wrap" id="vcs-msgs"></div>';}
+  }else if(tab==="live"){h+='<div id="vcs-live"></div>';}
+  else{h+='<div class="msgs-wrap" id="vcs-msgs"></div>';}
   box.innerHTML=h;
   if(tab==="msgs")mountMsgs();
+  if(tab==="live"&&window.vsLiveInbox)window.vsLiveInbox.mount(document.getElementById("vcs-live"));
   wire(box,all);
   if(hadF){var q2=box.querySelector(".q");if(q2){q2.focus();try{q2.setSelectionRange(caret,caret);}catch(e){}}}
   if(openId)drawer(openId,true);
@@ -22364,6 +22367,287 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 <!-- ═══════════════ /VS MARKETING NOTES ═══════════════ -->
+
+<!-- ═══════════════ VS LIVE INBOX 2026-12-24 ═══════════════
+     Customer Support → "Live chat & texts": GHL texts, web chat, Facebook and Instagram messages, live.
+     • Polls /api/inbox (server talks to GHL with the private token; this page never sees it).
+     • Connect: tags the contact "agent-connected" in GHL and posts "[Agent | Bradley.V] has connected.".
+       A GHL workflow (tag added → Update Conversation AI Bot and Status = Inactive) turns the AI off.
+       Your first reply in a conversation connects you automatically.
+     • End chat: web chat gets "[Agent | Bradley.V] has ended the chat…", tag becomes "agent-ended", marked read.
+     • A live web chat anywhere in the portal pops a "Join chat" alert.
+     Uses the same passcode as the ✨ AI button (localStorage vs_ai_pass). -->
+<style>
+#vlive{--n:#0b2346;--b:#16447f;--mut:#667085;--ln:#eaecf0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#101828}
+#vlive *{box-sizing:border-box}
+#vlive .vl-lv{display:grid;grid-template-columns:340px minmax(0,1fr);border:1px solid var(--ln);border-radius:16px;background:#fff;overflow:hidden;height:calc(100vh - 250px);min-height:520px}
+#vlive .vl-side{border-right:1px solid var(--ln);display:flex;flex-direction:column;min-height:0;background:#fcfcfd}
+#vlive .vl-sh{padding:12px;border-bottom:1px solid var(--ln);display:flex;flex-direction:column;gap:8px}
+#vlive .vl-sh input{font:inherit;font-size:14px;border:1px solid #d0d5dd;border-radius:10px;padding:9px 12px;width:100%;background:#fff}
+#vlive .vl-chips{display:flex;gap:6px;flex-wrap:wrap}
+#vlive .vl-chips button{all:unset;cursor:pointer;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:#f2f4f7;color:#475467}
+#vlive .vl-chips button.vl-on{background:var(--n);color:#fff}
+#vlive .vl-chips button i{font-style:normal;opacity:.8;margin-left:3px}
+#vlive .vl-convs{overflow-y:auto;flex:1;min-height:0}
+#vlive .vl-cv{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:start;width:100%;padding:12px 14px;border-bottom:1px solid #f2f4f7}
+#vlive .vl-cv:hover{background:#f5f8ff}
+#vlive .vl-cv.vl-on{background:#eef4ff;box-shadow:inset 3px 0 0 var(--b)}
+#vlive .vl-av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;background:#667085;position:relative}
+#vlive .vl-av.Live_Chat{background:#0e9384}#vlive .vl-av.SMS{background:var(--b)}#vlive .vl-av.FB{background:#1877f2}#vlive .vl-av.IG{background:#c13584}#vlive .vl-av.WhatsApp{background:#25d366}
+#vlive .vl-av .vl-dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#12b76a;border:2px solid #fff}
+#vlive .vl-cv b{display:block;font-size:14px;color:#101828;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vlive .vl-cv .vl-pv{display:block;font-size:13px;color:#475467;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#vlive .vl-cv.vl-ur .vl-pv{color:#101828;font-weight:600}
+#vlive .vl-cv .vl-rt{text-align:right;font-size:11.5px;color:var(--mut);white-space:nowrap}
+#vlive .vl-cv .vl-rt i{display:inline-block;font-style:normal;background:#f04438;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800;margin-top:4px}
+#vlive .vl-tg{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:2px 6px;border-radius:6px;margin-right:5px;vertical-align:1px}
+#vlive .vl-tg.vl-live{background:#d1fadf;color:#05603a}#vlive .vl-tg.vl-you{background:#eef4ff;color:#3538cd}#vlive .vl-tg.vl-ch{background:#f2f4f7;color:#475467}
+#vlive .vl-main{display:flex;flex-direction:column;min-height:0;min-width:0}
+#vlive .vl-mh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--ln);flex-wrap:wrap}
+#vlive .vl-mh h3{margin:0;font:800 17px Inter,system-ui,sans-serif;color:var(--n)}
+#vlive .vl-mh .vl-meta{font-size:12.5px;color:var(--mut)}
+#vlive .vl-sp{flex:1}
+#vlive .vl-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 13px;border-radius:10px;font-size:13.5px;font-weight:700;border:1px solid #d0d5dd;background:#fff;color:#344054;white-space:nowrap}
+#vlive .vl-btn:hover{background:#f9fafb}
+#vlive .vl-btn.vl-pri{background:var(--b);border-color:var(--b);color:#fff}#vlive .vl-btn.vl-pri:hover{background:#123a6c}
+#vlive .vl-btn.vl-go{background:#039855;border-color:#039855;color:#fff}#vlive .vl-btn.vl-go:hover{background:#027a48}
+#vlive .vl-btn.vl-red{color:#b42318;border-color:#fecdca}
+#vlive .vl-btn[disabled]{opacity:.5;pointer-events:none}
+#vlive .vl-btn:focus-visible,#vlive .vl-cv:focus-visible,#vlive .vl-chips button:focus-visible,#vlive textarea:focus-visible,#vlive input:focus-visible{outline:2px solid #2e90fa;outline-offset:2px}
+#vlive .vl-state{font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px}
+#vlive .vl-state.vl-ai{background:#f4f3ff;color:#5925dc}#vlive .vl-state.vl-me{background:#d1fadf;color:#05603a}#vlive .vl-state.vl-done{background:#f2f4f7;color:#475467}
+#vlive .vl-msgs{flex:1;overflow-y:auto;padding:16px 18px;background:#f8fafc;display:flex;flex-direction:column;gap:8px;min-height:0}
+#vlive .vl-m{max-width:72%;display:flex;flex-direction:column}
+#vlive .vl-m .vl-bb{padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+#vlive .vl-m .vl-mt{font-size:11px;color:var(--mut);margin:3px 6px 0}
+#vlive .vl-m.vl-in{align-self:flex-start}#vlive .vl-m.vl-in .vl-bb{background:#fff;border:1px solid var(--ln);border-bottom-left-radius:5px;color:#101828}
+#vlive .vl-m.vl-out{align-self:flex-end;align-items:flex-end}#vlive .vl-m.vl-out .vl-bb{background:var(--b);color:#fff;border-bottom-right-radius:5px}
+#vlive .vl-m.vl-out.vl-ai .vl-bb{background:#ede9fe;color:#3b1d8f}
+#vlive .vl-m.vl-out.vl-auto .vl-bb{background:#e4e7ec;color:#344054}
+#vlive .vl-m.vl-sys{align-self:center;max-width:90%}#vlive .vl-m.vl-sys .vl-bb{background:transparent;color:#475467;font-size:12.5px;font-weight:700;padding:4px 10px;text-align:center}
+#vlive .vl-m.vl-pend .vl-bb{opacity:.6}
+#vlive .vl-m.vl-err .vl-bb{background:#fef3f2;color:#b42318;border:1px solid #fecdca}
+#vlive .vl-day{align-self:center;font-size:11.5px;font-weight:700;color:var(--mut);margin:6px 0}
+#vlive .vl-comp{border-top:1px solid var(--ln);padding:12px 14px;display:flex;gap:10px;align-items:flex-end;background:#fff}
+#vlive .vl-comp textarea{display:block;width:100%!important;max-width:none;box-sizing:border-box;flex:1;font:inherit;font-size:14px;border:1px solid #d0d5dd;border-radius:12px;padding:10px 12px;resize:none;min-height:44px;max-height:140px;line-height:1.4}
+#vlive .vl-comp .vl-hint{font-size:11.5px;color:var(--mut);margin-top:4px}
+#vlive .vl-empty{display:grid;place-items:center;height:100%;color:var(--mut);font-size:14px;text-align:center;padding:30px}
+#vlive .vl-empty b{display:block;font-size:30px;margin-bottom:6px}
+#vlive .vl-note{margin:0 0 12px;padding:10px 14px;border-radius:12px;font-size:13.5px;background:#fffaeb;border:1px solid #fedf89;color:#93370d}
+#vlive .vl-note.vl-bad{background:#fef3f2;border-color:#fecdca;color:#b42318}
+#vlive .vl-setup{max-width:520px;margin:40px auto;text-align:center;font-size:14px;color:#344054}
+#vlive .vl-setup input{font:inherit;font-size:14px;border:1px solid #d0d5dd;border-radius:10px;padding:10px 12px;width:100%;margin:12px 0}
+#vlive .vl-back{display:none}
+@media(max-width:900px){#vlive .vl-lv{grid-template-columns:1fr;height:auto}#vlive .vl-lv.vl-thread .vl-side{display:none}#vlive .vl-lv:not(.vl-thread) .vl-main{display:none}#vlive .vl-back{display:inline-flex}#vlive .vl-msgs{height:55vh}}
+#vlive-toast{position:fixed;right:20px;bottom:20px;z-index:99999;display:flex;flex-direction:column;gap:10px;max-width:360px}
+#vlive-toast .vl-t{background:#0b2346;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(16,24,40,.25);font:14px/1.4 Inter,system-ui,sans-serif;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+#vlive-toast .vl-t b{display:block}
+#vlive-toast .vl-t span{grid-column:1/-1;color:#d0d5dd;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vlive-toast .vl-t button{all:unset;cursor:pointer;font-weight:800;font-size:13px;padding:7px 12px;border-radius:9px;background:#12b76a;color:#fff}
+#vlive-toast .vl-t button.vl-x{background:transparent;color:#98a2b3;padding:4px 6px}
+</style>
+<script>
+(function(){
+"use strict";
+var A=function(){return window.VSAPI;};
+var LIVE_MS=15*60*1000;
+var S={convs:[],at:0,err:"",sel:null,thread:null,tErr:"",filter:lsGet("vlive_filter","all"),q:"",pending:[],busy:false,seen:JSON.parse(lsGet("vlive_seen","{}")||"{}"),ended:JSON.parse(lsGet("vlive_ended","{}")||"{}"),mine:JSON.parse(lsGet("vlive_mine","{}")||"{}")};
+var el=null,lastList=0,lastThread=0,toasted={};
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
+function pass(){return lsGet("vs_ai_pass","");}
+function me(){try{var m=A().cs.me();var n=m?(((m.firstName||"")+" "+(m.lastName||"")).trim()||m.username||""):"";return n||"Bradley Vilsaint";}catch(e){return "Bradley Vilsaint";}}
+function short(n){var p=String(n||"").trim().split(/\s+/);return p.length>1?p[0]+"."+p[p.length-1].charAt(0).toUpperCase():(p[0]||"Agent");}
+function api(body){
+  return fetch("/api/inbox",{method:"POST",headers:{"Content-Type":"application/json","x-vs-admin-key":pass()},body:JSON.stringify(body)})
+    .then(function(r){return r.json().catch(function(){return {};}).then(function(j){if(!r.ok){var e=new Error(j.error||("Error "+r.status));e.status=r.status;e.scope=j.scope;throw e;}return j;});});}
+function ago(t){if(!t)return "";var s=(Date.now()-t)/1000;if(s<60)return "now";if(s<3600)return Math.floor(s/60)+"m";if(s<86400)return Math.floor(s/3600)+"h";var d=new Date(t);return d.toLocaleDateString("en-US",{month:"short",day:"numeric"});}
+function clock(t){return new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}
+function dayLbl(t){var d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return "Today";var y=new Date(Date.now()-864e5);if(d.toDateString()===y.toDateString())return "Yesterday";return d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});}
+function ini(n){var p=String(n||"?").trim().split(/\s+/);return ((p[0]||"?").charAt(0)+(p.length>1?p[p.length-1].charAt(0):"")).toUpperCase();}
+var CHL={Live_Chat:"Web chat",SMS:"Text",FB:"Facebook",IG:"Instagram",WhatsApp:"WhatsApp",Email:"Email",Call:"Call"};
+function isLive(c){return c.channel==="Live_Chat"&&/in/i.test(c.lastDir||"inbound")&&Date.now()-c.lastAt<LIVE_MS&&!S.ended[c.id];}
+function connected(c){return (c.tags||[]).indexOf("agent-connected")>=0||!!S.mine[c.id];}
+function unreadCount(){return S.convs.filter(function(c){return c.unread>0&&(S.seen[c.id]||0)<c.lastAt;}).length;}
+function liveCount(){return S.convs.filter(isLive).length;}
+
+/* ── data ── */
+function loadList(){
+  if(!pass()||S.busy)return;S.busy=true;
+  api({action:"list",limit:40}).then(function(j){
+    var prev={};S.convs.forEach(function(c){prev[c.id]=c;});
+    S.convs=j.conversations||[];S.at=Date.now();S.err="";
+    S.convs.forEach(function(c){
+      if(isLive(c)&&!connected(c)&&(!prev[c.id]||prev[c.id].lastAt<c.lastAt||!lastList)&&!toasted[c.id+":"+c.lastAt]){toasted[c.id+":"+c.lastAt]=1;if(!(viewing()&&S.sel===c.id))toast(c);}
+    });
+    lastList=Date.now();draw();if(!viewing()){try{window.vsCustomerSupport&&window.vsCustomerSupport.render();}catch(e){}}
+  }).catch(function(e){S.err=e.status===401?"pass":(e.scope?"scope":e.message);lastList=Date.now();draw();}).then(function(){S.busy=false;});
+}
+function loadThread(force){
+  var c=cur();if(!c||!pass())return;
+  var id=c.id;
+  api({action:"thread",conversationId:c.id,contactId:c.contactId}).then(function(j){
+    if(S.sel!==id)return;
+    var keepPend=S.pending.filter(function(p){return p.conv===id&&!(j.messages||[]).some(function(m){return m.body===p.body&&m.at>=p.at-60000;});});
+    S.pending=S.pending.filter(function(p){return p.conv!==id;}).concat(keepPend.filter(function(p){return !p.sent||Date.now()-p.at<90000;}));
+    S.thread={id:id,messages:j.messages||[],contact:j.contact||{},connected:!!j.connected};S.tErr="";
+    if(j.connected)S.mine[id]=1;else if(S.mine[id]&&S.mine[id]!==2&&Date.now()-(S.mine[id+"_t"]||0)>120000)delete S.mine[id];
+    c.tags=(j.contact&&j.contact.tags)||c.tags;
+    S.seen[id]=Date.now();lsSet("vlive_seen",JSON.stringify(S.seen));
+    lastThread=Date.now();draw(force);
+  }).catch(function(e){S.tErr=e.message;lastThread=Date.now();draw();});
+}
+function cur(){for(var i=0;i<S.convs.length;i++)if(S.convs[i].id===S.sel)return S.convs[i];return null;}
+function viewing(){return !!(el&&document.body.contains(el)&&el.offsetParent);}
+
+/* ── actions ── */
+function doConnect(c,then){
+  var line="[Agent | "+short(me())+"] has connected.";
+  S.pending.push({conv:c.id,body:line,at:Date.now(),sys:true});
+  S.mine[c.id]=1;S.mine[c.id+"_t"]=Date.now();delete S.ended[c.id];saveMine();draw(true);
+  return api({action:"connect",conversationId:c.id,contactId:c.contactId,channel:replyChannel(c),agent:me()})
+    .then(function(){mark(line,true);if(then)return then();setTimeout(function(){loadThread(true);},1200);})
+    .catch(function(e){mark(line,false,e.message);});
+}
+function doSend(c,text){
+  var p={conv:c.id,body:text,at:Date.now()};S.pending.push(p);draw(true);
+  var go=function(){return api({action:"send",conversationId:c.id,contactId:c.contactId,channel:replyChannel(c),text:text}).then(function(){p.sent=true;draw(true);setTimeout(function(){loadThread(true);loadList();},1200);}).catch(function(e){p.err=e.message;draw(true);});};
+  if(!connected(c)&&!(S.thread&&S.thread.connected))return doConnect(c,go);
+  return go();
+}
+function doEnd(c){
+  var ch=replyChannel(c),line=ch==="Live_Chat"?"[Agent | "+short(me())+"] has ended the chat. Thanks for chatting with VS Health Benefits!":"";
+  if(line)S.pending.push({conv:c.id,body:line,at:Date.now(),sys:true});
+  delete S.mine[c.id];S.ended[c.id]=Date.now();saveMine();lsSet("vlive_ended",JSON.stringify(S.ended));
+  c.tags=(c.tags||[]).filter(function(t){return t!=="agent-connected";}).concat(["agent-ended"]);
+  if(S.thread&&S.thread.id===c.id)S.thread.connected=false;
+  draw(true);
+  api({action:"end",conversationId:c.id,contactId:c.contactId,channel:ch,agent:me()}).then(function(){if(line)mark(line,true);setTimeout(function(){loadThread(true);},1200);}).catch(function(e){if(line)mark(line,false,e.message);else S.tErr=e.message;draw(true);});
+}
+function mark(body,ok,err){S.pending.forEach(function(p){if(p.body===body&&!p.sent&&!p.err){if(ok)p.sent=true;else p.err=err||"Didn't send";}});draw(true);}
+function saveMine(){var o={};Object.keys(S.mine).forEach(function(k){if(!/_t$/.test(k))o[k]=S.mine[k];});lsSet("vlive_mine",JSON.stringify(o));}
+function replyChannel(c){
+  var m=S.thread&&S.thread.id===c.id?S.thread.messages.filter(function(x){return /in/i.test(x.dir)&&!x.info;}).slice(-1)[0]:null;
+  var ch=(m&&m.channel)||c.channel;return {Live_Chat:1,SMS:1,FB:1,IG:1,WhatsApp:1}[ch]?ch:"SMS";}
+
+/* ── drawing ── */
+function shown(){
+  var q=S.q.toLowerCase();
+  return S.convs.filter(function(c){
+    if(S.filter==="live"&&!(c.channel==="Live_Chat"))return false;
+    if(S.filter==="texts"&&c.channel!=="SMS")return false;
+    if(S.filter==="unread"&&!(c.unread>0&&(S.seen[c.id]||0)<c.lastAt))return false;
+    if(S.filter==="mine"&&!connected(c))return false;
+    if(q&&(c.name+" "+c.phone+" "+c.email+" "+c.last).toLowerCase().indexOf(q)<0)return false;
+    return true;}).sort(function(a,b){return (isLive(b)-isLive(a))||(b.lastAt-a.lastAt);});
+}
+var lastSig="";
+function draw(force){
+  if(!el)return;
+  var sig=JSON.stringify([S.convs.map(function(c){return c.id+c.lastAt+c.unread+(c.tags||[]).join();}),S.err,S.sel,S.filter,S.q,S.thread&&[S.thread.id,S.thread.messages.length,S.thread.connected,S.thread.messages.slice(-1)[0]],S.pending.map(function(p){return p.body+p.sent+p.err;}),S.tErr,!!pass(),Math.floor(Date.now()/60000)]);
+  if(!force&&sig===lastSig)return;lastSig=sig;
+  if(!pass()){el.innerHTML='<div class="vl-setup"><b style="font-size:28px;display:block">💬</b><h3 style="margin:6px 0">Connect your GHL inbox</h3><p>Type the portal passcode you use for the ✨ AI button. It stays on this device.</p><input type="password" id="vlive-pass" autocomplete="off" aria-label="Portal passcode" placeholder="Passcode"><button type="button" class="vl-btn vl-pri" data-pass>Connect inbox</button></div>';
+    el.querySelector("[data-pass]").onclick=function(){var v=el.querySelector("#vlive-pass").value.trim();if(v){lsSet("vs_ai_pass",v);loadList();draw(true);}};return;}
+  var ta=el.querySelector("textarea"),draft=ta?ta.value:"",hadFocus=ta&&document.activeElement===ta,sr=el.querySelector(".vl-msgs"),atBottom=!sr||sr.scrollHeight-sr.scrollTop-sr.clientHeight<60,qin=el.querySelector(".vl-sh input"),qFocus=qin&&document.activeElement===qin,listTop=(el.querySelector(".vl-convs")||{}).scrollTop||0;
+  var list=shown(),c=cur(),lv=liveCount(),ur=unreadCount();
+  var h='';
+  if(S.err==="pass")h+='<div class="vl-note vl-bad">The passcode didn\'t work. <button type="button" class="vl-btn" data-repass style="margin-left:8px">Enter it again</button></div>';
+  else if(S.err==="scope")h+='<div class="vl-note vl-bad">GHL refused to share conversations. Your GHL private integration token needs the <b>conversations</b> (read and write), <b>conversation messages</b> (read and write) and <b>contacts</b> (write) scopes.</div>';
+  else if(S.err)h+='<div class="vl-note vl-bad">'+esc(S.err)+'</div>';
+  h+='<div class="vl-lv'+(c?" vl-thread":"")+'"><div class="vl-side"><div class="vl-sh"><input type="search" placeholder="Search name, phone or message…" aria-label="Search conversations" value="'+esc(S.q)+'"><div class="vl-chips" role="group" aria-label="Show">'+
+    [["all","All"],["live","Web chat",lv],["texts","Texts"],["unread","Unread",ur],["mine","Connected"]].map(function(f){return '<button type="button" data-f="'+f[0]+'" class="'+(S.filter===f[0]?"vl-on":"")+'" aria-pressed="'+(S.filter===f[0])+'">'+f[1]+(f[2]?'<i>'+f[2]+'</i>':'')+'</button>';}).join("")+'</div></div><div class="vl-convs">';
+  if(!S.at&&!S.err)h+='<div class="vl-empty">Loading your GHL conversations…</div>';
+  else if(!list.length)h+='<div class="vl-empty"><div><b>📭</b>'+(S.q?"No conversations match.":"No conversations here.")+'</div></div>';
+  else h+=list.map(function(x){var u=x.unread>0&&(S.seen[x.id]||0)<x.lastAt,lvx=isLive(x);
+    return '<button type="button" class="vl-cv'+(x.id===S.sel?" vl-on":"")+(u?" vl-ur":"")+'" data-c="'+esc(x.id)+'"><span class="vl-av '+esc(x.channel)+'" aria-hidden="true">'+esc(ini(x.name))+(lvx?'<span class="vl-dot"></span>':'')+'</span>'+
+      '<span style="min-width:0"><b>'+esc(x.name)+'</b><span class="vl-pv">'+(lvx?'<span class="vl-tg vl-live">Live</span>':'')+(connected(x)?'<span class="vl-tg vl-you">You</span>':'')+'<span class="vl-tg vl-ch">'+esc(CHL[x.channel]||x.channel)+'</span>'+(/out/i.test(x.lastDir)?"You/AI: ":"")+esc(x.last||"…")+'</span></span>'+
+      '<span class="vl-rt">'+esc(ago(x.lastAt))+(u?'<br><i>'+(x.unread>9?"9+":x.unread)+'</i>':'')+'</span></button>';}).join("");
+  h+='</div></div><div class="vl-main">';
+  if(!c)h+='<div class="vl-empty"><div><b>💬</b>Pick a conversation to read and reply.<br><span style="font-size:13px">Web chats happening right now show a green dot and a Join alert.</span></div></div>';
+  else{
+    var t=S.thread&&S.thread.id===c.id?S.thread:null,isCon=(t&&t.connected)||connected(c),ended=!!S.ended[c.id]&&!isCon,ch=replyChannel(c);
+    h+='<div class="vl-mh"><button type="button" class="vl-btn vl-back" data-back aria-label="Back to conversations">‹</button><div><h3>'+esc(c.name)+'</h3><div class="vl-meta">'+esc(CHL[ch]||ch)+(c.phone?" · "+esc(c.phone):"")+(c.email?" · "+esc(c.email):"")+'</div></div><span class="vl-sp"></span>'+
+      '<span class="vl-state '+(isCon?"vl-me":ended?"vl-done":"vl-ai")+'">'+(isCon?"You're connected · AI off":ended?"Chat ended":"AI is handling this")+'</span>'+
+      (leadFor(c)?'<button type="button" class="vl-btn" data-prof>View profile</button>':'')+
+      (isCon?'<button type="button" class="vl-btn vl-red" data-end>'+(ch==="Live_Chat"?"End chat":"End conversation")+'</button>':'<button type="button" class="vl-btn vl-go" data-conn>Connect</button>')+'</div>';
+    h+='<div class="vl-msgs" aria-live="polite">';
+    if(S.tErr)h+='<div class="vl-note vl-bad">'+esc(S.tErr)+'</div>';
+    if(!t)h+='<div class="vl-empty">Loading messages…</div>';
+    else{
+      var all=t.messages.concat(S.pending.filter(function(p){return p.conv===c.id;}).map(function(p){return {at:p.at,dir:p.sys?"system":"outbound",body:p.body,pend:!p.sent&&!p.err,err:p.err,sys:p.sys};}));
+      all.sort(function(a,b){return a.at-b.at;});var lastDay="";
+      all.forEach(function(m){var dl=dayLbl(m.at);if(dl!==lastDay){h+='<div class="vl-day">'+esc(dl)+'</div>';lastDay=dl;}
+        var sys=m.sys||m.info||/^\[Agent \|/.test(m.body||"");
+        var kind=sys?"sys":/in/i.test(m.dir)?"in":"out",ai=kind==="out"&&/ai|bot/i.test(m.source||""),auto=kind==="out"&&!ai&&/workflow|campaign|bulk|trigger/i.test(m.source||"");
+        var who=kind==="in"?"":ai?"AI":auto?"Automation":"You";
+        h+='<div class="vl-m '+'vl-'+kind+(ai?" vl-ai":"")+(auto?" vl-auto":"")+(m.pend?" vl-pend":"")+(m.err?" vl-err":"")+'"><div class="vl-bb">'+esc(m.body||"(attachment)")+'</div>'+(sys?'':'<div class="vl-mt">'+(who?esc(who)+" · ":"")+esc(clock(m.at))+(m.pend?" · sending…":"")+(m.err?" · didn't send: "+esc(m.err):"")+'</div>')+'</div>';});
+      if(!all.length)h+='<div class="vl-empty">No messages yet.</div>';
+    }
+    h+='</div>';
+    if(ch==="Email"||ch==="Call")h+='<div class="vl-comp"><div class="vl-hint">Reply to emails and calls in GHL.</div></div>';
+    else h+='<div class="vl-comp"><div style="flex:1"><textarea rows="1" aria-label="Reply" placeholder="'+(isCon?"Type your reply…":"Type a reply. Sending connects you and stops the AI.")+'"></textarea><div class="vl-hint">'+(ch==="SMS"?"Sends as a text from your GHL number. ":ch==="Live_Chat"?"Shows in their website chat. ":"")+'Enter to send · Shift+Enter for a new line</div></div><button type="button" class="vl-btn vl-pri" data-send>Send</button></div>';
+  }
+  h+='</div></div>';
+  el.innerHTML=h;
+  /* restore */
+  var ta2=el.querySelector("textarea");if(ta2){ta2.value=draft;grow(ta2);if(hadFocus){ta2.focus();ta2.setSelectionRange(draft.length,draft.length);}}
+  var q2=el.querySelector(".vl-sh input");if(q2&&qFocus){q2.focus();q2.setSelectionRange(q2.value.length,q2.value.length);}
+  var cl=el.querySelector(".vl-convs");if(cl)cl.scrollTop=listTop;
+  var sr2=el.querySelector(".vl-msgs");if(sr2&&(atBottom||force))sr2.scrollTop=sr2.scrollHeight;
+  wire();
+}
+function grow(t){t.style.height="auto";t.style.height=Math.min(140,t.scrollHeight)+"px";}
+function leadFor(c){var d=String(c.phone||"").replace(/\D/g,"").slice(-10),e=String(c.email||"").toLowerCase();if(!d&&!e)return null;
+  try{var L=(A().getLeads()||[]).map(function(r){return ["leads",r];}).concat(((A().biz&&A().biz.get())||[]).map(function(r){return ["biz",r];}));
+    for(var i=0;i<L.length;i++){var r=L[i][1];if(!r||r.deleted)continue;if((d&&String(r.phone||"").replace(/\D/g,"").slice(-10)===d)||(e&&String(r.email||"").toLowerCase()===e))return L[i];}}catch(x){}return null;}
+function wire(){
+  el.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){S.sel=b.getAttribute("data-c");S.thread=null;S.tErr="";draw(true);loadThread(true);};});
+  el.querySelectorAll("[data-f]").forEach(function(b){b.onclick=function(){S.filter=b.getAttribute("data-f");lsSet("vlive_filter",S.filter);draw(true);};});
+  var q=el.querySelector(".vl-sh input");if(q)q.oninput=function(){S.q=q.value;draw(true);};
+  var rp=el.querySelector("[data-repass]");if(rp)rp.onclick=function(){lsSet("vs_ai_pass","");S.err="";draw(true);};
+  var bk=el.querySelector("[data-back]");if(bk)bk.onclick=function(){S.sel=null;S.thread=null;draw(true);};
+  var c=cur();if(!c)return;
+  var cn=el.querySelector("[data-conn]");if(cn)cn.onclick=function(){cn.disabled=true;doConnect(c);};
+  var en=el.querySelector("[data-end]");if(en)en.onclick=function(){doEnd(c);};
+  var pf=el.querySelector("[data-prof]");if(pf)pf.onclick=function(){var l=leadFor(c);if(!l)return;try{if(window.vsOpenLeadView)window.vsOpenLeadView(l[0],l[1].id,false);else A().openLead(l[1].id);}catch(e){}};
+  var ta=el.querySelector("textarea"),sb=el.querySelector("[data-send]");
+  var send=function(){var v=(ta.value||"").trim();if(!v)return;ta.value="";grow(ta);doSend(c,v);};
+  if(sb)sb.onclick=send;
+  if(ta){ta.oninput=function(){grow(ta);};ta.onkeydown=function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send();}};}
+}
+
+/* ── alerts anywhere in the portal ── */
+function toast(c){
+  var box=document.getElementById("vlive-toast");if(!box){box=document.createElement("div");box.id="vlive-toast";box.setAttribute("role","status");document.body.appendChild(box);}
+  var t=document.createElement("div");t.className="vl-t";
+  t.innerHTML='<div><b>💬 '+esc(c.name)+' is on web chat</b></div><button type="button" class="vl-x" aria-label="Dismiss">✕</button><span>'+esc(c.last||"")+'</span><button type="button" data-j style="grid-column:1/-1;justify-self:start">Join chat</button>';
+  t.querySelector(".vl-x").onclick=function(){t.remove();};
+  t.querySelector("[data-j]").onclick=function(){t.remove();open(c.id);};
+  box.appendChild(t);setTimeout(function(){if(t.parentNode)t.remove();},60000);
+  try{var ac=new (window.AudioContext||window.webkitAudioContext)(),o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.05;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.15);}catch(e){}
+}
+function open(id){S.sel=id||S.sel;S.thread=null;try{window.vsCustomerSupport.go("live");}catch(e){}draw(true);if(S.sel)loadThread(true);}
+
+/* ── mount + polling ── */
+function mount(host){
+  if(!host)return;
+  if(!el){el=document.createElement("div");el.id="vlive";}
+  if(el.parentNode!==host)host.appendChild(el);
+  draw(true);
+  if(Date.now()-lastList>5000)loadList();
+}
+setInterval(function(){
+  if(!pass()||document.hidden)return;
+  var v=viewing(),now=Date.now();
+  if(now-lastList>(v?8000:30000))loadList();
+  if(v&&S.sel&&now-lastThread>4000)loadThread(false);
+  if(v)draw(false);
+},1000);
+window.vsLiveInbox={mount:mount,open:open,unread:unreadCount,live:liveCount,_state:S};
+})();
+</script>
+<!-- ═══════════════ /VS LIVE INBOX ═══════════════ -->
 
 <script>
 /* 2026-12-18 SCROLL GUARD: pop-ups freeze page scrolling while they're open. If scrolling is still

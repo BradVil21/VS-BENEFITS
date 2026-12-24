@@ -128,6 +128,10 @@ async function readAccounts() {
 module.exports = async (req, res) => {
   // POST /api/ai is rewritten here (12-function limit): the admin portal's AI call prep and
   // follow-up drafts. See api/_ai.js
+  // Live inbox (2026-12-24): GHL texts/web chat for the admin portal's Customer Support page.
+  if (req.method === "POST" && ((req.query && req.query.op === "inbox") || /\/api\/inbox\b/.test(req.url || ""))) {
+    return require("./_inbox")(req, res);
+  }
   if (req.method === "POST" && ((req.query && req.query.op === "ai") || /\/api\/ai\b/.test(req.url || ""))) {
     return require("./_ai")(req, res);
   }
