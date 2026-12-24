@@ -22770,6 +22770,7 @@ window.vsLiveInbox={mount:mount,open:open,unread:unreadCount,live:liveCount,api:
 .vh-note{font-size:13px;color:#667085;padding:8px 2px}
 .vh-note.bad{color:#b42318}
 .vh-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.vcc-b.vh-sale{background:#ecfdf3!important;border-color:#abefc6!important;color:#067647!important}
 </style>
 <script>
 (function(){
@@ -22846,7 +22847,19 @@ function injectTab(){
   card(pn,{phone:r.phone||"",email:r.email||"",name:pv.getAttribute("aria-label")||""},null,function(){var x=ov&&ov.querySelector("[data-pv-close]");if(x)x.click();else if(ov)ov.remove();});
   if(!body.querySelector(".vcc-p.on")){var o=tabs.querySelector('[data-vcc-tab="overview"]');if(o)o.click();}
 }
-new MutationObserver(function(){if(document.getElementById("pv-ov"))injectTab();}).observe(document.body,{childList:true,subtree:true});
+/* sold leads: commission shown on the card, one click to log or edit it (replaces the old "$ Log a sale" button) */
+function injectSale(){
+  var pv=document.querySelector("#pv-ov .pv.vcc");if(!pv||pv.getAttribute("data-pvk")==="biz"||typeof window.vsLogSale!=="function")return;
+  var bar=pv.querySelector(".vgx-bar");if(!bar||bar.querySelector(".vh-sale"))return;
+  var r=rec("ind",pv.getAttribute("data-pvid"));if(!r||r.stage!=="sold")return;
+  var c=r.commission||{},tot=Number(c.total)||0;
+  var b=document.createElement("button");b.type="button";b.className="vcc-b vh-sale";
+  b.title=tot?"First-year commission logged for this sale. Click to edit.":"No commission logged for this sale yet.";
+  b.textContent=tot?"💲 $"+Math.round(tot).toLocaleString("en-US")+" commission · Edit":"💲 Log this sale";
+  b.onclick=function(){var id=pv.getAttribute("data-pvid"),ov=document.getElementById("pv-ov"),x=ov&&ov.querySelector("[data-pv-close]");if(x)x.click();else if(ov)ov.remove();setTimeout(function(){window.vsLogSale(id);},60);};
+  bar.appendChild(b);
+}
+new MutationObserver(function(){if(document.getElementById("pv-ov")){injectTab();injectSale();}}).observe(document.body,{childList:true,subtree:true});
 function scan(node){
   if(!node||node.nodeType!==1)return;
   if(node.classList.contains("pv-ov")){
